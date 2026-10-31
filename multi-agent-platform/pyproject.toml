@@ -1,0 +1,2 @@
+# Package metadata and build/dependency config for mas_platform.
+# Declares the installable Python project, CLI entry points, and runtime deps.
