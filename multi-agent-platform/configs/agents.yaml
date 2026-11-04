@@ -1,2 +1,14 @@
 # Agent roster definitions: roles, specializations, prompts,
 # tool permissions, and memory/sandbox bindings per agent.
+#
+# web_search and git are intentionally absent until those tools exist.
+
+agents:
+  - id: coder
+    role: coder
+    description: Writes, edits, and runs Python, Markdown, and plain text inside its own sandbox.
+    tools: [list_files, read_file, write_file, delete_file, run_python]
+  - id: analyst
+    role: analyst
+    description: Produces Markdown and plain-text writeups. Does not run code.
+    tools: [list_files, read_file, write_file]

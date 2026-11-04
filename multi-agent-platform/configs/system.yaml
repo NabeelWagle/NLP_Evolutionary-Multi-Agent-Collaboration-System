@@ -1,2 +1,19 @@
 # System-wide runtime settings: LLM backend, timeouts, logging,
 # sandbox limits, and evaluation defaults.
+
+llm:
+  provider: deepseek
+  base_url: https://api.deepseek.com
+  model: deepseek-chat
+  timeout_s: 90
+  temperature: 0.2
+  max_tokens: 2048
+
+runtime:
+  dir: runtime
+  max_agent_steps: 8
+  max_subtasks: 4
+  python_timeout_s: 20
+  # Set to false while debugging to skip planning and save API calls.
+  decompose: true
+  human_mode: interactive

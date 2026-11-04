@@ -1,2 +1,27 @@
-# Package metadata and build/dependency config for mas_platform.
-# Declares the installable Python project, CLI entry points, and runtime deps.
+[project]
+name = "mas-platform"
+version = "0.1.0"
+description = "Evolutionary multi-agent collaboration platform"
+requires-python = ">=3.10"
+dependencies = [
+    "pydantic>=2.6",
+    "PyYAML>=6.0",
+    "python-dotenv>=1.0",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8.0"]
+
+[project.scripts]
+mas = "mas_platform.cli:main"
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]
