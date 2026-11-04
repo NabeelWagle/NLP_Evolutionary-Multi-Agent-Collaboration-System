@@ -160,7 +160,7 @@ There is no vector database and no extra model call that rewrites the lesson. Th
 
 `HttpChatClient` posts to `<LLM_BASE_URL>/chat/completions`. A base URL that already ends in `/chat/completions` is used as given, so both `https://api.deepseek.com` and a versioned `/v1` root work.
 
-The key is read from `LLM_API_KEY`, then `DEEPSEEK_API_KEY`, then `HKGAI_API_KEY`. The default model is `deepseek-chat`. For an HKGAI handout, set `LLM_BASE_URL` and `LLM_MODEL` in `.env`. `.env` is gitignored. `.env.example` lists the variable names.
+The key is read from `LLM_API_KEY`, then `DEEPSEEK_API_KEY`, then `HKGAI_API_KEY`. The default model in `configs/system.yaml` is `deepseek-chat`. This team's handout is HKGAI, so `.env` sets `LLM_BASE_URL=https://api1.hkgai.net/v1` and `LLM_MODEL=t2_hkgai-v3_fp8_1m_e7`. The client then calls `https://api1.hkgai.net/v1/chat/completions`. `.env` is gitignored. `.env.example` lists the variable names and does not contain a key.
 
 A missing key, an HTTP error, or an empty completion raises `LLMError`. During a subtask that error fails that subtask. During planning it triggers the coder fallback instead of aborting the run. The key is not included in the error text.
 
@@ -200,7 +200,7 @@ From `multi-agent-platform`, after `py -3 -m pip install -e .` and a filled-in `
 ```text
 py -3 -m mas_platform agents
 py -3 -m mas_platform run "Write notes.md explaining the project"
-py -3 -m mas_platform run --task evaluation/dev_tasks/hello.json
+py -3 -m mas_platform run --task evaluation/dev_tasks/hello.json --auto
 py -3 -m mas_platform run --no-decompose "Create hello.md that says hello"
 py -3 -m mas_platform dm coder "Create hello.md that says hello"
 py -3 -m mas_platform suite evaluation/dev_tasks
