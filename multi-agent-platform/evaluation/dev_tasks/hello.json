@@ -1,0 +1,6 @@
+{
+  "id": "hello-md",
+  "instruction": "Create a file named hello.md in your sandbox. The file contents must include the line: hello",
+  "expect_files": ["hello.md"],
+  "expect_substrings": {"hello.md": "hello"}
+}
