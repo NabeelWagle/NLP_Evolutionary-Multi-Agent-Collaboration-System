@@ -1,0 +1,7 @@
+.env
+.DS_Store
+.venv/
+__pycache__/
+handoff/
+handoff_zips/
+.claude/settings.local.json
