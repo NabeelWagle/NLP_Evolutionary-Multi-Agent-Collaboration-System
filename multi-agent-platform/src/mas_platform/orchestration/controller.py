@@ -227,8 +227,19 @@ class Controller:
 
     def _artifacts_from_log(self, task: Task) -> set[str]:
         agent = self.registry.get(task.assignee)
-        return {a for entry in list(agent.gateway.call_log) if entry.get("task") == task.id and entry.get("ok")
-                for a in entry.get("artifacts", [])}
+        artifacts = set()
+        for entry in list(agent.gateway.call_log):
+            if entry.get("task") != task.id:
+                continue
+            for artifact in entry.get("artifacts", []):
+                try:
+                    relative = self._rel_to_workspace(task.assignee, artifact)
+                    path = self.sandbox.resolve(task.assignee, str(relative))
+                    if path.is_file():
+                        artifacts.add(str(path))
+                except (ValueError, OSError):
+                    continue
+        return artifacts
 
     def _rel_to_workspace(self, agent_id: str, path: str) -> Path:
         return Path(path).resolve().relative_to(self.sandbox.workspace(agent_id).resolve())

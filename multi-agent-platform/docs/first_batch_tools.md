@@ -1,5 +1,8 @@
 # First batch: tools and workspace isolation
 
+This records the first-batch state. Execution limitations listed here are superseded
+by [the second batch](second_batch_execution.md).
+
 Implementation lives in `src/mas_platform/tools/` and `src/mas_platform/sandbox/`.
 The sibling `member3_ji_guangning` package is reference material, not the active application.
 

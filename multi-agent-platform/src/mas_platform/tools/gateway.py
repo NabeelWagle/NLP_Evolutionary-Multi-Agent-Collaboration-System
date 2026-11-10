@@ -87,7 +87,8 @@ class ToolGateway:
             logged_args["remote_url"] = _scrub(str(logged_args["remote_url"]))
         self.call_log.append({
             "agent": ctx.agent_id, "task": ctx.task_id, "tool": name, "args": logged_args,
-            "ok": result.ok, "error": result.error, "artifacts": result.artifacts, "duration_s": round(time.time() - t0, 3),
+            "ok": result.ok, "error": result.error, "artifacts": result.artifacts,
+            "file_changes": result.file_changes, "duration_s": round(time.time() - t0, 3),
         })
         return result
 

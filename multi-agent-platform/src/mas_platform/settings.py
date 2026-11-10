@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import os
 from pathlib import Path
-from typing import Any
+from typing import Any, Literal
 
 import yaml
 from pydantic import BaseModel, Field
@@ -36,9 +36,14 @@ class HumanSettings(BaseModel):
 
 
 class SandboxSettings(BaseModel):
-    backend: str = "local"                 # local | docker
+    backend: Literal["local", "docker"] = "local"                 # local | docker
     docker_image: str = "mas-agent:latest"
-    python_timeout_s: int = 60
+    python_timeout_s: int = Field(default=60, gt=0)
+    pytest_timeout_s: int = Field(default=120, gt=0)
+    output_limit_bytes: int = Field(default=65536, gt=0, le=1048576)
+    docker_cpus: float = Field(default=1, gt=0)
+    docker_memory_mb: int = Field(default=512, ge=64)
+    docker_pids_limit: int = Field(default=128, gt=0)
     max_file_kb: int = 512
     network: bool = False                  # docker only
 

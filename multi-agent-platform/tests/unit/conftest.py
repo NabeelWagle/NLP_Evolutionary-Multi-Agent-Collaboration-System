@@ -9,6 +9,7 @@ def settings(tmp_path):
     s = load_settings()
     s.runtime.root_dir = str(tmp_path / "runtime")
     s.llm.provider = "mock"
+    s.sandbox.backend = "local"  # offline tests never depend on Docker
     return s
 
 

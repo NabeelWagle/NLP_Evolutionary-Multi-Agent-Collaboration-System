@@ -96,6 +96,8 @@ class ToolResult(BaseModel):
     error: str | None = None
     artifacts: list[str] = Field(default_factory=list)
 
+    file_changes: dict[str, list[str]] = Field(default_factory=dict)
+
     def to_llm(self, max_chars: int = 6000) -> str:
         text = self.output if self.ok else f"ERROR: {self.error}\n{self.output}"
         if len(text) > max_chars:
