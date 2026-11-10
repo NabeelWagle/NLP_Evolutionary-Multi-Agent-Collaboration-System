@@ -25,3 +25,6 @@ where = ["src"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["src"]
+
+markers = ["docker: real Docker integration tests (opt in with -m docker)"]
+addopts = "-m 'not docker'"

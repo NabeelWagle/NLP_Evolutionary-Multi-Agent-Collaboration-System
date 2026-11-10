@@ -27,9 +27,14 @@ human:
   approval_timeout_s: 0      # 0 = wait forever; >0 = auto-deny after N seconds
 
 sandbox:
-  backend: local             # local | docker (falls back to local if docker is unavailable)
+  backend: docker            # local | docker; Docker errors never fall back to local
   docker_image: mas-agent:latest
   python_timeout_s: 60
+  pytest_timeout_s: 120
+  output_limit_bytes: 65536
+  docker_cpus: 1
+  docker_memory_mb: 512
+  docker_pids_limit: 128
   max_file_kb: 512
   network: false             # docker containers get no network unless true
 

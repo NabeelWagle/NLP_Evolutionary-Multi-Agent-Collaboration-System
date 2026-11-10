@@ -81,9 +81,14 @@ class ToolGateway:
     def dispatch(self, ctx: ToolContext, name: str, args: dict[str, Any], allowed: list[str]) -> ToolResult:
         t0 = time.time()
         result = self._dispatch(ctx, name, args, allowed)
+        logged_args = dict(args)
+        if name == "git_push" and "remote_url" in logged_args:
+            from .git import _scrub
+            logged_args["remote_url"] = _scrub(str(logged_args["remote_url"]))
         self.call_log.append({
-            "agent": ctx.agent_id, "task": ctx.task_id, "tool": name, "args": args,
-            "ok": result.ok, "error": result.error, "artifacts": result.artifacts, "duration_s": round(time.time() - t0, 3),
+            "agent": ctx.agent_id, "task": ctx.task_id, "tool": name, "args": logged_args,
+            "ok": result.ok, "error": result.error, "artifacts": result.artifacts,
+            "file_changes": result.file_changes, "duration_s": round(time.time() - t0, 3),
         })
         return result
 
@@ -96,10 +101,12 @@ class ToolGateway:
         if "_raw" in args:
             return ToolResult(ok=False, error=f"Arguments were not valid JSON: {args['_raw'][:200]}")
         critical = tool.critical or name in getattr(ctx.settings.human, "critical_tools", [])
-        if critical and ctx.human is not None:
-            if not ctx.human.approve(ctx.agent_id, tool.describe_call(args)):
-                return ToolResult(ok=False, error="Human denied permission for this action.")
         try:
+            if critical:
+                if ctx.human is None:
+                    return ToolResult(ok=False, error="Human approval is required but no approval interface is available.")
+                if not ctx.human.approve(ctx.agent_id, tool.describe_call(args)):
+                    return ToolResult(ok=False, error="Human denied permission for this action.")
             return tool.run(ctx, **args)
         except TypeError as e:  # wrong/missing arguments from the LLM
             return ToolResult(ok=False, error=f"Bad arguments for {name}: {e}")

@@ -1,2 +1,7 @@
-# Container image for an isolated agent sandbox workspace.
-# Provides a private filesystem and safe environment for code/tool execution.
+# Build from multi-agent-platform/: docker build -t mas-agent:latest -f docker/Dockerfile.agent .
+FROM python:3.11-slim
+RUN pip install --no-cache-dir 'pytest>=8,<10' && useradd --create-home --uid 1000 agent
+USER agent
+WORKDIR /workspace
+ENV PYTHONDONTWRITEBYTECODE=1 PYTHONNOUSERSITE=1 PYTHONUNBUFFERED=1 PYTEST_DISABLE_PLUGIN_AUTOLOAD=1
+CMD ["python", "--version"]

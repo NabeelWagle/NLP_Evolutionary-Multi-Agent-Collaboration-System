@@ -16,7 +16,7 @@
                       ▼
                  Agent.run_task  ◄──── memory: retrieve lessons → system prompt
                    loop: LLM (DeepSeek function calling)
-                     ├─ gateway tools (files, python, search, git) → inside own sandbox
+                     ├─ gateway tools (files/search/git; Python/pytest → sandbox backend)
                      │     └─ critical tool → HumanInterface.approve
                      ├─ ask_human → HITL
                      ├─ delegate → Controller.delegate → another Agent
@@ -40,9 +40,16 @@
 - Before every task, the top-k relevant lessons go into the system prompt, so agents learn from both successes and failures.
 
 ## 3. Sandbox and isolation — Member 3: JI Guangning
-- Each agent has a private workspace, `runtime/agents/<id>/workspace`, and every path is resolved inside it.
-- The only cross-agent data flow is the explicit `sandbox.share` into `inbox/`.
-- Python runs as a subprocess with cwd set to the workspace and a timeout. Planned: a Docker container per agent.
+
+- **Directory boundary:** every agent uses `runtime/agents/<id>/workspace/`. IDs and paths are validated; absolute paths, parent traversal and symbolic links are rejected. Explicit `sandbox.share()` copies into the receiver's `inbox/`.
+- **Execution entry point:** `run_python` and `run_tests` both call `SandboxManager.run_command`. A per-agent reentrant lock serializes execution; different agents can execute concurrently. Inline code and isolated pytest configurations use unique `_scratch` files. Workspace imports are enabled without inheriting the host's `PYTHONPATH`.
+- **Backends:** Docker is the normal backend after validation. The explicit `local` backend runs trusted code with a restricted environment, but is not an OS security sandbox. Docker missing, stopped, or missing an image returns a failure and never falls back to host execution. Search and Git remain controlled host tools; they do not execute inside the Python container.
+- **Container boundary:** each command starts a disposable non-root container with only that agent's workspace mounted at `/workspace`. The root filesystem is read-only, `/tmp` is a bounded writable tmpfs, networking is disabled by default, capabilities are dropped, and new privileges are forbidden. Defaults are 1 CPU, 512 MiB memory and 128 processes.
+- **Timeout and output:** defaults are 60 seconds for Python and 120 seconds for pytest. Reader threads drain both streams while retaining at most 64 KiB each, marking discarded output. Local process groups are terminated on timeout (including descendants); Docker containers are forcibly removed after each invocation. A cleanup failure is reported instead of silently claiming success.
+- **Artifacts:** content-hash snapshots before and after execution identify `created`, `modified`, and `deleted` paths, including changes from failed/timed-out programs. Internal directories and symlinks are excluded. `ToolResult.file_changes` and tool logs contain relative changes; `ToolResult.artifacts` contains existing created/modified absolute paths. Task summaries retain partial outputs and filter deleted or invalid paths before dependency sharing.
+- **Testing:** normal pytest runs use trusted local fixtures and mock HTTP/LLM responses. The explicit `docker` marker enables real container tests, including a reachable control service for the network-isolation experiment. No real model API or GitHub push is needed.
+
+See [second-batch setup and verification](second_batch_execution.md) for commands, limits and experiment records.
 
 ## 4. Human-in-the-loop (LIU Jiayu)
 - **Clarification before planning:** the planner sets `needs_clarification` when the result depends on details only the human knows, such as names or preferences. The manager asks before work starts.
