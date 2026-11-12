@@ -70,6 +70,7 @@ class Controller:
         self.max_workers = getattr(orch, "max_workers", 3)
         self.max_retries = getattr(orch, "max_retries", 1)
         self.replan_on_failure = getattr(orch, "replan_on_failure", True)
+        self.approve_plans = getattr(getattr(settings, "human", None), "approve_plans", False)
 
     # ------------------------------------------------------------------
     def delegate(self, from_agent: str, to_agent: str, goal: str, depth: int) -> AgentOutcome:
@@ -79,7 +80,8 @@ class Controller:
         return self.registry.get(to_agent).run_task(task, depth=depth)
 
     # ------------------------------------------------------------------
-    def run_goal(self, goal: str, channel: str = DEFAULT_GROUP) -> RunReport:
+    def run_goal(self, goal: str, channel: str = DEFAULT_GROUP, context: str = "") -> RunReport:
+        """`context` = recent conversation, so follow-up goals ("now add tests") make sense."""
         t0 = time.time()
         run_id = new_id("run_")
         store = TaskStore(run_id, self.checkpoint_dir)
@@ -90,15 +92,23 @@ class Controller:
         final = ""
 
         try:
-            plan = self.planner.plan(goal)
+            extra = f"Recent conversation:\n{context}" if context else ""
+            plan = self.planner.plan(goal, extra_context=extra)
             if plan.needs_clarification and self.human is not None:
                 answer = self.human.ask(self.manager_id, plan.needs_clarification, channel)
-                plan = self.planner.plan(goal, extra_context=f"Q: {plan.needs_clarification}\nA: {answer}")
+                extra += f"\nQ: {plan.needs_clarification}\nA: {answer}"
+                plan = self.planner.plan(goal, extra_context=extra)
             if self.negotiate:
                 specs = {a.id: a.spec for a in self.registry.all()}
                 plan = self.planner.negotiate(
                     plan, specs, post=lambda s, t: self.bus.post(channel, s, t, kind=MessageKind.CHAT, task_id=root.id))
+            if self.approve_plans and self.human is not None:  # HITL: human signs off on the plan
+                if not self.human.approve(self.manager_id, "start this plan?\n" + self._plan_text(plan), channel):
+                    feedback = self.human.ask(self.manager_id, "What should I change in the plan?", channel)
+                    extra += f"\nThe human rejected the previous plan. Feedback: {feedback}"
+                    plan = self.planner.plan(goal, extra_context=extra)
             self.bus.post(channel, self.manager_id, self._plan_text(plan), kind=MessageKind.SYSTEM, task_id=root.id)
+            self._context = context
 
             self._execute(self._create_tasks(plan.subtasks, root, store), store, channel)
 
@@ -180,6 +190,8 @@ class Controller:
                 store.update(task)
                 return
             context = self._dependency_context(task, deps)
+            if getattr(self, "_context", ""):
+                context = f"## Conversation with the human so far\n{self._context}\n\n{context}"
             agent = self.registry.get(task.assignee)
             task.status, task.started_at = TaskStatus.RUNNING, time.time()
             store.update(task)

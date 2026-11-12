@@ -37,12 +37,16 @@ Return a json object:
 {goal}
 {extra}"""
 
-NEGOTIATE_PROMPT = """You are {agent_id} ({role}): {description}
-The manager wants to assign you this sub-task:
-\"\"\"{goal}\"\"\"
-Other agents: {others}
-Accept if it fits your skills and tools ({tools}). Decline only if another agent is clearly better suited.
-Return a json object: {{"accept": true/false, "reason": "<short>", "suggest": "<agent id or null>"}}"""
+BID_PROMPT = """You are {agent_id} ({role}): {description}
+Your tools: {tools}
+The team is splitting up this goal: {goal}
+
+Sub-tasks:
+{subtasks}
+
+Bid on every sub-task: how well does it fit YOUR skills and tools? 0 = not at all, 10 = perfect fit.
+Be honest; another agent may be better suited.
+Return a json object: {{"bids": [{{"id": "s1", "score": 0-10, "reason": "<max 12 words>"}}]}}"""
 
 REPLAN_PROMPT = """You are the planner of a multi-agent team. The original goal was:
 {goal}
@@ -93,37 +97,51 @@ class Planner:
             s.depends_on = [d for d in s.depends_on if d in ids and d != s.id]
         return subtasks
 
-    # ------------------------------------------------------------------ negotiation
+    # ------------------------------------------------------------------ negotiation (bidding)
     def negotiate(self, plan: Plan, specs: dict[str, Any],
                   post: Callable[[str, str], None] | None = None) -> Plan:
-        """Each assignee accepts or declines; declined tasks move to the suggested agent.
+        """Role negotiation by bidding: every agent scores how well each sub-task fits it (0-10) and
+        each sub-task goes to the highest bidder. The planner's original choice wins ties.
         `specs` maps agent id -> AgentSpec; `post(sender, text)` writes to the group chat."""
-        if len(plan.subtasks) < 2:  # nothing to negotiate for a single obvious task
+        if len(plan.subtasks) < 2:  # a single obvious task needs no auction
             return plan
-        for s in plan.subtasks:
-            spec = specs.get(s.assignee)
-            if spec is None:
-                continue
-            others = ", ".join(f"{a} ({specs[a].role})" for a in specs if a != s.assignee)
+        listing = "\n".join(f"- {s.id}: {s.goal}" for s in plan.subtasks)
+        bids: dict[str, dict[str, tuple[float, str]]] = {s.id: {} for s in plan.subtasks}
+        # the coordinator (fallback agent, usually "manager") runs the auction instead of bidding,
+        # unless it is the only agent around
+        bidders = {a: sp for a, sp in specs.items() if a != self.fallback_agent} or specs
+        for agent_id, spec in bidders.items():
             try:
-                data = self.llm.chat_json([{"role": "user", "content": NEGOTIATE_PROMPT.format(
-                    agent_id=spec.id, role=spec.role, description=spec.description, goal=s.goal,
-                    others=others, tools=", ".join(spec.tools))}], temperature=0.0, max_tokens=200)
+                data = self.llm.chat_json([{"role": "user", "content": BID_PROMPT.format(
+                    agent_id=spec.id, role=spec.role, description=spec.description, tools=", ".join(spec.tools),
+                    goal=plan.goal, subtasks=listing)}], temperature=0.0, max_tokens=400)
             except Exception:
                 continue
-            accept = data.get("accept", True) not in (False, "false", "no")
-            reason = str(data.get("reason", ""))[:200]
-            if accept:
-                if post:
-                    post(s.assignee, f"✔ I accept {s.id}: {reason}")
+            said = []
+            for bid in data.get("bids") or []:
+                sid = str(bid.get("id", ""))
+                if sid not in bids:
+                    continue
+                try:
+                    score = max(0.0, min(10.0, float(bid.get("score", 0))))
+                except (TypeError, ValueError):
+                    continue
+                reason = str(bid.get("reason", ""))[:100]
+                bids[sid][agent_id] = (score, reason)
+                said.append(f"{sid}: {score:g}/10 ({reason})")
+            if post and said:
+                post(agent_id, "🙋 My bids: " + "; ".join(said))
+        for s in plan.subtasks:
+            offers = bids[s.id]
+            if not offers:
                 continue
-            suggest = data.get("suggest")
-            if suggest in specs and suggest != s.assignee:
-                if post:
-                    post(s.assignee, f"✖ I decline {s.id} ({reason}); suggesting @{suggest}")
-                s.assignee = suggest
-            elif post:
-                post(s.assignee, f"✖ I'd rather not take {s.id} ({reason}) but no better agent; keeping it")
+            original = s.assignee
+            # planner's pick gets +0.5 so it keeps the task unless someone is clearly better
+            best = max(offers, key=lambda a: offers[a][0] + (0.5 if a == original else 0.0))
+            s.assignee = best
+            if post:
+                note = "" if best == original else f" (planner suggested {original})"
+                post("manager", f"🏁 {s.id} → @{best} with {offers[best][0]:g}/10{note}")
         return plan
 
     # ------------------------------------------------------------------ re-planning

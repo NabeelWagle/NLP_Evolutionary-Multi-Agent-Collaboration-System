@@ -33,16 +33,23 @@ class Platform:
     human: Any
 
     def handle_group_message(self, text: str):
-        """Group chat entry point: '@agent msg' talks to one agent, anything else is a team goal."""
-        agent_id, msg = self.router.route(text)
+        """Group chat entry point (multi-agent + human).
+        '@agent msg' or a small request -> one agent; a bigger goal -> team plan.
+        The recent group conversation is passed along so follow-ups work."""
+        from .core.schemas import Task
+        history = self.bus.transcript(DEFAULT_GROUP, limit=12)
+        agent_id, msg = self.router.route(text, history=history)
         if agent_id:
             self.bus.post(DEFAULT_GROUP, "human", text)
-            from .core.schemas import Task
-            return self.registry.get(agent_id).run_task(Task(goal=msg, assignee=agent_id), channel=DEFAULT_GROUP)
-        return self.controller.run_goal(text)
+            agent = self.registry.get(agent_id)
+            context = f"Recent group conversation:\n{history}" if history else ""
+            context += agent.clarify(msg, history, DEFAULT_GROUP)
+            return agent.run_task(Task(goal=msg, assignee=agent_id), context=context, channel=DEFAULT_GROUP)
+        return self.controller.run_goal(text, context=history)
 
 
-def build_platform(settings: Settings | None = None, llm: Any = None, human_mode: str | None = None) -> Platform:
+def build_platform(settings: Settings | None = None, llm: Any = None, human_mode: str | None = None,
+                   human: Any = None) -> Platform:
     settings = settings or load_settings()
     llm = llm or make_llm_client(settings.llm)
     root = settings.runtime_path
@@ -51,7 +58,10 @@ def build_platform(settings: Settings | None = None, llm: Any = None, human_mode
     gateway = ToolGateway(default_tools())
 
     mode = human_mode or settings.human.mode
-    human = AutoHuman(bus) if mode == "auto_approve" else CLIHuman(bus, settings=settings.human)
+    if human is None:
+        human = AutoHuman(bus) if mode == "auto_approve" else CLIHuman(bus, settings=settings.human)
+    elif getattr(human, "bus", "missing") is None:
+        human.bus = bus
 
     if not settings.agents:
         raise ValueError("No agents configured in configs/agents.yaml")
