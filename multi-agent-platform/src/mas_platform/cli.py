@@ -6,6 +6,7 @@
     mas agents                     # list agents
     mas eval evaluation/dev_tasks/dev.jsonl [--limit 3] [--no-memory]   # run the evaluation harness
     mas trace [run_id|last]        # Markdown timeline of a run (for reports)
+    mas ui [--port 7860]           # minimal web UI (group chat, DMs, approvals)
 
 Inside chat: /dm <agent>, /group, /agents, /quit
 """
@@ -100,6 +101,14 @@ def cmd_trace(args) -> None:
         print(md)
 
 
+def cmd_ui(args) -> None:
+    try:
+        from .ui.web import launch
+    except ImportError:
+        raise SystemExit('The UI needs gradio:  .venv/bin/pip install -e ".[ui]"')
+    launch(port=args.port, share=args.share)
+
+
 def main(argv: list[str] | None = None) -> None:
     ap = argparse.ArgumentParser(prog="mas", description="Multi-agent collaboration platform")
     ap.add_argument("--human", choices=["cli", "auto_approve"], default=None,
@@ -130,6 +139,11 @@ def main(argv: list[str] | None = None) -> None:
     t.add_argument("run_id", nargs="?", default="last")
     t.add_argument("--out", default=None)
     t.set_defaults(fn=cmd_trace)
+
+    u = sub.add_parser("ui", help="minimal web UI")
+    u.add_argument("--port", type=int, default=7860)
+    u.add_argument("--share", action="store_true", help="temporary public link (careful: anyone with it can use your API key)")
+    u.set_defaults(fn=cmd_ui)
 
     args = ap.parse_args(argv)
     args.fn(args)
