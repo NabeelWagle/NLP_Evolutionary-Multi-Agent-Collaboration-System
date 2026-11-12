@@ -15,6 +15,7 @@ dependencies = [
 
 [project.optional-dependencies]
 dev = ["pytest>=8"]
+ui = ["gradio>=5,<6"]
 
 [project.scripts]
 mas = "mas_platform.cli:main"
