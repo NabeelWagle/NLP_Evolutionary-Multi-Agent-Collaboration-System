@@ -102,7 +102,10 @@ class Agent:
         self.team = team or {}
         self.delegate_fn: DelegateFn | None = None
         self.workspace = sandbox.workspace(self.id)
-        self.memory = JsonMemoryStore(self.id, sandbox.agent_dir(self.id) / "memory.jsonl")
+        self.memory = JsonMemoryStore(
+            self.id, sandbox.agent_dir(self.id) / "memory.jsonl",
+            consolidate_every=settings.memory.consolidate_every,
+        )
 
     # ------------------------------------------------------------------ prompt
     def system_prompt(self, goal: str) -> str:
