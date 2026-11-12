@@ -34,10 +34,12 @@
 - **Agent-to-agent delegation:** any agent can call `delegate(agent_id, task)` at runtime, up to `max_delegation_depth`.
 - **Recovery:** a failed sub-task is retried (`max_retries`) with the previous error as context. If it still fails, the Planner re-plans the remaining work once. Sub-tasks that are recovered this way are marked as superseded.
 
-## 2. Memory and evolution — Member 4: GU Tianyang
-- Each agent has its own `runtime/agents/<id>/memory.jsonl`.
-- After every task, a reflection writes `{summary, lesson, success, tags}`.
-- Before every task, the top-k relevant lessons go into the system prompt, so agents learn from both successes and failures.
+## 2. Memory and evolution (GU Tianyang)
+- **Per-agent memory:** `runtime/agents/<id>/memory.jsonl`, never shared, plus a generated `playbook.md`.
+- **Learn:** after every task, `reflect()` asks the LLM for a summary, the root cause (for failures), a reusable lesson and tags. Near-identical lessons are merged, and a `seen` counter strengthens them.
+- **Recall:** before every task, `retrieve()` ranks lessons by TF-IDF cosine × usefulness × failure weight (1.15) + recency. The top-k are injected into the system prompt.
+- **Evolution signal:** after the task, `mark_used(ids, success)` updates `uses` and `helped` for each injected lesson, with usefulness = (helped+1)/(uses+2). Lessons that keep appearing in successful runs rise and unhelpful ones sink.
+- **Consolidation:** every N lessons (and after each evaluation), the best do's and the pitfalls are written to playbook.md.
 
 ## 3. Sandbox and isolation — Member 3: JI Guangning
 
@@ -57,6 +59,8 @@ See [second-batch setup and verification](second_batch_execution.md) for command
 - **Permission:** tools listed in `human.critical_tools` (default: delete_file, git_push), plus any tool marked `critical`, need approval through the ToolGateway. The CLI supports `approval_timeout_s` (no answer means deny). Every decision is kept in an audit list.
 - **Evaluation mode:** `AutoHuman` approves and answers from a per-task answer dict, so the test set runs unattended.
 
-## 5. Evaluation — Member 4: GU Tianyang
-- `RunReport` gives success, sub-task counts, and `duration_s`.
-- `llm.usage` gives token counts.
+## 5. Evaluation harness (GU Tianyang)
+- **Running it:** `mas eval <tasks.jsonl> [--limit N] [--only ids] [--no-memory]`. Tasks are JSONL `{id, category, goal, mode?, answers?, checks[]}`.
+- **Isolation:** workspaces are wiped between tasks, but memory persists, so evolution can be measured. Every exception counts as a failed task (crash), and the suite continues.
+- **Checks:** file_exists, file_contains, answer_contains, python_runs, asked_human, approval_requested, success, and llm_judge.
+- **Metrics:** goal completion rate, sub-task completion rate, check pass rate, crash rate, and execution time (total, mean, median, p90). Also LLM calls and tokens, retries and re-plans, per-category rates, and memory growth per agent. Output goes to `evaluation/results/<time>/report.md` and `results.json`.
