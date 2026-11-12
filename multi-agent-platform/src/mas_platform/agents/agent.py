@@ -49,6 +49,8 @@ Your speciality: {description}
 4. If part of the task clearly belongs to another specialist, `delegate` it with a precise, self-contained instruction.
 5. When done, call `finish` with a complete answer (include file paths you created). If you could not
    complete the task, call `finish` with success=false and explain why.
+6. The `finish` answer IS your reply to the human, written directly to them (e.g. "Hi! We are...", not
+   "I answered the human"). Don't use `send_message` to reply to the human who gave you the task.
 """
 
 BUILTIN_TOOLS: list[dict[str, Any]] = [
@@ -228,13 +230,27 @@ class Agent:
             print(f"[{self.id}] memory write failed: {e}")
 
     # ------------------------------------------------------------------ 1-on-1 chat
+    def clarify(self, text: str, history: str, channel: str) -> str:
+        """HITL for direct requests: if the request is ambiguous, pause and ask the human first.
+        Returns extra context (the Q&A) to add to the task, or ''."""
+        if self.human is None or not getattr(self.settings.human, "clarify_direct", True):
+            return ""
+        from ..human.clarify import clarifying_question
+        question = clarifying_question(self.llm, self.id, text, history)
+        if not question:
+            return ""
+        answer = self.human.ask(self.id, question, channel)
+        return f"\n\n## Clarification from the human\nQ: {question}\nA: {answer}"
+
     def chat(self, text: str) -> str:
-        """Private DM with the human: treat the message as a task on the agent's DM channel."""
+        """Private 1-on-1 DM with the human. The DM history (kept across restarts) is the context."""
         channel = f"dm:{self.id}"
-        history = self.bus.transcript(channel, limit=10)
+        history = self.bus.transcript(channel, limit=12)
         self.bus.post(channel, "human", text)
+        context = f"Recent DM history:\n{history}" if history else ""
+        context += self.clarify(text, history, channel)
         task = Task(goal=text, assignee=self.id, metadata={"mode": "dm"})
-        out = self.run_task(task, context=f"Recent DM history:\n{history}" if history else "", channel=channel)
+        out = self.run_task(task, context=context, channel=channel)
         return out.answer or f"(failed: {out.error})"
 
 

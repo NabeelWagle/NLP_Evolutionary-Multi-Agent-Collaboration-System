@@ -26,7 +26,7 @@ def group_channel(name: str = "main") -> str:
 
 
 class MessageBus:
-    def __init__(self, log_path: Path | None = None):
+    def __init__(self, log_path: Path | None = None, load_history: bool = True, keep: int = 300):
         self._subs: dict[str, list[Subscriber]] = defaultdict(list)
         self._history: dict[str, list[Message]] = defaultdict(list)
         self._members: dict[str, set[str]] = defaultdict(set)  # group channel -> member ids
@@ -34,6 +34,21 @@ class MessageBus:
         self._log_path = log_path
         if log_path:
             log_path.parent.mkdir(parents=True, exist_ok=True)
+            if load_history:
+                self._load(log_path, keep)
+
+    def _load(self, path: Path, keep: int) -> None:
+        """Restore earlier conversations so DMs / group chats continue across restarts."""
+        if not path.exists():
+            return
+        for line in path.read_text(errors="ignore").splitlines():
+            try:
+                m = Message.model_validate_json(line)
+            except Exception:
+                continue
+            self._history[m.channel].append(m)
+        for ch in self._history:
+            self._history[ch] = self._history[ch][-keep:]
 
     # -- membership ---------------------------------------------------------
     def join(self, channel: str, member_id: str) -> None:
@@ -71,6 +86,15 @@ class MessageBus:
             msgs = list(self._history.get(channel, []))
         return msgs[-limit:] if limit else msgs
 
-    def transcript(self, channel: str, limit: int = 20) -> str:
-        """Readable recent history, handy for putting chat context into a prompt."""
-        return "\n".join(f"[{m.sender}] {m.content}" for m in self.history(channel, limit))
+    def transcript(self, channel: str, limit: int = 20, max_chars: int = 400) -> str:
+        """Readable recent conversation (human + agent replies), for putting chat context into a prompt.
+        Internal status messages (plans, 'Starting: ...') are left out."""
+        from .schemas import MessageKind
+        keep = (MessageKind.CHAT, MessageKind.TASK_RESULT, MessageKind.QUESTION, MessageKind.TASK_ASSIGN)
+        msgs = [m for m in self.history(channel) if m.kind in keep and not
+                (m.kind == MessageKind.TASK_ASSIGN and m.sender != "human")]
+        lines = []
+        for m in msgs[-limit:]:
+            text = m.content if len(m.content) <= max_chars else m.content[:max_chars] + " ..."
+            lines.append(f"[{m.sender}] {text}")
+        return "\n".join(lines)
