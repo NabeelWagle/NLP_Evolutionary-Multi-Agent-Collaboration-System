@@ -25,6 +25,8 @@ human:
   mode: cli                  # cli | auto_approve (auto_approve is used by the eval harness)
   critical_tools: [delete_file, git_push]   # always need human approval
   approval_timeout_s: 0      # 0 = wait forever; >0 = auto-deny after N seconds
+  approve_plans: true        # show the team plan to the human for y/n before agents start
+  clarify_direct: true       # agents ask the human first if a direct/DM request is ambiguous
 
 sandbox:
   backend: docker            # local | docker; Docker errors never fall back to local

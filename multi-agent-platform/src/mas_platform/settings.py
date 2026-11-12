@@ -33,6 +33,8 @@ class HumanSettings(BaseModel):
     mode: str = "cli"                      # cli | auto_approve
     critical_tools: list[str] = Field(default_factory=lambda: ["delete_file", "git_push"])
     approval_timeout_s: int = 0            # 0 = wait forever (CLI); >0 = deny after timeout
+    approve_plans: bool = True             # human approves the team plan before agents start
+    clarify_direct: bool = True            # ambiguity check for direct (@agent) and DM requests
 
 
 class SandboxSettings(BaseModel):

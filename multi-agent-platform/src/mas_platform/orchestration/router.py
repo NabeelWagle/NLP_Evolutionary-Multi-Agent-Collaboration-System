@@ -1,7 +1,9 @@
 """Routes human group-chat messages to the right place.
 
   - "@coder do X"              -> directly to that agent
+  - small talk / quick question -> the manager answers directly (no team plan)
   - small request, no mention  -> LLM picks the single best agent (if llm routing is on)
+  - follow-ups ("make it shorter") use the recent conversation to find the right agent
   - real multi-step goal        -> None, meaning "let the controller plan it with the whole team"
 """
 from __future__ import annotations
@@ -17,9 +19,14 @@ ROUTE_PROMPT = """You route messages in a multi-agent team chat.
 Agents:
 {roster}
 
-Message from the human:
+Recent conversation:
+{history}
+
+New message from the human:
 \"\"\"{text}\"\"\"
 
+Greetings, small talk, thanks, and quick questions that need no files or tools -> answer "manager".
+A follow-up about earlier work ("make it shorter", "add a test") -> the agent who did that work.
 If ONE agent can fully handle it alone in a few steps (a question, a single file, a single script),
 answer with that agent's id. If it needs several specialists or several steps (research AND
 writing, code AND report, ...), answer "team".
@@ -39,14 +46,15 @@ class Router:
             return m.group(1), m.group(2).strip()
         return None, text
 
-    def route(self, text: str) -> tuple[str | None, str]:
+    def route(self, text: str, history: str = "") -> tuple[str | None, str]:
         """(agent_id, message) for a single agent, or (None, text) for a team plan."""
         agent_id, msg = self.parse_mention(text)
         if agent_id or self.llm is None:
             return agent_id, msg
         try:
             data = self.llm.chat_json([{"role": "user", "content": ROUTE_PROMPT.format(
-                roster=self.registry.roster_text(), text=text[:2000])}], temperature=0.0, max_tokens=300)
+                roster=self.registry.roster_text(), text=text[:2000],
+                history=history[-3000:] or "(none)")}], temperature=0.0, max_tokens=300)
             route = str(data.get("route", "team")).strip().lower()
             self.last_reason = str(data.get("reason", ""))
             if route != "team" and self.registry.has(route):

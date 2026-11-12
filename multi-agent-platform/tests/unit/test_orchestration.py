@@ -11,16 +11,22 @@ from mas_platform.orchestration.planner import Planner
 from mas_platform.core.schemas import Plan, SubtaskPlan
 
 
-def test_negotiation_reassigns_declined_task(settings):
+def test_bidding_gives_each_subtask_to_best_bidder(settings):
     def script(messages, tools):
-        if "wants to assign you" in messages[0]["content"] and "You are writer" in messages[0]["content"]:
-            return LLMResponse(content='{"accept": false, "reason": "this is code", "suggest": "coder"}')
-        return LLMResponse(content='{"accept": true, "reason": "fits"}')
+        prompt = messages[0]["content"]
+        if "You are coder" in prompt:
+            return LLMResponse(content='{"bids": [{"id": "s1", "score": 9, "reason": "code"}, {"id": "s2", "score": 2}]}')
+        if "You are writer" in prompt:
+            return LLMResponse(content='{"bids": [{"id": "s1", "score": 3}, {"id": "s2", "score": 8, "reason": "docs"}]}')
+        return LLMResponse(content='{"bids": []}')
     p = build_platform(settings=settings, llm=MockLLMClient(script), human_mode="auto_approve")
     plan = Plan(goal="g", subtasks=[SubtaskPlan(id="s1", goal="write code", assignee="writer"),
-                                     SubtaskPlan(id="s2", goal="write doc", assignee="writer")])
-    out = p.controller.planner.negotiate(plan, {a.id: a.spec for a in p.registry.all()})
-    assert [s.assignee for s in out.subtasks] == ["coder", "coder"]
+                                     SubtaskPlan(id="s2", goal="write doc", assignee="manager")])
+    posted = []
+    out = p.controller.planner.negotiate(plan, {a.id: a.spec for a in p.registry.all()},
+                                         post=lambda s, t: posted.append((s, t)))
+    assert [s.assignee for s in out.subtasks] == ["coder", "writer"]
+    assert any("My bids" in t for _, t in posted) and any("s1 → @coder" in t for _, t in posted)
 
 
 def test_parallel_wave_runs_concurrently(settings):
