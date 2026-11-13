@@ -30,7 +30,7 @@ def clarifying_question(llm: Any, agent_id: str, text: str, history: str = "") -
     try:
         data = llm.chat_json([{"role": "user", "content": CLARIFY_PROMPT.format(
             agent_id=agent_id, text=text[:2000], history=history[-2000:] or "(none)")}],
-            temperature=0.0, max_tokens=150)
+            temperature=0.0, max_tokens=800)
     except Exception:
         return None
     question = str(data.get("question") or "").strip()

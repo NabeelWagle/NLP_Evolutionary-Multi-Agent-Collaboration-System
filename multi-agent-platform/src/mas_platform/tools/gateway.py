@@ -101,14 +101,39 @@ class ToolGateway:
         if "_raw" in args:
             return ToolResult(ok=False, error=f"Arguments were not valid JSON: {args['_raw'][:200]}")
         critical = tool.critical or name in getattr(ctx.settings.human, "critical_tools", [])
+        description = tool.describe_call(args)
+        if not critical and _wipes_file(ctx, name, args):   # emptying a file is as bad as deleting it
+            critical = True
+            description = f"EMPTY file '{args.get('path')}' (all its content would be removed)"
         try:
             if critical:
                 if ctx.human is None:
                     return ToolResult(ok=False, error="Human approval is required but no approval interface is available.")
-                if not ctx.human.approve(ctx.agent_id, tool.describe_call(args)):
+                if not ctx.human.approve(ctx.agent_id, description):
                     return ToolResult(ok=False, error="Human denied permission for this action.")
             return tool.run(ctx, **args)
         except TypeError as e:  # wrong/missing arguments from the LLM
             return ToolResult(ok=False, error=f"Bad arguments for {name}: {e}")
         except Exception as e:  # never let a tool crash the agent
             return ToolResult(ok=False, error=f"{type(e).__name__}: {e}")
+
+
+def _wipes_file(ctx: ToolContext, name: str, args: dict[str, Any]) -> bool:
+    """True if write_file/update_file would leave an existing, non-empty file empty."""
+    if name not in ("write_file", "update_file") or not isinstance(args.get("path"), str):
+        return False
+    try:
+        p = ctx.sandbox.resolve(ctx.agent_id, args["path"])
+        if not p.is_file():
+            return False
+        before = p.read_text(encoding="utf-8", errors="ignore")
+    except Exception:
+        return False
+    if not before.strip():
+        return False
+    if name == "write_file":
+        after = str(args.get("content") or "")
+    else:
+        old, new = str(args.get("old") or ""), str(args.get("new") or "")
+        after = before.replace(old, new, 1) if old and old in before else before
+    return not after.strip()
