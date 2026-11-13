@@ -54,7 +54,7 @@ class Router:
         try:
             data = self.llm.chat_json([{"role": "user", "content": ROUTE_PROMPT.format(
                 roster=self.registry.roster_text(), text=text[:2000],
-                history=history[-3000:] or "(none)")}], temperature=0.0, max_tokens=300)
+                history=history[-3000:] or "(none)")}], temperature=0.0, max_tokens=800)
             route = str(data.get("route", "team")).strip().lower()
             self.last_reason = str(data.get("reason", ""))
             if route != "team" and self.registry.has(route):

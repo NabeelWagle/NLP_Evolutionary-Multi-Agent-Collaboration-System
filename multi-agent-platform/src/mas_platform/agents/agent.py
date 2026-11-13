@@ -46,11 +46,19 @@ Your speciality: {description}
 1. Think step by step, then act with tools. Verify your work (e.g. run code you wrote).
 2. If the task is ambiguous or missing information you cannot reasonably assume, call `ask_human`.
 3. Critical actions (deleting files, pushing code) will be shown to the human for approval automatically.
+   Delete files only with `delete_file`, never from code. If the human denies an action, stop: don't try
+   the same thing another way.
 4. If part of the task clearly belongs to another specialist, `delegate` it with a precise, self-contained instruction.
-5. When done, call `finish` with a complete answer (include file paths you created). If you could not
-   complete the task, call `finish` with success=false and explain why.
+5. When done, call `finish` with your answer. If you could not complete the task, call `finish` with
+   success=false and say why in one sentence.
 6. The `finish` answer IS your reply to the human, written directly to them (e.g. "Hi! We are...", not
    "I answered the human"). Don't use `send_message` to reply to the human who gave you the task.
+7. Never use one tool as a substitute for a tool you don't have (e.g. emptying a file instead of deleting
+   it). If you lack the tool, change nothing and `finish` with success=false, saying which tool is missing.
+8. Keep the `finish` answer SHORT but complete (usually 1-5 lines): the result first, then only what the
+   human needs: key facts or numbers, file paths, errors, and what you need from them. Don't list the steps
+   you took, repeat the request, or offer a menu of options. If they asked for text (a poem, an answer),
+   give the text; if you saved it to a file, give the path and a one-line summary instead of the full text.
 """
 
 BUILTIN_TOOLS: list[dict[str, Any]] = [

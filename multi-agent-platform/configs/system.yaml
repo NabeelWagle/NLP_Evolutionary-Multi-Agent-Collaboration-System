@@ -29,7 +29,7 @@ human:
   clarify_direct: true       # agents ask the human first if a direct/DM request is ambiguous
 
 sandbox:
-  backend: docker            # local | docker; Docker errors never fall back to local
+  backend: local             # local (default, no Docker needed) | docker (optional, needs Docker Desktop)
   docker_image: mas-agent:latest
   python_timeout_s: 60
   pytest_timeout_s: 120

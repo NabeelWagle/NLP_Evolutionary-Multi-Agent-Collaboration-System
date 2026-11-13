@@ -43,7 +43,8 @@ class RunReport(BaseModel):
 
 
 SYNTH_PROMPT = """The team finished working on the goal below. Write the final answer for the human.
-Be concise and complete; mention any files produced (with paths) and anything that failed.
+Keep it short (at most ~6 lines): the outcome first, then the key facts/results, file paths produced,
+and anything that failed. Don't repeat each sub-task step by step.
 
 ## Goal
 {goal}

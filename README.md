@@ -5,8 +5,7 @@
 All commands start from the repository root.
 
 **Before the first run:**
-1. Install **Python 3.10+** (https://www.python.org/downloads/) and **Docker Desktop**
-   (https://www.docker.com/products/docker-desktop/).
+1. Install **Python 3.10+** (https://www.python.org/downloads/). Docker is **not** needed.
 2. Have the team's **HKGAI/DeepSeek API key** ready (ask Nabeel; never commit it).
 3. Get the code:
    ```bash
@@ -28,8 +27,7 @@ cd multi-agent-platform
 | 2. `.venv` (virtual environment) | reuses it | creates it |
 | 3. Packages (project, UI, tests) | skips | installs them |
 | 4. API key in `.env` | uses it | creates `.env` and asks you to paste the key, then run `./start.sh` again |
-| 5. Docker running | continues | opens Docker Desktop and waits for it |
-| 6. Docker image `mas-agent:latest` | uses it | builds it (first time only, ~5–10 min) |
+| 5–6. Docker | skipped (the default sandbox runs code locally) | only used if you switch to `backend: docker` |
 
 Then it opens the web UI at **http://127.0.0.1:7860**. Stop it with `Ctrl+C`.
 
@@ -60,9 +58,7 @@ Then it opens the web UI at **http://127.0.0.1:7860**. Stop it with `Ctrl+C`.
 |---|---|
 | `permission denied: ./start.sh` | run `chmod +x multi-agent-platform/start.sh` once |
 | "No API key" | put `LLM_API_KEY=...` in `.env` at the repo root (or in `multi-agent-platform/.env`) |
-| "Docker did not start" | open Docker Desktop yourself, wait until it shows *running*, run `./start.sh` again |
-| Coding tasks fail with "Docker readiness check timed out" on the first try | Docker is slow to answer right after starting; the agent retries automatically |
-| You don't want Docker at all | set `backend: local` under `sandbox:` in `multi-agent-platform/configs/system.yaml` (code then runs in each agent's own folder on your machine) |
+| Want the extra-isolated Docker sandbox (optional) | install Docker Desktop and set `backend: docker` under `sandbox:` in `multi-agent-platform/configs/system.yaml`; `./start.sh` then builds the image for you |
 
 Runtime data (per-agent workspaces, memory, chat logs, checkpoints) goes to `multi-agent-platform/runtime/` (gitignored).
 Docker sandbox details: [execution setup and experiments](multi-agent-platform/docs/second_batch_execution.md).

@@ -1,17 +1,73 @@
 """Python and pytest execution through the common sandbox boundary."""
 from __future__ import annotations
 
-import uuid
 import json
+import os
+import shutil
+import tempfile
+import uuid
+from pathlib import Path
 
 from ..core.schemas import ToolResult
+from ..sandbox.artifacts import EXCLUDED
 from .gateway import Tool, ToolContext
 
+BACKUP_LIMIT_BYTES = 50 * 1024 * 1024   # bigger workspaces are not backed up (deletes are still reported)
 
-def _result(ctx, res, testing=False):
-    ok = res.exit_code == 0 and not res.timed_out
+
+def _backup(workspace: Path, dest: Path) -> bool:
+    """Copy the workspace's files to `dest` so deletes made by code can be undone. False if too big."""
+    files, total = [], 0
+    for parent, dirs, names in os.walk(workspace, followlinks=False):
+        dirs[:] = [d for d in dirs if d not in EXCLUDED and not (Path(parent) / d).is_symlink()]
+        for name in names:
+            f = Path(parent) / name
+            if f.is_symlink() or not f.is_file():
+                continue
+            total += f.stat().st_size
+            if total > BACKUP_LIMIT_BYTES:
+                return False
+            files.append(f)
+    for f in files:
+        target = dest / f.relative_to(workspace)
+        target.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(f, target)
+    return True
+
+
+def _guarded_run(ctx: ToolContext, argv: list[str], timeout: int):
+    """Run code; if it deleted or emptied existing files, ask the human. On deny, restore them.
+    Returns (CommandResult, error message or None)."""
+    ws = ctx.workspace.resolve()
+    with tempfile.TemporaryDirectory(prefix="mas-backup-") as tmp:
+        backed_up = _backup(ws, Path(tmp))
+        res = ctx.sandbox.run_command(ctx.agent_id, argv, timeout=timeout)
+        lost = list(res.file_changes.get("deleted", []))
+        for rel in res.file_changes.get("modified", []):
+            f, old = ws / rel, Path(tmp) / rel
+            if f.is_file() and old.is_file() and f.stat().st_size == 0 and old.stat().st_size > 0:
+                lost.append(rel)   # emptied by the code
+        if not lost:
+            return res, None
+        action = f"Code deleted or emptied: {', '.join(sorted(lost))}. Keep these changes?"
+        if ctx.human is not None and ctx.human.approve(ctx.agent_id, action):
+            return res, None
+        if not backed_up:
+            return res, "Code deleted files without approval and the workspace was too big to back up."
+        for rel in lost:
+            target = ws / rel
+            target.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(Path(tmp) / rel, target)
+        return res, ("Human denied the deletion. These files were restored: " + ", ".join(sorted(lost))
+                     + ". Use the `delete_file` tool for deletes.")
+
+
+def _result(ctx, res, testing=False, denied=None):
+    ok = res.exit_code == 0 and not res.timed_out and denied is None
     error = None
-    if res.timed_out:
+    if denied:
+        error = denied
+    elif res.timed_out:
         error = "Execution timed out."
     elif testing and res.exit_code == 5:
         error = "No tests were collected (use test_*.py filenames)."
@@ -56,9 +112,9 @@ class RunPython(Tool):
             if target.suffix.lower() != ".py" or not target.is_file():
                 return ToolResult(ok=False, error="Path must be an existing workspace .py file.")
             relative = target.relative_to(ctx.workspace.resolve()).as_posix()
-            res = ctx.sandbox.run_command(ctx.agent_id, ["python", relative, *(args or [])],
-                                          timeout=ctx.settings.sandbox.python_timeout_s)
-            return _result(ctx, res)
+            res, denied = _guarded_run(ctx, ["python", relative, *(args or [])],
+                                       ctx.settings.sandbox.python_timeout_s)
+            return _result(ctx, res, denied=denied)
 
 
 class RunTests(Tool):
@@ -78,6 +134,5 @@ class RunTests(Tool):
             target_rel = target.relative_to(ctx.workspace.resolve()).as_posix()
             argv = ["python", "-m", "pytest", "-q", "-p", "no:cacheprovider", "-c", ini_rel,
                     "--rootdir", ".", "--confcutdir", ".", "--", target_rel]
-            res = ctx.sandbox.run_command(ctx.agent_id, argv,
-                                         timeout=ctx.settings.sandbox.pytest_timeout_s)
-            return _result(ctx, res, testing=True)
+            res, denied = _guarded_run(ctx, argv, ctx.settings.sandbox.pytest_timeout_s)
+            return _result(ctx, res, testing=True, denied=denied)
