@@ -72,13 +72,15 @@ class Controller:
         self.max_retries = getattr(orch, "max_retries", 1)
         self.replan_on_failure = getattr(orch, "replan_on_failure", True)
         self.approve_plans = getattr(getattr(settings, "human", None), "approve_plans", False)
+        self.max_plan_revisions = 3
 
     # ------------------------------------------------------------------
-    def delegate(self, from_agent: str, to_agent: str, goal: str, depth: int) -> AgentOutcome:
+    def delegate(self, from_agent: str, to_agent: str, goal: str, depth: int,
+                 channel: str = DEFAULT_GROUP) -> AgentOutcome:
         """Called by Agent.delegate tool: one agent assigning work to another."""
-        self.bus.post(DEFAULT_GROUP, from_agent, f"@{to_agent} {goal}", kind=MessageKind.TASK_ASSIGN)
+        self.bus.post(channel, from_agent, f"@{to_agent} {goal}", kind=MessageKind.TASK_ASSIGN)
         task = Task(goal=goal, assignee=to_agent, created_by=from_agent)
-        return self.registry.get(to_agent).run_task(task, depth=depth)
+        return self.registry.get(to_agent).run_task(task, channel=channel, depth=depth)
 
     # ------------------------------------------------------------------
     def run_goal(self, goal: str, channel: str = DEFAULT_GROUP, context: str = "") -> RunReport:
@@ -99,15 +101,16 @@ class Controller:
                 answer = self.human.ask(self.manager_id, plan.needs_clarification, channel)
                 extra += f"\nQ: {plan.needs_clarification}\nA: {answer}"
                 plan = self.planner.plan(goal, extra_context=extra)
-            if self.negotiate:
-                specs = {a.id: a.spec for a in self.registry.all()}
-                plan = self.planner.negotiate(
-                    plan, specs, post=lambda s, t: self.bus.post(channel, s, t, kind=MessageKind.CHAT, task_id=root.id))
+            plan = self._negotiate(plan, channel, root.id)
             if self.approve_plans and self.human is not None:  # HITL: human signs off on the plan
-                if not self.human.approve(self.manager_id, "start this plan?\n" + self._plan_text(plan), channel):
+                for _ in range(self.max_plan_revisions):
+                    if self.human.approve(self.manager_id, "start this plan?\n" + self._plan_text(plan), channel):
+                        break
                     feedback = self.human.ask(self.manager_id, "What should I change in the plan?", channel)
                     extra += f"\nThe human rejected the previous plan. Feedback: {feedback}"
-                    plan = self.planner.plan(goal, extra_context=extra)
+                    plan = self._negotiate(self.planner.plan(goal, extra_context=extra), channel, root.id)
+                else:
+                    raise RuntimeError("The human did not approve any plan.")
             self.bus.post(channel, self.manager_id, self._plan_text(plan), kind=MessageKind.SYSTEM, task_id=root.id)
             self._context = context
 
@@ -152,6 +155,13 @@ class Controller:
             plan=plan.model_dump() if plan else None, error=root.error,
             retries=sum(t.metadata.get("attempts", 1) - 1 for t in subtasks), replanned=replanned,
         )
+
+    def _negotiate(self, plan: Plan, channel: str, task_id: str) -> Plan:
+        if not self.negotiate:
+            return plan
+        specs = {a.id: a.spec for a in self.registry.all()}
+        return self.planner.negotiate(
+            plan, specs, post=lambda s, t: self.bus.post(channel, s, t, kind=MessageKind.CHAT, task_id=task_id))
 
     # ------------------------------------------------------------------ execution
     def _create_tasks(self, subtasks: list[SubtaskPlan], root: Task, store: TaskStore) -> list[Task]:

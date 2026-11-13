@@ -33,6 +33,7 @@ class ToolContext:
     settings: "Settings"
     human: "HumanInterface | None" = None
     task_id: str | None = None
+    channel: str = "group:main"           # where HITL prompts for this call are shown
     extra: dict[str, Any] = field(default_factory=dict)
 
 
@@ -109,7 +110,7 @@ class ToolGateway:
             if critical:
                 if ctx.human is None:
                     return ToolResult(ok=False, error="Human approval is required but no approval interface is available.")
-                if not ctx.human.approve(ctx.agent_id, description):
+                if not ctx.human.approve(ctx.agent_id, description, ctx.channel):
                     return ToolResult(ok=False, error="Human denied permission for this action.")
             return tool.run(ctx, **args)
         except TypeError as e:  # wrong/missing arguments from the LLM

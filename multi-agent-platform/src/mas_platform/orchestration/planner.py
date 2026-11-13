@@ -7,6 +7,7 @@
 """
 from __future__ import annotations
 
+from concurrent.futures import ThreadPoolExecutor
 from typing import Any, Callable
 
 from ..core.schemas import Plan, SubtaskPlan
@@ -110,12 +111,19 @@ class Planner:
         # the coordinator (fallback agent, usually "manager") runs the auction instead of bidding,
         # unless it is the only agent around
         bidders = {a: sp for a, sp in specs.items() if a != self.fallback_agent} or specs
-        for agent_id, spec in bidders.items():
+        def ask_bid(item):
+            agent_id, spec = item
             try:
-                data = self.llm.chat_json([{"role": "user", "content": BID_PROMPT.format(
+                return agent_id, self.llm.chat_json([{"role": "user", "content": BID_PROMPT.format(
                     agent_id=spec.id, role=spec.role, description=spec.description, tools=", ".join(spec.tools),
                     goal=plan.goal, subtasks=listing)}], temperature=0.0, max_tokens=400)
             except Exception:
+                return agent_id, None
+
+        with ThreadPoolExecutor(max_workers=len(bidders)) as pool:
+            replies = list(pool.map(ask_bid, bidders.items()))
+        for agent_id, data in replies:
+            if data is None:
                 continue
             said = []
             for bid in data.get("bids") or []:

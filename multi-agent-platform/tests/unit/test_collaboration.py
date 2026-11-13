@@ -74,7 +74,40 @@ def test_rejected_plan_is_replanned_with_feedback(settings):
             return LLMResponse(content='{"summary":"","lesson":"ok","tags":[]}')
         return call("finish", answer="ok", success=True)
 
-    human = AutoHuman(approve_all=False, default_answer="use bullet points")
+    human = RejectFirstPlan(default_answer="use bullet points")
     p = build_platform(settings=settings, llm=MockLLMClient(script), human=human)
     report = p.controller.run_goal("write notes")
     assert len(plans) == 2 and "use bullet points" in plans[1] and report.success
+    assert sum(a.startswith("start this plan?") for _, a in human.approvals_requested) == 2
+
+
+def test_plan_never_approved_does_not_run(settings):
+    ran = []
+
+    def script(messages, tools):
+        first = messages[0]["content"]
+        if tools is None:
+            if "planner" in first:
+                return LLMResponse(content='{"subtasks":[{"id":"s1","goal":"X","assignee":"writer"}]}')
+            return LLMResponse(content='{"summary":"","lesson":"ok","tags":[]}')
+        ran.append(1)
+        return call("finish", answer="ok", success=True)
+
+    human = AutoHuman(approve_all=False, default_answer="no")
+    p = build_platform(settings=settings, llm=MockLLMClient(script), human=human)
+    report = p.controller.run_goal("write notes")
+    assert not report.success and not ran
+    assert len(human.approvals_requested) == p.controller.max_plan_revisions
+
+
+class RejectFirstPlan(AutoHuman):
+    def __init__(self, **kw):
+        super().__init__(**kw)
+        self.rejected = False
+
+    def approve(self, agent_id, action, channel=None):
+        super().approve(agent_id, action)
+        if action.startswith("start this plan?") and not self.rejected:
+            self.rejected = True
+            return False
+        return True

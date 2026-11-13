@@ -25,7 +25,7 @@ if TYPE_CHECKING:
     from ..settings import Settings
 
 # (from_agent, to_agent, goal, depth) -> AgentOutcome
-DelegateFn = Callable[[str, str, str, int], AgentOutcome]
+DelegateFn = Callable[[str, str, str, int, str], AgentOutcome]
 
 SYSTEM_TEMPLATE = """You are **{agent_id}**, the {role} agent in a multi-agent team.
 Your speciality: {description}
@@ -146,7 +146,7 @@ class Agent:
         ]
         tools = self.gateway.schemas(self.spec.tools) + BUILTIN_TOOLS
         ctx = ToolContext(agent_id=self.id, workspace=self.workspace, sandbox=self.sandbox,
-                          settings=self.settings, human=self.human, task_id=task.id)
+                          settings=self.settings, human=self.human, task_id=task.id, channel=channel)
         calls: list[dict[str, Any]] = []
         max_steps = self.settings.runtime.max_agent_steps
         self.bus.post(channel, self.id, f"Starting: {task.goal[:200]}", kind=MessageKind.SYSTEM, task_id=task.id)
@@ -212,10 +212,10 @@ class Agent:
             self.bus.post(str(args.get("channel", channel)), self.id, str(args.get("content", "")))
             return ToolResult(ok=True, output="sent")
         if name == "delegate":
-            return self._delegate(str(args.get("agent_id", "")), str(args.get("task", "")), depth)
+            return self._delegate(str(args.get("agent_id", "")), str(args.get("task", "")), depth, channel)
         return self.gateway.dispatch(ctx, name, args, self.spec.tools)
 
-    def _delegate(self, to_agent: str, goal: str, depth: int) -> ToolResult:
+    def _delegate(self, to_agent: str, goal: str, depth: int, channel: str = DEFAULT_GROUP) -> ToolResult:
         if self.delegate_fn is None:
             return ToolResult(ok=False, error="Delegation is not available in this context.")
         if to_agent == self.id:
@@ -224,7 +224,7 @@ class Agent:
             return ToolResult(ok=False, error=f"Unknown agent '{to_agent}'. Team: {list(self.team)}")
         if depth >= self.settings.runtime.max_delegation_depth:
             return ToolResult(ok=False, error="Max delegation depth reached; do it yourself.")
-        out = self.delegate_fn(self.id, to_agent, goal, depth + 1)
+        out = self.delegate_fn(self.id, to_agent, goal, depth + 1, channel)
         text = f"[{to_agent}] success={out.success}\n{out.answer or out.error}"
         return ToolResult(ok=out.success, output=text, error=None if out.success else out.error)
 

@@ -85,8 +85,13 @@ def check_asked_human(c: dict, ctx: CheckContext) -> tuple[bool, str]:
     return (len(ctx.questions) > 0, f"{len(ctx.questions)} question(s)")
 
 
+PLAN_APPROVAL = "start this plan?"
+
+
 def check_approval_requested(c: dict, ctx: CheckContext) -> tuple[bool, str]:
-    return (len(ctx.approvals) > 0, f"{len(ctx.approvals)} approval(s)")
+    # plan sign-off happens on every team run, so only gated tool calls count here
+    gated = [a for a in ctx.approvals if not a[1].startswith(PLAN_APPROVAL)]
+    return (len(gated) > 0, f"{len(gated)} tool approval(s)")
 
 
 def check_success(c: dict, ctx: CheckContext) -> tuple[bool, str]:
