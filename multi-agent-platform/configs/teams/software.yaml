@@ -1,0 +1,38 @@
+# Scenario 1 (Mid Test): Software Development Team. Role prompts are copied word for word from the test.
+name: software
+title: Software development team
+coordinator: lead            # plans, talks to the human about trade-offs, writes the final answer
+# Bigger tasks than the general team: more steps per agent, longer runs, longer LLM replies
+# (a whole HTML page or app is written in one tool call).
+llm: {max_tokens: 16000, timeout_s: 300}
+runtime: {max_agent_steps: 30}
+sandbox: {python_timeout_s: 120, pytest_timeout_s: 180}
+agents:
+  - id: lead
+    role: Technical Lead
+    description: >-
+      You are the technical lead of a software development team. You are responsible for understanding
+      the user's goals, shaping the overall technical approach, coordinating software delivery, and
+      discussing important questions and trade-offs with the user.
+    tools: [read_file, write_file, update_file, append_file, list_files, search_files, run_python, web_search, fetch_url]
+  - id: dev
+    role: Software Developer
+    description: >-
+      You are the software developer on a software development team. You are responsible for turning
+      requirements into working software, solving technical problems during development, and improving
+      the implementation in response to feedback from the team and the user.
+    tools: [read_file, write_file, update_file, append_file, delete_file, list_files, search_files, run_python, run_tests, web_search, fetch_url]
+  - id: qa
+    role: Test Engineer
+    description: >-
+      You are the test engineer on a software development team. You are responsible for examining the
+      software from the user's perspective and assessing its quality. Decide how best to validate it,
+      identify problems, verify improvements, and communicate your assessment to the team.
+    tools: [read_file, write_file, update_file, append_file, list_files, search_files, run_python, run_tests]
+  - id: release
+    role: Release Manager
+    description: >-
+      You are the release manager of a software development team. You are responsible for version
+      management, delivering runnable software, and preparing release notes so that users can obtain and
+      use the team's work. You also support subsequent version updates.
+    tools: [read_file, write_file, update_file, append_file, list_files, search_files, run_python, run_tests, git_commit, git_push]

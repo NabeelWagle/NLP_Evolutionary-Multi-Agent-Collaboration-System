@@ -105,22 +105,25 @@ class Planner:
         `specs` maps agent id -> AgentSpec; `post(sender, text)` writes to the group chat."""
         if len(plan.subtasks) < 2:  # a single obvious task needs no auction
             return plan
-        listing = "\n".join(f"- {s.id}: {s.goal}" for s in plan.subtasks)
         bids: dict[str, dict[str, tuple[float, str]]] = {s.id: {} for s in plan.subtasks}
-        # the coordinator (fallback agent, usually "manager") runs the auction instead of bidding,
-        # unless it is the only agent around
-        bidders = {a: sp for a, sp in specs.items() if a != self.fallback_agent} or specs
+        # the coordinator runs the auction; it only bids on sub-tasks the planner gave it (e.g. a tech
+        # lead's spec), so it keeps real work of its own but can't grab the specialists' work
+        own = [s for s in plan.subtasks if s.assignee == self.fallback_agent]
+        bidders = {a: sp for a, sp in specs.items() if a != self.fallback_agent or own} or specs
         for agent_id, spec in bidders.items():
+            mine = own if agent_id == self.fallback_agent and len(bidders) > 1 else plan.subtasks
+            allowed = {s.id for s in mine}
             try:
                 data = self.llm.chat_json([{"role": "user", "content": BID_PROMPT.format(
                     agent_id=spec.id, role=spec.role, description=spec.description, tools=", ".join(spec.tools),
-                    goal=plan.goal, subtasks=listing)}], temperature=0.0, max_tokens=400)
+                    goal=plan.goal, subtasks="\n".join(f"- {s.id}: {s.goal}" for s in mine))}],
+                    temperature=0.0, max_tokens=2000)
             except Exception:
                 continue
             said = []
             for bid in data.get("bids") or []:
                 sid = str(bid.get("id", ""))
-                if sid not in bids:
+                if sid not in bids or sid not in allowed:
                     continue
                 try:
                     score = max(0.0, min(10.0, float(bid.get("score", 0))))
@@ -141,7 +144,7 @@ class Planner:
             s.assignee = best
             if post:
                 note = "" if best == original else f" (planner suggested {original})"
-                post("manager", f"🏁 {s.id} → @{best} with {offers[best][0]:g}/10{note}")
+                post(self.fallback_agent, f"🏁 {s.id} → @{best} with {offers[best][0]:g}/10{note}")
         return plan
 
     # ------------------------------------------------------------------ re-planning

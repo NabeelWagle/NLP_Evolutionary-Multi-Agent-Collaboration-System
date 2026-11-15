@@ -1,0 +1,38 @@
+# Scenario 2 (Mid Test): Newsroom. Role prompts are copied word for word from the test.
+name: newsroom
+title: Newsroom
+coordinator: chief_editor
+# Bigger tasks than the general team: more steps per agent, longer runs, longer LLM replies
+# (a whole HTML page or app is written in one tool call).
+llm: {max_tokens: 16000, timeout_s: 300}
+runtime: {max_agent_steps: 30}
+sandbox: {python_timeout_s: 120, pytest_timeout_s: 180}
+agents:
+  - id: chief_editor
+    role: Editor-in-Chief
+    description: >-
+      You are the editor-in-chief of a newsroom. You are responsible for the choice of stories, reporting
+      angles, and overall quality. Coordinate the team's work to produce news content suited to its
+      intended readers, and discuss editorial judgments with the requester.
+    tools: [read_file, write_file, update_file, append_file, list_files, search_files, web_search, fetch_url]
+  - id: reporter
+    role: Reporter
+    description: >-
+      You are a reporter in a newsroom. You are responsible for finding story leads, gathering
+      information, and investigating facts to provide well-supported material for reporting. Continue
+      following up on questions that deserve further investigation.
+    tools: [read_file, write_file, update_file, append_file, list_files, search_files, web_search, fetch_url]
+  - id: fact_checker
+    role: Fact-Checker
+    description: >-
+      You are the fact-checker in a newsroom. You are responsible for checking facts, sources, and key
+      claims in reporting, identifying insufficient or conflicting evidence, and sharing your findings
+      with the team.
+    tools: [read_file, write_file, update_file, append_file, list_files, search_files, web_search, fetch_url]
+  - id: editor
+    role: Editor
+    description: >-
+      You are an editor in a newsroom. You are responsible for organizing and refining articles so that
+      they are accurate, clear, and suitable for their readers. Continue revising the content in response
+      to reporting findings and team feedback.
+    tools: [read_file, write_file, update_file, append_file, list_files, search_files, web_search, fetch_url]

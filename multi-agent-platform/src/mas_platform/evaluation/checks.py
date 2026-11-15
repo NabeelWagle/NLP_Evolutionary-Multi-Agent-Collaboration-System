@@ -107,7 +107,7 @@ def check_llm_judge(c: dict, ctx: CheckContext) -> tuple[bool, str]:
     try:
         data = ctx.platform.llm.chat_json([{"role": "user", "content": JUDGE_PROMPT.format(
             goal=goal, rubric=c.get("rubric", "The answer fully and correctly completes the task."),
-            answer=ctx.answer[:4000])}], temperature=0.0, max_tokens=200)
+            answer=ctx.answer[:4000])}], temperature=0.0, max_tokens=800)
         return bool(data.get("pass")), str(data.get("reason", ""))[:200]
     except Exception as e:
         return False, f"judge error: {e}"
