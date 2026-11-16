@@ -97,12 +97,16 @@ class SandboxManager:
         return out
 
     def share(self, from_agent: str, rel_path: str, to_agent: str) -> Path:
-        """Explicitly copy a file from one agent's workspace into another's `inbox/`.
-        This is the ONLY sanctioned way data crosses sandboxes."""
+        """Explicitly copy a file from one agent's workspace into another's `inbox/<from_agent>/`.
+        This is the ONLY sanctioned way data crosses sandboxes. The relative path is kept, so
+        `pkg/app.py` and `tests/app.py` stay apart instead of overwriting each other."""
         import shutil
 
         src = self.resolve(from_agent, rel_path)
-        dst = self.resolve(to_agent, f"inbox/{from_agent}/{src.name}")
+        if not src.is_file():
+            raise FileNotFoundError(f"'{rel_path}' is not a file in {from_agent}'s workspace.")
+        rel = src.relative_to(self.workspace(from_agent).resolve()).as_posix()
+        dst = self.resolve(to_agent, f"inbox/{from_agent}/{rel}")
         dst.parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(src, dst)
         return dst

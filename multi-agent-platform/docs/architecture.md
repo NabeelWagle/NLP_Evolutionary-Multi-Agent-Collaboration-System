@@ -225,6 +225,7 @@ All of them record how long the human took (`wait_s`), so it can be left out of 
 |---|---|---|
 | `web_search`, `fetch_url` | DuckDuckGo HTML search (Wikipedia fallback), fetch a page as text | no API key needed; output truncated |
 | `read_file`, `write_file`, `append_file`, `update_file`, `list_files`, `search_files` | file operations inside the workspace | size limit `max_file_kb`; PDF/DOCX/PPT/XLSX refused; emptying a file needs approval |
+| `copy_files` | copy a file or folder inside the workspace, keeping its layout (e.g. a shared project out of `inbox/` so it can be committed) | same path checks; refuses to empty a non-empty file |
 | `delete_file` | delete a file | critical: always asks the human |
 | `run_python`, `run_tests` | run a script / pytest in the sandbox | file changes reported; deletes by code need approval |
 | `git_commit`, `git_push` | commit in the workspace repo, push to GitHub | push is critical; token from `GITHUB_TOKEN`, scrubbed from all output and logs |

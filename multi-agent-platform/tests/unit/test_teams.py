@@ -123,3 +123,20 @@ def test_code_works_normally_inside_its_workspace(two_agents):
     result = run(two_agents, code)
     assert result.ok, result.output
     assert "[1]" in result.output
+
+
+def test_shared_files_keep_their_folders(tmp_path, team_cfg):
+    p = build_platform(_team_settings("software", team_cfg.parent), llm=MockLLMClient([]), human=AutoHuman())
+    ws = p.sandbox.workspace("dev")
+    files = {"README.md": "root", "booking/README.md": "pkg", "booking/__init__.py": "a",
+             "booking/tests/__init__.py": "b", "booking/tests/test_app.py": "t"}
+    for rel, body in files.items():
+        (ws / rel).parent.mkdir(parents=True, exist_ok=True)
+        (ws / rel).write_text(body)
+    for rel in files:
+        assert p.sandbox.share("dev", rel, "release").is_file()
+    inbox = p.sandbox.workspace("release") / "inbox" / "dev"
+    assert {f.relative_to(inbox).as_posix(): f.read_text() for f in inbox.rglob("*") if f.is_file()} == files
+    out = p.registry.get("dev")._share("booking/tests/test_app.py", "qa")
+    assert out.ok and "inbox/dev/booking/tests/test_app.py" in out.output
+    assert not p.registry.get("dev")._share("booking", "qa").ok      # a folder is not a file

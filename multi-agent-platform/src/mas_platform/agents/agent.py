@@ -11,6 +11,7 @@ Memory: relevant lessons are retrieved before the task and a reflection is store
 from __future__ import annotations
 
 import json
+from pathlib import Path
 from typing import TYPE_CHECKING, Any, Callable
 
 from ..core.events import DEFAULT_GROUP, MessageBus
@@ -37,6 +38,7 @@ Your role: {description}
 - You have a PRIVATE workspace folder. All file paths are relative to it. Other agents cannot see it.
   Files other agents shared with you appear under `inbox/<agent>/`. Use `share_file` to give a file
   to a teammate (e.g. code to the tester); files made for you through `delegate` come back automatically.
+  Shared files keep their folders; use `copy_files` (if you have it) to bring them into your own folders.
 - Write documents as Markdown (.md) or .txt; web pages, slides and browser apps as self-contained .html
   (CSS/JS inline, no build step); code as .py. Never produce PDF/DOCX/PPT/XLSX.
 - Deliverables must run on the human's computer without installing anything extra: Python standard
@@ -86,7 +88,7 @@ BUILTIN_TOOLS: list[dict[str, Any]] = [
         }, "required": ["agent_id", "task"]}}},
     {"type": "function", "function": {
         "name": "share_file",
-        "description": "Copy one of your files into another agent's inbox (inbox/<your id>/<name>). "
+        "description": "Copy one of your files into another agent's inbox (inbox/<your id>/<same path>). "
                        "This is the only way another agent can see your work.",
         "parameters": {"type": "object", "properties": {
             "path": {"type": "string", "description": "File in your workspace."},
@@ -236,7 +238,8 @@ class Agent:
             dst = self.sandbox.share(self.id, path, to_agent)
         except Exception as e:
             return ToolResult(ok=False, error=f"Could not share '{path}': {e}")
-        return ToolResult(ok=True, output=f"Shared. {to_agent} can read it at inbox/{self.id}/{dst.name}")
+        rel = dst.relative_to(self.sandbox.workspace(to_agent).resolve()).as_posix()
+        return ToolResult(ok=True, output=f"Shared. {to_agent} can read it at {rel}")
 
     def _outputs(self, agent_id: str) -> dict[str, tuple[int, float]]:
         ws = self.sandbox.workspace(agent_id)
@@ -258,7 +261,8 @@ class Agent:
         received = []
         for rel in changed[:20]:   # the work comes back to whoever asked for it
             try:
-                received.append(self.sandbox.share(to_agent, rel, self.id).name)
+                self.sandbox.share(to_agent, rel, self.id)
+                received.append(Path(rel).as_posix())
             except Exception:
                 continue
         if received:

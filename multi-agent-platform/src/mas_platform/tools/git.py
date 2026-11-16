@@ -99,7 +99,10 @@ class GitCommit(Tool):
             return ToolResult(ok=False, error="Sensitive or runtime files are already staged; unstage them before committing.")
         code, out = _git(["diff", "--cached", "--quiet"], repo)
         if code == 0:
-            return ToolResult(ok=True, output="Nothing to commit (working tree clean).")
+            hint = ""
+            if any(f.is_file() for f in (repo / "inbox").rglob("*")):
+                hint = " Files under inbox/ are never committed; copy them out first with copy_files."
+            return ToolResult(ok=True, output="Nothing to commit (working tree clean)." + hint)
         if code != 1:
             return ToolResult(ok=False, error=f"git diff failed: {out}")
         code, out = _git(["-c", "commit.gpgsign=false", "commit", "-m", message], repo)
