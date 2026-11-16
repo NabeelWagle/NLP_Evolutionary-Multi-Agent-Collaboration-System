@@ -109,8 +109,8 @@ def test_scenario_metrics_rates_and_agent_time():
     assert "**50.0%** (1/2)" in scenario_report_markdown("T", m, runs)
 
 
-def _settings(tmp_path):
-    s = load_settings(team="software")
+def _settings(tmp_path, cfg):
+    s = load_settings(config_dir=cfg, team="software")
     s.runtime.root_dir = str(tmp_path / "runtime")
     s.llm.provider = "mock"
     s.human.approve_plans = False
@@ -118,7 +118,7 @@ def _settings(tmp_path):
     return s
 
 
-def test_team_goal_is_logged_then_exported_and_reset(tmp_path):
+def test_team_goal_is_logged_then_exported_and_reset(tmp_path, team_cfg):
     plan = json.dumps({"needs_clarification": None,
                        "subtasks": [{"id": "s1", "goal": "write a.md", "assignee": "dev", "depends_on": []}]})
 
@@ -129,7 +129,7 @@ def test_team_goal_is_logged_then_exported_and_reset(tmp_path):
         from mas_platform.llm import ToolCall
         return LLMResponse(content="", tool_calls=[ToolCall(id="f", name="finish", arguments={"answer": "done"})])
 
-    s = _settings(tmp_path)
+    s = _settings(tmp_path, team_cfg)
     p = build_platform(s, llm=MockLLMClient(script), human=AutoHuman())
     report = p.controller.run_goal("Build it")
     runs = read_runs(runs_path(s.runtime_path))

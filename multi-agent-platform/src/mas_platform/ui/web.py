@@ -1,6 +1,6 @@
 """Minimal web UI: `mas ui` -> http://127.0.0.1:7860
 
-- Team picker: the general team or a scenario team (software, newsroom, fund); each has its own
+- Team picker: the general team or a team imported from a test's role file; each has its own
   chat history, private agent folders and memory.
 - Channel picker: the multi-agent + human group chat, or a private DM with one agent.
 - Files tab: preview / download what agents produced, open HTML apps and slides; export for grading.
@@ -420,15 +420,12 @@ def build_ui(sessions: TeamSessions, start_team: str = "general"):
         file_pick.change(show_file, [team, file_pick], [file_view, file_info, file_dl])
         export_btn.click(do_export, [team], [export_dl, export_info])
         def do_import(path, name):
-            from ..llm import make_llm_client
-            from ..settings import load_settings
-            from ..teams import import_team
+            from ..teams import import_team, optional_llm
             if not path:
                 gr.Warning("Choose the role file first.")
                 return gr.update(), None, ""
             try:
-                t, _ = import_team(path, name=(name or "").strip() or None,
-                                   llm=make_llm_client(load_settings().llm))
+                t, _ = import_team(path, name=(name or "").strip() or None, llm=optional_llm())
             except Exception as e:
                 gr.Warning(f"Import failed: {e}")
                 return gr.update(), path, name

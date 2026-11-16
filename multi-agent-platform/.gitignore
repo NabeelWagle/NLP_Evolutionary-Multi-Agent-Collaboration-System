@@ -13,3 +13,6 @@ runtime/
 evaluation/results/
 .DS_Store
 .idea/
+
+# Scenario teams are imported locally (mas import-team / UI "Import a team"); only the general team ships
+configs/teams/*.yaml

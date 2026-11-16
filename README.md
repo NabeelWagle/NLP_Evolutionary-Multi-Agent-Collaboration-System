@@ -20,7 +20,7 @@ work is in the orchestration backend.
 | **Memory and evolution** | After every task, each agent writes a lesson (from success or failure) into its own memory. Before a new task it recalls the most relevant lessons, and lessons that keep helping rank higher over time. |
 | **Isolated sandboxes** | Each agent has its own private folder. Its code can't read other agents' files or the API key, and files only move when an agent shares them. |
 | **Real tools** | Web search and page fetching; reading, writing, updating and deleting files; running Python and pytest; git commit and push. |
-| **Any team** | Teams are defined in a file (roles, prompts, tools). A test's role file can be imported in one step. |
+| **Any team** | The general team ships with the project. Any other team is created by importing a test's role file (roles, prompts, tools) in one step. |
 | **Metrics** | Every request is logged with task completion rate and execution time, and the export includes the full transcript, outputs, memory and metrics. |
 
 Documents are plain text (`.md` / `.txt`). A self-contained `.html` file is produced only when a task asks for
@@ -110,7 +110,7 @@ Your browser opens **http://127.0.0.1:7860**. To stop, press `Ctrl+C` in the ter
 
 ### Other ways to start
 ```bash
-./start.sh ui software     # open the UI directly on a team (software, newsroom, fund or one you imported)
+./start.sh ui lab          # open the UI directly on a team you imported (here: lab)
 ./start.sh cli             # group chat in the terminal instead of the browser
 ./start.sh test            # run the unit tests (offline, no API key needed)
 ./start.sh setup           # only check and set up, don't start
@@ -121,7 +121,7 @@ If you get `permission denied`, run `chmod +x start.sh` once.
 
 ## Using the web UI
 
-1. **Pick a team** at the top left: the general team (manager, researcher, coder, writer) or a scenario team.
+1. **Pick a team** at the top left: the general team (manager, researcher, coder, writer) or a team you imported.
 2. **Group chat:** type a goal for the whole team, `@agent ...` to ask one agent, or just say hi.
 3. **Private chat:** pick an agent under the channels for a 1-on-1 DM.
 4. **Answer the agents:** when an agent asks a question or needs permission, a yellow card appears with an
@@ -167,8 +167,10 @@ To see the metrics at any time (also shown in the UI's *Results and memory* tab)
 
 `metrics.md` reports the task completion rate (goals and sub-tasks), the crash rate, and the execution time.
 Time is given both as wall clock and as **agent-only time**, which leaves out time spent waiting for you. It also
-counts questions and approvals, and shows how each agent's memory grew. Three teams from the mid test are
-included: `software`, `newsroom` and `fund`.
+counts questions and approvals, and shows how each agent's memory grew.
+
+Imported teams stay on your machine (`configs/teams/` is not in git). Each teammate imports the role file of the
+test case they run; on a fresh clone the team picker shows only the general team until then.
 
 ---
 
@@ -200,13 +202,13 @@ Run inside `multi-agent-platform/`. Every command takes `--team <name>` (default
 | `multi-agent-platform/.env` | API key (`LLM_API_KEY`), optional `LLM_BASE_URL`, `LLM_MODEL`, `GITHUB_TOKEN` for git push. Never committed. |
 | `configs/system.yaml` | model, step limits, parallelism, human-in-the-loop policy (plan approval, critical tools), sandbox backend and timeouts, memory |
 | `configs/agents.yaml` | the general team |
-| `configs/teams/<name>.yaml` | other teams: title, coordinator, agents (id, role, prompt, tools), optional limits |
+| `configs/teams/<name>.yaml` | imported teams: title, coordinator, agents (id, role, prompt, tools), optional limits. Created by the import, kept on your machine (not in git) |
 
 **Optional Docker sandbox:** install Docker Desktop and set `backend: docker` under `sandbox:` in
 `configs/system.yaml`. `./start.sh` then starts Docker and builds the image.
 
 All runtime data goes to `multi-agent-platform/runtime/`, which is gitignored: chat logs, run log,
-per-agent workspaces and memory, exports. Each scenario team uses `runtime/teams/<team>/`.
+per-agent workspaces and memory, exports. Each imported team uses `runtime/teams/<team>/`.
 
 ---
 

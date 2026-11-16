@@ -6,7 +6,7 @@
 #   ./start.sh cli      same, then open the terminal group chat instead
 #   ./start.sh setup    only check/setup, don't start anything
 #   ./start.sh test     check/setup, then run the unit tests
-#   ./start.sh ui software   open the UI on a scenario team (software, newsroom, fund)
+#   ./start.sh ui lab        open the UI on a team you imported (mas import-team ... --name lab)
 set -euo pipefail
 cd "$(dirname "$0")"                      # always run from multi-agent-platform/
 
@@ -118,5 +118,5 @@ case "$MODE" in
   test)  .venv/bin/python -m pytest -q ;;
   cli)   exec .venv/bin/mas ${TEAM_ARG[@]+"${TEAM_ARG[@]}"} chat ;;
   ui)    echo "Opening the web UI at http://127.0.0.1:7860  (stop with Ctrl+C)"; exec .venv/bin/mas ${TEAM_ARG[@]+"${TEAM_ARG[@]}"} ui ;;
-  *)     fail "unknown option '$MODE' (use: ui, cli, setup, test; optionally followed by a team: software, newsroom, fund)" ;;
+  *)     fail "unknown option '$MODE' (use: ui, cli, setup, test; optionally followed by a team name, see: .venv/bin/mas teams)" ;;
 esac

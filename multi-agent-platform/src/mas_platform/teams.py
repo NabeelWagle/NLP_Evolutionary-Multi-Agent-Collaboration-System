@@ -132,6 +132,16 @@ def write_team(team: dict[str, Any], teams_dir: Path | None = None, force: bool 
     return path
 
 
+def optional_llm() -> Any:
+    """The LLM is only needed for role files in an unusual format; importing works without an API key."""
+    try:
+        from .llm import make_llm_client
+        from .settings import load_settings
+        return make_llm_client(load_settings().llm)
+    except Exception:
+        return None
+
+
 def import_team(source: str | Path, name: str | None = None, llm: Any = None, force: bool = False,
                 teams_dir: Path | None = None) -> tuple[dict[str, Any], Path]:
     team = build_team(read_team_source(source), llm=llm, name=name)

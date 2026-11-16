@@ -1,6 +1,6 @@
 """Export one team's work for grading: the full dialogue, every agent's output files and memory.
 
-    mas --team software export          ->  runtime/teams/software/export/<time>/ + a .zip next to it
+    mas --team lab export               ->  runtime/teams/lab/export/<time>/ + a .zip next to it
 
 Layout of the export folder:
     transcript.md            every message (group chat and DMs) in time order, incl. questions/approvals

@@ -7,11 +7,11 @@
     mas eval evaluation/dev_tasks/dev.jsonl [--limit 3] [--no-memory]   # run the evaluation harness
     mas trace [run_id|last]        # Markdown timeline of a run (for reports)
     mas ui [--port 7860]           # minimal web UI (group chat, DMs, approvals)
-    mas teams                      # list teams (general, software, newsroom, fund)
+    mas teams                      # list teams (general + the teams you imported)
     mas import-team <role_file.md|scenario_folder> [--name X]   # new team from a test's role file
-    mas --team software export     # dialogue + outputs + memory + metrics of a team, for grading
-    mas --team software metrics    # task completion rate + execution time so far
-    mas --team software reset      # archive chat/runs/files before an official run (memory kept)
+    mas --team lab export          # dialogue + outputs + memory + metrics of a team, for grading
+    mas --team lab metrics         # task completion rate + execution time so far
+    mas --team lab reset           # archive chat/runs/files before an official run (memory kept)
     (any command takes --team <name>; each team has its own history, workspaces and memory)
 
 Inside chat: /dm <agent>, /group, /agents, /quit
@@ -137,11 +137,10 @@ def cmd_reset(args) -> None:
 
 
 def cmd_import_team(args) -> None:
-    from .llm import make_llm_client
-    from .teams import import_team
+    from .teams import import_team, optional_llm
     try:
         team, path = import_team(args.source, name=args.name, force=args.force,
-                                 llm=make_llm_client(load_settings().llm))   # LLM only used if the format is unusual
+                                 llm=optional_llm())   # LLM only used if the format is unusual
     except (FileExistsError, FileNotFoundError, ValueError) as e:
         raise SystemExit(f"Import failed: {e}")
     print(f"Created team '{team['name']}' ({team['title']}) -> {path}")
@@ -162,7 +161,7 @@ def main(argv: list[str] | None = None) -> None:
     ap.add_argument("--human", choices=["cli", "auto_approve"], default=None,
                     help="How HITL questions/approvals are answered (default from configs/system.yaml)")
     ap.add_argument("--team", default=None,
-                    help="which team to use: general (default), software, newsroom, fund (see `mas teams`)")
+                    help="which team to use: general (default) or a team you imported (see `mas teams`)")
     sub = ap.add_subparsers(dest="cmd", required=True)
 
     c = sub.add_parser("chat")

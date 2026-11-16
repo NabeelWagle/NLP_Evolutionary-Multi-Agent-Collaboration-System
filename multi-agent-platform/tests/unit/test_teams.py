@@ -20,31 +20,31 @@ TEAMS = {"software": ["lead", "dev", "qa", "release"],
 
 
 @pytest.mark.parametrize("team,ids", TEAMS.items())
-def test_scenario_teams_load_with_exact_ids_and_own_folder(team, ids, tmp_path):
-    s = load_settings(team=team)
+def test_scenario_teams_load_with_exact_ids_and_own_folder(team, ids, team_cfg):
+    s = load_settings(config_dir=team_cfg, team=team)
     assert [a.id for a in s.agents] == ids
     assert s.coordinator == ids[0]
     assert s.runtime_path.parts[-2:] == ("teams", team)
     assert all(a.description.startswith("You are") for a in s.agents)
 
 
-def test_list_teams_and_unknown_team():
-    assert [n for n, _ in list_teams()][:1] == ["general"]
-    assert {"software", "newsroom", "fund"} <= {n for n, _ in list_teams()}
+def test_list_teams_and_unknown_team(team_cfg):
+    assert [n for n, _ in list_teams(team_cfg)][:1] == ["general"]
+    assert {"software", "newsroom", "fund"} <= {n for n, _ in list_teams(team_cfg)}
     with pytest.raises(ValueError):
-        load_settings(team="nope")
+        load_settings(config_dir=team_cfg, team="nope")
 
 
 def _team_settings(team, tmp_path):
-    s = load_settings(team=team)
+    s = load_settings(config_dir=tmp_path / "configs", team=team)
     s.runtime.root_dir = str(tmp_path / "runtime")
     s.llm.provider = "mock"
     s.sandbox.backend = "local"
     return s
 
 
-def test_platform_uses_team_coordinator(tmp_path):
-    p = build_platform(_team_settings("newsroom", tmp_path), llm=MockLLMClient([]), human=AutoHuman())
+def test_platform_uses_team_coordinator(tmp_path, team_cfg):
+    p = build_platform(_team_settings("newsroom", team_cfg.parent), llm=MockLLMClient([]), human=AutoHuman())
     assert p.controller.manager_id == "chief_editor"
     assert p.router.coordinator == "chief_editor"
     assert p.registry.ids() == TEAMS["newsroom"]
@@ -62,8 +62,8 @@ def test_coordinator_keeps_its_own_subtasks_in_bidding():
     assert out.subtasks[1].assignee == "release"     # tie -> planner's pick keeps it
 
 
-def test_share_file_tool_and_team_files_note(tmp_path):
-    p = build_platform(_team_settings("software", tmp_path), llm=MockLLMClient([]), human=AutoHuman())
+def test_share_file_tool_and_team_files_note(tmp_path, team_cfg):
+    p = build_platform(_team_settings("software", team_cfg.parent), llm=MockLLMClient([]), human=AutoHuman())
     dev = p.registry.get("dev")
     (p.sandbox.workspace("dev") / "app.html").write_text("<p>hi</p>")
     ok = dev._share("app.html", "qa")
@@ -73,8 +73,8 @@ def test_share_file_tool_and_team_files_note(tmp_path):
     assert "dev: app.html" in note and "inbox" not in note.split("\n", 3)[-1].split(":", 1)[0]
 
 
-def test_export_writes_transcript_outputs_memory_and_zip(tmp_path):
-    s = _team_settings("fund", tmp_path)
+def test_export_writes_transcript_outputs_memory_and_zip(tmp_path, team_cfg):
+    s = _team_settings("fund", team_cfg.parent)
     p = build_platform(s, llm=MockLLMClient([]), human=AutoHuman())
     p.bus.post("group:main", "human", "Invest HKD 1M for me")
     (p.sandbox.workspace("research") / "notes.md").write_text("# notes")

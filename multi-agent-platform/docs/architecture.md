@@ -60,9 +60,11 @@ Code lives in `multi-agent-platform/src/mas_platform/`; contracts between module
   Environment variables `LLM_*` override the LLM block; the API key comes from `.env` and is never committed.
 - **Teams**: the default `general` team is `configs/agents.yaml` (manager, researcher, coder, writer).
   Other teams are `configs/teams/<name>.yaml`: `title`, `coordinator`, `agents[{id, role, description, tools}]`
-  and optional overrides of `llm`, `runtime`, `sandbox`, `orchestration`. The three Mid Test teams
-  (`software`, `newsroom`, `fund`) use the test's agent ids and role prompts word for word, and give agents
-  more room (40 steps, 16k-token replies, longer code timeouts).
+  and optional overrides of `llm`, `runtime`, `sandbox`, `orchestration`. Only the general team ships with
+  the repository; scenario teams are created by importing a test's role file and stay on the local machine
+  (`configs/teams/*.yaml` is gitignored). Imported teams get more room than the general team (40 steps,
+  16k-token replies, longer code timeouts). The Mid Test teams (`software`, `newsroom`, `fund`) were built this
+  way.
 - **Per-team runtime**: a team other than `general` runs in `runtime/teams/<name>/`, so chat history,
   workspaces, memory and metrics never mix between teams. `load_settings(team=...)`, `mas --team X ...`,
   `MAS_TEAM`, or the team picker in the UI choose the team.
