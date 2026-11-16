@@ -86,3 +86,85 @@ def report_markdown(title: str, metrics: dict[str, Any], results: list[dict[str,
         for r in failures:
             lines.append(f"- **{r['id']}**: {(r.get('error') or r.get('answer', ''))[:200].replace(chr(10), ' ')}")
     return "\n".join(lines) + "\n"
+
+
+# ---------------------------------------------------------------------------------------------------------
+# Scenario runs (test cases run through the UI/CLI): computed from runtime/.../logs/runs.jsonl
+# ---------------------------------------------------------------------------------------------------------
+
+def _times(values: list[float]) -> dict[str, float]:
+    return {"total": round(sum(values), 1), "mean": round(statistics.mean(values), 1) if values else 0.0,
+            "median": round(statistics.median(values), 1) if values else 0.0,
+            "p90": round(percentile(values, 0.9), 1)}
+
+
+def scenario_metrics(runs: list[dict[str, Any]], messages: list[dict[str, Any]] | None = None,
+                     memory: dict[str, list[Any]] | None = None) -> dict[str, Any]:
+    """Task Completion Rate + Execution Time for the requests a team handled.
+    Tasks = team goals and @agent requests (and crashes); private DMs are counted separately."""
+    tasks = [r for r in runs if r.get("kind") != "dm"]
+    dms = [r for r in runs if r.get("kind") == "dm"]
+    n = len(tasks)
+    sub_total = sum(r.get("subtasks_total", 0) for r in tasks)
+    sub_ok = sum(r.get("subtasks_succeeded", 0) for r in tasks)
+    msgs = messages or []
+    first = min((r.get("started", 0) for r in runs), default=0)
+    mem = {}
+    for agent, records in (memory or {}).items():
+        before = [m for m in records if getattr(m, "ts", 0) < first]
+        mem[agent] = {"before": len(before), "after": len(records), "learned": len(records) - len(before),
+                      "from_success": sum(1 for m in records if m.success),
+                      "from_failure": sum(1 for m in records if not m.success),
+                      "times_used": sum(m.uses for m in records),
+                      "avg_usefulness": round(statistics.mean(m.usefulness for m in records), 2) if records else None}
+    return {
+        "tasks": n,
+        "goal_completion_rate": _pct(sum(bool(r.get("success")) for r in tasks), n),
+        "goals_succeeded": sum(bool(r.get("success")) for r in tasks),
+        "subtask_completion_rate": _pct(sub_ok, sub_total),
+        "subtasks": f"{sub_ok}/{sub_total}",
+        "crash_rate": _pct(sum(bool(r.get("crashed")) for r in tasks), n),
+        "time_wall_s": _times([r.get("duration_s", 0.0) for r in tasks]),
+        "time_agent_s": _times([r.get("agent_time_s", r.get("duration_s", 0.0)) for r in tasks]),
+        "human_wait_s": round(sum(r.get("human_wait_s", 0.0) for r in tasks), 1),
+        "llm_calls": sum(r.get("llm_calls", 0) for r in runs),
+        "tokens": sum(r.get("tokens", 0) for r in runs),
+        "retries": sum(r.get("retries", 0) for r in tasks),
+        "replans": sum(1 for r in tasks if r.get("replanned")),
+        "questions_to_human": sum(1 for m in msgs if m.get("kind") == "question"),
+        "approvals_requested": sum(1 for m in msgs if m.get("kind") == "approval_request"),
+        "dms": len(dms),
+        "memory": mem,
+    }
+
+
+def scenario_report_markdown(title: str, m: dict[str, Any], runs: list[dict[str, Any]]) -> str:
+    w, a = m["time_wall_s"], m["time_agent_s"]
+    lines = [
+        f"# Metrics: {title}", "",
+        "| Metric | Value |", "|---|---|",
+        f"| Task completion rate (goals) | **{m['goal_completion_rate']}%** ({m['goals_succeeded']}/{m['tasks']}) |",
+        f"| Sub-task completion rate | {m['subtask_completion_rate']}% ({m['subtasks']}) |",
+        f"| Crash rate | {m['crash_rate']}% |",
+        f"| Execution time, wall clock (total / mean / median / p90) | {w['total']}s / {w['mean']}s / {w['median']}s / {w['p90']}s |",
+        f"| Execution time, agents only (without waiting for the human) | {a['total']}s / {a['mean']}s / {a['median']}s / {a['p90']}s |",
+        f"| Time waiting for the human | {m['human_wait_s']}s |",
+        f"| Questions to the human / approvals requested | {m['questions_to_human']} / {m['approvals_requested']} |",
+        f"| Retries / re-plans | {m['retries']} / {m['replans']} |",
+        f"| LLM calls / tokens | {m['llm_calls']} / {m['tokens']} |",
+        f"| Private DMs (not counted as tasks) | {m['dms']} |",
+        "", "## Per request", "",
+        "| # | type | request | result | sub-tasks | time (s) | agents (s) | waiting (s) |", "|---|---|---|---|---|---|---|---|",
+    ]
+    for i, r in enumerate(runs, 1):
+        goal = " ".join(str(r.get("goal", "")).split())[:90].replace("|", "/")
+        res = "crash" if r.get("crashed") else ("✅" if r.get("success") else "❌")
+        lines.append(f"| {i} | {r.get('kind')} | {goal} | {res} | {r.get('subtasks_succeeded', 0)}/{r.get('subtasks_total', 0)} "
+                     f"| {r.get('duration_s', 0):.0f} | {r.get('agent_time_s', r.get('duration_s', 0)):.0f} | {r.get('human_wait_s', 0):.0f} |")
+    lines += ["", "## Memory evolution", "",
+              "| Agent | lessons before | lessons now | learned | from success / failure | times used | avg usefulness |",
+              "|---|---|---|---|---|---|---|"]
+    for agent, s in m["memory"].items():
+        lines.append(f"| {agent} | {s['before']} | {s['after']} | {s['learned']} | {s['from_success']} / {s['from_failure']} "
+                     f"| {s['times_used']} | {s['avg_usefulness'] if s['avg_usefulness'] is not None else '-'} |")
+    return "\n".join(lines) + "\n"

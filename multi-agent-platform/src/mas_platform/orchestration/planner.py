@@ -22,12 +22,22 @@ PLAN_PROMPT = """You are the planner of a multi-agent team. Break the user's goa
 - Use `depends_on` to list ids of sub-tasks whose results are needed first. Sub-tasks without
   dependencies run in parallel.
 - Simple goals should have just 1 sub-task. Don't invent work.
-- Output documents only as .md or .txt.
-- Human-in-the-loop (decide this FIRST): does a good result depend on personal or specific details
-  only the human knows (a person's name, their preferences, target audience, which repo/URL to use)?
-  If yes, set "needs_clarification" to ONE short question. Example: "write a poem for my friend" ->
-  "What is your friend's name and what do they like?". If the goal is clear or details are
-  unimportant, use null.
+- Output documents as .md or .txt; web pages, slides and apps as one self-contained .html file.
+- Human-in-the-loop (decide this FIRST): set "needs_clarification" to ONE message with 1-3 short
+  numbered questions when
+    (a) the human invites questions or discussion ("you can ask me", "discuss ... with me"), or
+    (b) a good result depends on details only the human knows (names, preferences, audience, goals,
+        time horizon, risk tolerance, which repo/URL),
+  and the recent conversation doesn't already answer them. Ask only about the decisions that matter
+  most; leave technical choices to the team. Examples:
+    "write a poem for my friend" -> "What is your friend's name and what do they like?"
+    "invest my money, you can ask me about my goals" -> "1. What is the money for and when will you
+    need it? 2. How would you feel about a 30% drop in a year? 3. Any stocks or sectors to avoid?"
+  If the goal is clear or the details are unimportant, use null.
+- If the human said they want to discuss a key choice the team will only be able to make after some
+  research (e.g. which story to cover, which design to pick), add a sub-task for the coordinator to
+  present 2-3 options with a recommendation and confirm the choice with the human (ask_human) before
+  the work that depends on it.
 
 Return a json object:
 {{"needs_clarification": "<question or null>",

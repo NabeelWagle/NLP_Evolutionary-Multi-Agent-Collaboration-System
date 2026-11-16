@@ -5,7 +5,7 @@ coordinator: lead            # plans, talks to the human about trade-offs, write
 # Bigger tasks than the general team: more steps per agent, longer runs, longer LLM replies
 # (a whole HTML page or app is written in one tool call).
 llm: {max_tokens: 16000, timeout_s: 300}
-runtime: {max_agent_steps: 30}
+runtime: {max_agent_steps: 40}
 sandbox: {python_timeout_s: 120, pytest_timeout_s: 180}
 agents:
   - id: lead

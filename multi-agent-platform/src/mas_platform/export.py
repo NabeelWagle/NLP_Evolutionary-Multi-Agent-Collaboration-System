@@ -4,6 +4,7 @@
 
 Layout of the export folder:
     transcript.md            every message (group chat and DMs) in time order, incl. questions/approvals
+    metrics.md / .json       task completion rate, execution time (wall clock and agents only), memory evolution
     team.md                  the team, its roles and tools
     outputs/<agent>/...      copies of each agent's own files (not inbox copies)
     memory/<agent>.md        what each agent has learned (lessons from past tasks)
@@ -43,6 +44,25 @@ def _transcript(log: Path) -> str:
     return "\n".join(lines)
 
 
+def team_metrics(settings: Settings) -> tuple[dict, str]:
+    """Metrics (completion rate, execution time, memory evolution) for everything this team has run."""
+    from .core.runlog import read_runs, runs_path
+    from .evaluation.metrics import scenario_metrics, scenario_report_markdown
+    root = settings.runtime_path
+    runs = read_runs(runs_path(root))
+    log = root / "logs" / "messages.jsonl"
+    messages = []
+    if log.exists():
+        for raw in log.read_text(encoding="utf-8").splitlines():
+            try:
+                messages.append(json.loads(raw))
+            except json.JSONDecodeError:
+                continue
+    memory = {a.id: JsonMemoryStore(a.id, root / "agents" / a.id / "memory.jsonl").all() for a in settings.agents}
+    m = scenario_metrics(runs, messages, memory)
+    return m, scenario_report_markdown(settings.team_title, m, runs)
+
+
 def export_team(settings: Settings, out_root: Path | None = None) -> tuple[Path, Path]:
     """Write the export folder and a zip of it. Returns (folder, zip_path)."""
     root = settings.runtime_path
@@ -51,6 +71,9 @@ def export_team(settings: Settings, out_root: Path | None = None) -> tuple[Path,
     folder.mkdir(parents=True, exist_ok=True)
 
     (folder / "transcript.md").write_text(_transcript(root / "logs" / "messages.jsonl"), encoding="utf-8")
+    metrics, metrics_md = team_metrics(settings)
+    (folder / "metrics.md").write_text(metrics_md, encoding="utf-8")
+    (folder / "metrics.json").write_text(json.dumps(metrics, indent=2), encoding="utf-8")
 
     team = [f"# {settings.team_title} (`{settings.team}`)", ""]
     if settings.coordinator:
@@ -77,3 +100,23 @@ def export_team(settings: Settings, out_root: Path | None = None) -> tuple[Path,
 
     zip_path = Path(shutil.make_archive(str(folder), "zip", root_dir=folder))
     return folder, zip_path
+
+
+def reset_team(settings: Settings, wipe_memory: bool = False) -> Path:
+    """Start a clean run (e.g. the official test run): move the team's chat log, run log, checkpoints and
+    agent workspaces into <runtime>/archive/<time>/. Memory is kept unless wipe_memory (memory evolution
+    across tasks is part of the grading). Returns the archive folder."""
+    root = settings.runtime_path
+    archive = root / "archive" / time.strftime("%Y%m%d-%H%M%S")
+    moves = [root / "logs", root / "checkpoints", root / "export"]
+    for a in settings.agents:
+        moves.append(root / "agents" / a.id / "workspace")
+        if wipe_memory:
+            moves += [root / "agents" / a.id / "memory.jsonl", root / "agents" / a.id / "playbook.md"]
+    for src in moves:
+        if src.exists():
+            dst = archive / src.relative_to(root)
+            dst.parent.mkdir(parents=True, exist_ok=True)
+            shutil.move(str(src), str(dst))
+    archive.mkdir(parents=True, exist_ok=True)
+    return archive

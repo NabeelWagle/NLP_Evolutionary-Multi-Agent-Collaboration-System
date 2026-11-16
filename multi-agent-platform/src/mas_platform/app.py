@@ -12,6 +12,7 @@ from typing import Any
 
 from .agents import Agent, AgentRegistry
 from .core.events import DEFAULT_GROUP, MessageBus
+from .core.runlog import record_single, run_clock
 from .human import AutoHuman, CLIHuman
 from .llm import make_llm_client
 from .orchestration import Controller, Planner, Router
@@ -45,8 +46,11 @@ class Platform:
             agent = self.registry.get(agent_id)
             context = f"Recent group conversation:\n{history}" if history else ""
             context += files
+            clock = run_clock(self.human, self.llm)
             context += agent.clarify(msg, history, DEFAULT_GROUP)
-            return agent.run_task(Task(goal=msg, assignee=agent_id), context=context, channel=DEFAULT_GROUP)
+            out = agent.run_task(Task(goal=msg, assignee=agent_id), context=context, channel=DEFAULT_GROUP)
+            record_single(self.sandbox.root.parent, "direct", agent_id, msg, out, clock, self.human, self.llm)
+            return out
         return self.controller.run_goal(text, context=(history + files).strip())
 
     def team_files(self, per_agent: int = 25) -> str:

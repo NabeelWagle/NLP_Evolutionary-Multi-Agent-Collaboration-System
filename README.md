@@ -46,6 +46,19 @@ Then it opens the web UI at **http://127.0.0.1:7860**. Stop it with `Ctrl+C`.
 .venv/bin/mas trace last                                      # timeline of the last run
 ```
 
+## Running a test case (mid / final test set)
+Each test gives a role file (e.g. `01_role_initialization.md`) and tasks to post one after another.
+```bash
+cd multi-agent-platform
+.venv/bin/mas import-team "path/to/scenario_folder" --name lab   # 1. create the team (or: UI sidebar > Import a team)
+.venv/bin/mas --team lab reset                                   # 2. clean start (only if the team was used before)
+./start.sh ui lab                                                # 3. post Task 1, answer the agents, then Task 2
+.venv/bin/mas --team lab export                                  # 4. transcript + outputs + memory + metrics (.zip)
+```
+`metrics.md` in the export has the task completion rate (goals and sub-tasks) and the execution time
+(wall clock, and the agents' own time without waiting for the human), plus how each agent's memory grew.
+`mas --team lab metrics` prints the same at any time; in the UI it's the **Results and memory** tab.
+
 ## Using the web UI
 - **Group chat:** type a goal for the team, `@coder ...` / `@writer ...` for one agent, or just say hi.
   Follow-ups ("make it shorter") remember the conversation.

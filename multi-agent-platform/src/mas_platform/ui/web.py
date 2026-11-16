@@ -4,7 +4,8 @@
   chat history, private agent folders and memory.
 - Channel picker: the multi-agent + human group chat, or a private DM with one agent.
 - Files tab: preview / download what agents produced, open HTML apps and slides; export for grading.
-- Memory and isolation tab: each agent's lessons learned and its private folder.
+- Results and memory tab: completion rate + execution time, each agent's lessons, its private folder.
+- Sidebar: import a team from a test's role file; Files tab: export for grading, start fresh.
 - The chat refreshes every second, so you watch agents plan, bid, work and reply live.
 - When an agent pauses for you (a clarification question or a permission request),
   a panel appears where you answer, approve or deny.
@@ -34,6 +35,7 @@ class WebHuman:
         self.questions_asked: list[tuple[str, str]] = []
         self.approvals_requested: list[tuple[str, str]] = []
         self.decisions: list[dict[str, Any]] = []
+        self.wait_s = 0.0      # total time spent waiting for the human (excluded from agent time)
 
     def _post(self, channel: str, sender: str, text: str, kind: MessageKind) -> None:
         if self.bus:
@@ -44,7 +46,9 @@ class WebHuman:
             item = {"id": uuid.uuid4().hex, "kind": kind, "agent": agent_id, "text": text,
                     "channel": channel, "event": threading.Event(), "answer": None}
             self.pending = item
+            t0 = time.time()
             item["event"].wait(self.timeout_s)
+            self.wait_s += time.time() - t0
             self.pending = None
             return item["answer"]
 
@@ -199,13 +203,14 @@ def build_ui(sessions: TeamSessions, start_team: str = "general"):
     import gradio as gr
     from ..settings import list_teams
 
-    teams = list_teams()
-    team_titles = {name: title for name, title in teams}
-    title_to_team = {title: name for name, title in teams}
-    start_team = start_team if start_team in team_titles else teams[0][0]
+    names = {name for name, _ in list_teams()}          # the dropdown's value is the team name
+    start_team = start_team if start_team in names else "general"
 
-    def team_of(title: str) -> str:
-        return title_to_team.get(title, start_team)
+    def team_choices() -> list[tuple[str, str]]:
+        return [(title, name) for name, title in list_teams()]
+
+    def team_of(value: str) -> str:
+        return value if value in names else start_team
 
     def render(team: str, label: str):
         p, _ = sessions.get(team)
@@ -270,6 +275,12 @@ def build_ui(sessions: TeamSessions, start_team: str = "general"):
                     p.registry.get(ch.split(":", 1)[1]).chat(text)
             except Exception as e:  # show errors in the chat instead of killing the UI
                 p.bus.post(ch, "system", f"Error: {type(e).__name__}: {e}", kind=MessageKind.SYSTEM)
+                from ..core.runlog import append_run, runs_path
+                append_run(runs_path(p.sandbox.root.parent), {
+                    "kind": "crash", "goal": text[:500], "success": False, "crashed": True, "subtasks_total": 0,
+                    "subtasks_succeeded": 0, "error": f"{type(e).__name__}: {e}", "started": sessions.busy[team],
+                    "finished": time.time(), "duration_s": round(time.time() - sessions.busy[team], 2),
+                    "human_wait_s": 0.0, "agent_time_s": round(time.time() - sessions.busy[team], 2)})
             finally:
                 sessions.busy[team] = None
 
@@ -334,12 +345,17 @@ def build_ui(sessions: TeamSessions, start_team: str = "general"):
                 status = gr.HTML(pill("ready", "Ready"), elem_id="status")
         with gr.Row():
             with gr.Column(scale=1, min_width=220):
-                team = gr.Dropdown([t for _, t in teams], value=team_titles[start_team], label="Team",
-                                   interactive=True)
+                team = gr.Dropdown(team_choices(), value=start_team, label="Team", interactive=True)
                 gr.HTML("<div class='side-h'>Channels: group chat or a private DM</div>")
                 p0, _ = sessions.get(start_team)
                 channel = gr.Radio(list(_labels(p0)), value=GROUP_LABEL, show_label=False, container=False,
                                    elem_id="channels")
+                with gr.Accordion("Import a team", open=False):
+                    gr.HTML("<span class='note'>Upload a test's role file (e.g. 01_role_initialization.md). "
+                            "The agents, prompts and coordinator are taken from it; tools are picked per role.</span>")
+                    import_file = gr.File(file_types=[".md", ".txt"], type="filepath", show_label=False, height=90)
+                    import_name = gr.Textbox(placeholder="Team name (optional)", show_label=False, container=False)
+                    import_btn = gr.Button("Create team", size="sm")
             with gr.Column(scale=4):
                 hint = gr.Markdown(f"Team: **{p0.settings.team_title}** · agents "
                                    + ", ".join(f"`@{a}`" for a in p0.registry.ids())
@@ -361,10 +377,14 @@ def build_ui(sessions: TeamSessions, start_team: str = "general"):
                         file_view = gr.Code(label="Preview", lines=18, interactive=False)
                         file_dl = gr.DownloadButton("Download file", visible=False)
                         with gr.Row():
-                            export_btn = gr.Button("Export for grading (dialogue + files + memory)")
+                            export_btn = gr.Button("Export for grading (dialogue, files, memory, metrics)")
                             export_dl = gr.DownloadButton("Download export (.zip)", visible=False)
                         export_info = gr.HTML()
-                    with gr.Tab("Memory and isolation") as memory_tab:
+                        with gr.Row():
+                            fresh_btn = gr.Button("Start fresh…", size="sm", variant="secondary")
+                            fresh_yes = gr.Button("Yes: archive this team's chat, runs and files (memory is kept)",
+                                                  size="sm", variant="stop", visible=False)
+                    with gr.Tab("Results and memory") as memory_tab:
                         memory_view = gr.Markdown()
                 with gr.Column(visible=False, elem_id="hitl") as card:
                     card_text = gr.Markdown(elem_id="hitl-text")
@@ -399,7 +419,47 @@ def build_ui(sessions: TeamSessions, start_team: str = "general"):
         refresh_files.click(files_view, [team], [file_pick, file_view, file_info, file_dl])
         file_pick.change(show_file, [team, file_pick], [file_view, file_info, file_dl])
         export_btn.click(do_export, [team], [export_dl, export_info])
-        memory_tab.select(lambda title: _memory_md(sessions.get(team_of(title))[0]), [team], [memory_view])
+        def do_import(path, name):
+            from ..llm import make_llm_client
+            from ..settings import load_settings
+            from ..teams import import_team
+            if not path:
+                gr.Warning("Choose the role file first.")
+                return gr.update(), None, ""
+            try:
+                t, _ = import_team(path, name=(name or "").strip() or None,
+                                   llm=make_llm_client(load_settings().llm))
+            except Exception as e:
+                gr.Warning(f"Import failed: {e}")
+                return gr.update(), path, name
+            names.add(t["name"])
+            gr.Info(f"Created team '{t['name']}' with {len(t['agents'])} agents (coordinator {t['coordinator']}).")
+            return gr.update(choices=team_choices(), value=t["name"]), None, ""
+
+        import_btn.click(do_import, [import_file, import_name], [team, import_file, import_name])
+        def results_md(value):
+            from ..export import team_metrics
+            p = sessions.get(team_of(value))[0]
+            _, md = team_metrics(p.settings)
+            md = md.replace("# Metrics: ", "### Results: ", 1).replace("\n## ", "\n#### ")
+            return md + "\n" + _memory_md(p)
+
+        def start_fresh(value):
+            from ..export import reset_team
+            t = team_of(value)
+            if sessions.busy.get(t):
+                gr.Warning("This team is still working; wait until it's done.")
+                return (gr.update(visible=False), *switch_team(value))
+            p, _ = sessions.get(t)
+            folder = reset_team(p.settings)
+            sessions.items.pop(t, None)    # rebuilt fresh (empty chat) on next use
+            gr.Info(f"Fresh start. The previous run was archived to {folder}")
+            return (gr.update(visible=False), *switch_team(value))
+
+        memory_tab.select(results_md, [team], [memory_view])
+        fresh_btn.click(lambda: gr.update(visible=True), None, [fresh_yes])
+        fresh_yes.click(start_fresh, [team],
+                        [fresh_yes, channel, chat, last_len, hint, file_pick, file_view, file_info, file_dl])
     return demo
 
 

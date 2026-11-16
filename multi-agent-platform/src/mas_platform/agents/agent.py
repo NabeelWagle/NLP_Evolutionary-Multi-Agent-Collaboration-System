@@ -292,10 +292,13 @@ class Agent:
         channel = f"dm:{self.id}"
         history = self.bus.transcript(channel, limit=12)
         self.bus.post(channel, "human", text)
+        from ..core.runlog import record_single, run_clock
+        clock = run_clock(self.human, self.llm)
         context = f"Recent DM history:\n{history}" if history else ""
         context += self.clarify(text, history, channel)
         task = Task(goal=text, assignee=self.id, metadata={"mode": "dm"})
         out = self.run_task(task, context=context, channel=channel)
+        record_single(self.sandbox.root.parent, "dm", self.id, text, out, clock, self.human, self.llm)
         return out.answer or f"(failed: {out.error})"
 
 
