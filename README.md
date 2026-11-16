@@ -1,141 +1,261 @@
-# NLP_Evolutionary-Multi-Agent-Collaboration-System
+# Evolutionary Multi-Agent Collaboration System
+
+A platform where a human works with a **team of AI agents**, either in a group chat or in private 1-on-1 chats.
+You give the team a goal. The agents split it into sub-tasks, bid for the parts that fit their roles, pass work
+to each other, ask you when something is unclear or risky, run real tools in their own private sandboxes, and
+**learn from every task** so they do better next time.
+
+Built for ARIN5202 (HKUST) on the **HKGAI** LLM API (DeepSeek also works). The UI is minimal (Gradio); the
+work is in the orchestration backend.
+
+---
+
+## What it does
+
+| Capability | What you see |
+|---|---|
+| **Group chat and DMs** | One group chat with all agents, and a private chat with each agent. History survives restarts. |
+| **Autonomous teamwork** | A goal is planned into sub-tasks. Every agent bids 0-10 on each sub-task and the best fit wins. Independent sub-tasks run in parallel. Agents can `delegate` work to a specialist and `share_file` with each other. |
+| **Human in the loop** | Agents ask you when key information is missing, and you approve the team's plan before work starts. Deleting files, emptying files, deletes done by code, and git pushes always need your permission. |
+| **Memory and evolution** | After every task, each agent writes a lesson (from success or failure) into its own memory. Before a new task it recalls the most relevant lessons, and lessons that keep helping rank higher over time. |
+| **Isolated sandboxes** | Each agent has its own private folder. Its code can't read other agents' files or the API key, and files only move when an agent shares them. |
+| **Real tools** | Web search and page fetching; reading, writing, updating and deleting files; running Python and pytest; git commit and push. |
+| **Any team** | Teams are defined in a file (roles, prompts, tools). A test's role file can be imported in one step. |
+| **Metrics** | Every request is logged with task completion rate and execution time, and the export includes the full transcript, outputs, memory and metrics. |
+
+Documents are plain text (`.md` / `.txt`). A self-contained `.html` file is produced only when a task asks for
+a web page or slides. PDF, Word and PowerPoint are never generated.
+
+---
+
+## How it works
+
+```
+ You ─ web UI / CLI ─► Team (its own chat history, private folders and memory)
+                         │
+   group message ──► Router ──@agent or small request──► one agent
+                         │
+                         └─ bigger goal ─► Controller
+                               1. Planner: sub-tasks + who + dependencies   (asks you first if needed)
+                               2. Bidding: every agent scores every sub-task, best fit wins
+                               3. You approve the plan
+                               4. Sub-tasks run in dependency waves (parallel), results and files passed on;
+                                  failed steps are retried, then re-planned
+                               5. The coordinator writes a short final answer
+                         │
+   each agent: LLM loop with function calling
+     prompt = role + team + environment + recalled lessons + rules
+     tools  = files, web, Python/pytest, git   (risky actions ask you first)
+     after the task → reflect → new lesson in its own memory
+```
+
+- **Coordinator:** each team has one, for example the technical lead, the editor-in-chief or the fund manager.
+  It answers small talk, asks the planner's questions, runs the bidding and sums up the result.
+- **Context between tasks:** every request gets the recent conversation plus a list of the files the team has
+  already produced. So Task 2 ("add a dashboard to the booking system") builds on Task 1.
+- **Memory recall:** TF-IDF similarity × usefulness score × extra weight for lessons from failures.
+  Usefulness = (times it helped + 1) / (times used + 2).
+- **Sandbox:** by default, code runs locally inside the agent's folder. A guard loaded into every Python process
+  blocks file access outside that folder and blocks starting other programs. Docker can be switched on for
+  stronger isolation.
+
+Full design: [System Architecture Document](multi-agent-platform/docs/architecture.md) ·
+module contracts: [interfaces](multi-agent-platform/docs/interfaces.md) ·
+evaluation: [evaluation protocol](multi-agent-platform/docs/evaluation_protocol.md).
+
+---
 
 ## How to run (Mac / Linux)
 
-All commands start from the repository root.
+### 1. Prerequisites
+- **Python 3.10 or newer**: check with `python3 --version`, or install it from https://www.python.org/downloads/
+- An **HKGAI or DeepSeek API key**. Never commit it.
+- Docker is **not** needed.
 
-**Before the first run:**
-1. Install **Python 3.10+** (https://www.python.org/downloads/). Docker is **not** needed.
-2. Have the team's **HKGAI/DeepSeek API key** ready (ask Nabeel; never commit it).
-3. Get the code:
-   ```bash
-   git clone https://github.com/NabeelWagle/NLP_Evolutionary-Multi-Agent-Collaboration-System.git
-   cd NLP_Evolutionary-Multi-Agent-Collaboration-System
-   ```
-
-**Every time, just run these 2 commands:**
+### 2. Get the code
 ```bash
-cd multi-agent-platform
+git clone https://github.com/NabeelWagle/NLP_Evolutionary-Multi-Agent-Collaboration-System.git
+```
+```bash
+cd NLP_Evolutionary-Multi-Agent-Collaboration-System/multi-agent-platform
+```
+
+### 3. First start (sets everything up)
+```bash
 ./start.sh
 ```
+`start.sh` checks each step and only does what's missing:
 
-`start.sh` checks everything and only does what's missing:
-
-| Step | If it's already there | If it's missing |
+| Step | Already there | Missing |
 |---|---|---|
-| 1. Python 3.10+ | uses it | tells you where to install it |
-| 2. `.venv` (virtual environment) | reuses it | creates it |
-| 3. Packages (project, UI, tests) | skips | installs them |
-| 4. API key in `.env` | uses it | creates `.env` and asks you to paste the key, then run `./start.sh` again |
-| 5–6. Docker | skipped (the default sandbox runs code locally) | only used if you switch to `backend: docker` |
+| Python 3.10+ | uses it | tells you where to get it |
+| Virtual environment `.venv` | reuses it | creates it |
+| Packages (project, UI, tests) | skips | installs them |
+| API key in `.env` | uses it | creates `.env` and stops so you can add the key |
+| Docker | skipped | only used if you turn on the Docker sandbox |
 
-Then it opens the web UI at **http://127.0.0.1:7860**. Stop it with `Ctrl+C`.
-
-**Other options:**
-```bash
-./start.sh cli      # terminal group chat instead of the web UI
-./start.sh test     # run the unit tests
-./start.sh setup    # only check/set up, don't start anything
+### 4. Add your API key (first time only)
+Open `multi-agent-platform/.env`, which `start.sh` just created, and paste your key:
 ```
-
-**More commands** (run inside `multi-agent-platform/`, after `./start.sh setup` has run once):
-```bash
-.venv/bin/mas chat --dm coder                                 # private 1-on-1 chat in the terminal
-.venv/bin/mas --human auto_approve run "goal text"            # run one goal, no questions asked
-.venv/bin/mas eval evaluation/dev_tasks/dev.jsonl --limit 3   # evaluation: completion rate + time
-.venv/bin/mas trace last                                      # timeline of the last run
+LLM_API_KEY=your-key
 ```
+HKGAI is already the default in `configs/system.yaml`. For DeepSeek, also set
+`LLM_BASE_URL=https://api.deepseek.com` and `LLM_MODEL=deepseek-chat` (see `.env.example`).
 
-## Running a test case (mid / final test set)
-Each test gives a role file (e.g. `01_role_initialization.md`) and tasks to post one after another.
+### 5. Start it
 ```bash
-cd multi-agent-platform
-.venv/bin/mas import-team "path/to/scenario_folder" --name lab   # 1. create the team (or: UI sidebar > Import a team)
-.venv/bin/mas --team lab reset                                   # 2. clean start (only if the team was used before)
-./start.sh ui lab                                                # 3. post Task 1, answer the agents, then Task 2
-.venv/bin/mas --team lab export                                  # 4. transcript + outputs + memory + metrics (.zip)
+./start.sh
 ```
-`metrics.md` in the export has the task completion rate (goals and sub-tasks) and the execution time
-(wall clock, and the agents' own time without waiting for the human), plus how each agent's memory grew.
-`mas --team lab metrics` prints the same at any time; in the UI it's the **Results and memory** tab.
+Your browser opens **http://127.0.0.1:7860**. To stop, press `Ctrl+C` in the terminal.
+
+### Other ways to start
+```bash
+./start.sh ui software     # open the UI directly on a team (software, newsroom, fund or one you imported)
+./start.sh cli             # group chat in the terminal instead of the browser
+./start.sh test            # run the unit tests (offline, no API key needed)
+./start.sh setup           # only check and set up, don't start
+```
+If you get `permission denied`, run `chmod +x start.sh` once.
+
+---
 
 ## Using the web UI
-- **Group chat:** type a goal for the team, `@coder ...` / `@writer ...` for one agent, or just say hi.
-  Follow-ups ("make it shorter") remember the conversation.
-- **DM:** pick an agent on the left for a private 1-on-1 chat. History is kept across restarts.
-- **Human-in-the-loop:** when an agent asks a question or wants permission (team plan, delete, push),
-  a panel appears with an answer box or ✅ Approve / ❌ Deny buttons.
+
+1. **Pick a team** at the top left: the general team (manager, researcher, coder, writer) or a scenario team.
+2. **Group chat:** type a goal for the whole team, `@agent ...` to ask one agent, or just say hi.
+3. **Private chat:** pick an agent under the channels for a 1-on-1 DM.
+4. **Answer the agents:** when an agent asks a question or needs permission, a yellow card appears with an
+   answer box or **Approve / Deny**. The status tag shows *Ready*, *Agents working…* or *Waiting for you*.
+5. **Files tab:** preview anything the agents produced, open HTML apps and slides in a new browser tab,
+   download files, **Export for grading**, or **Start fresh**.
+6. **Results and memory tab:** completion rate and execution time, each agent's lessons, and its private folder.
+7. **Import a team** (sidebar): upload a role file to create a new team.
+
+---
+
+## Running a test case (role file + tasks)
+
+A test gives a role file such as `01_role_initialization.md` and tasks that you post one after another to the
+same group. All commands run inside `multi-agent-platform/`.
+
+**1. Create the team from the role file**, or use *Import a team* in the UI:
+```bash
+.venv/bin/mas import-team "path/to/scenario_folder" --name lab
+```
+Agent ids, roles and prompts are copied word for word, and the first agent becomes the coordinator. Tools
+are chosen per role. Check the result in `configs/teams/lab.yaml`.
+
+**2. Clean start** (only needed if the team was used before; memory is kept):
+```bash
+.venv/bin/mas --team lab reset
+```
+
+**3. Run it:** post Task 1, answer the agents, wait for the final answer, then post Task 2:
+```bash
+./start.sh ui lab
+```
+
+**4. Export** the transcript, outputs, memory and metrics (a folder and a `.zip`):
+```bash
+.venv/bin/mas --team lab export
+```
+
+To see the metrics at any time (also shown in the UI's *Results and memory* tab):
+```bash
+.venv/bin/mas --team lab metrics
+```
+
+`metrics.md` reports the task completion rate (goals and sub-tasks), the crash rate, and the execution time.
+Time is given both as wall clock and as **agent-only time**, which leaves out time spent waiting for you. It also
+counts questions and approvals, and shows how each agent's memory grew. Three teams from the mid test are
+included: `software`, `newsroom` and `fund`.
+
+---
+
+## All commands
+
+Run inside `multi-agent-platform/`. Every command takes `--team <name>` (default: `general`).
+
+| Command | What it does |
+|---|---|
+| `.venv/bin/mas ui` | web UI |
+| `.venv/bin/mas chat` / `.venv/bin/mas chat --dm coder` | group chat / private chat in the terminal |
+| `.venv/bin/mas run "goal"` | run one goal and print the report |
+| `.venv/bin/mas teams` | list the teams |
+| `.venv/bin/mas agents` | list the team's agents |
+| `.venv/bin/mas import-team <file or folder> --name X` | create a team from a role file |
+| `.venv/bin/mas metrics` | completion rate and execution time so far |
+| `.venv/bin/mas export` | transcript, outputs, memory and metrics as a folder and zip |
+| `.venv/bin/mas reset` | archive chat, runs and files for a clean run (memory kept; `--wipe-memory` to clear it) |
+| `.venv/bin/mas eval evaluation/dev_tasks/dev.jsonl` | automatic evaluation harness (`--limit 3`, `--no-memory`) |
+| `.venv/bin/mas trace last` | timeline of the last team run |
+| `.venv/bin/pytest -q` | unit tests (offline, mock LLM) |
+
+---
+
+## Configuration
+
+| File | What's in it |
+|---|---|
+| `multi-agent-platform/.env` | API key (`LLM_API_KEY`), optional `LLM_BASE_URL`, `LLM_MODEL`, `GITHUB_TOKEN` for git push. Never committed. |
+| `configs/system.yaml` | model, step limits, parallelism, human-in-the-loop policy (plan approval, critical tools), sandbox backend and timeouts, memory |
+| `configs/agents.yaml` | the general team |
+| `configs/teams/<name>.yaml` | other teams: title, coordinator, agents (id, role, prompt, tools), optional limits |
+
+**Optional Docker sandbox:** install Docker Desktop and set `backend: docker` under `sandbox:` in
+`configs/system.yaml`. `./start.sh` then starts Docker and builds the image.
+
+All runtime data goes to `multi-agent-platform/runtime/`, which is gitignored: chat logs, run log,
+per-agent workspaces and memory, exports. Each scenario team uses `runtime/teams/<team>/`.
+
+---
+
+## Project structure
+
+```
+multi-agent-platform/
+├─ start.sh                 one-command setup and start
+├─ configs/                 system.yaml, agents.yaml, teams/*.yaml
+├─ src/mas_platform/
+│  ├─ core/                 message bus, schemas, run log, traces
+│  ├─ llm/                  HKGAI / DeepSeek client (httpx, function calling, JSON mode)
+│  ├─ agents/               agent loop, built-in tools, registry
+│  ├─ orchestration/        router, planner + bidding, controller (waves, retry, re-plan)
+│  ├─ human/                question/approval interfaces, clarification check
+│  ├─ memory/               per-agent store, reflection, TF-IDF recall, playbooks
+│  ├─ tools/                gateway + files, web, Python/pytest, git
+│  ├─ sandbox/              workspaces, local backend + guard, Docker backend
+│  ├─ evaluation/           eval harness, checks, metrics
+│  ├─ ui/                   Gradio web UI
+│  ├─ teams.py              import a team from a role file
+│  ├─ export.py             export, metrics, reset
+│  ├─ app.py, cli.py, settings.py
+├─ evaluation/dev_tasks/    practice task set for the harness
+├─ docs/                    architecture, interfaces, evaluation protocol, design notes
+├─ docker/                  image for the optional Docker sandbox
+└─ tests/                   unit tests (mock LLM, no network)
+```
+
+---
+
+## Team
+
+| Member | Area |
+|---|---|
+| Nabeel Wagle | core runtime (LLM client, agent loop, bus, CLI), teams and import, web UI, metrics and export, workspace guard |
+| LIU Jiayu | orchestration (routing, planning, negotiation, parallel execution, recovery) and human-in-the-loop |
+| JI Guangning | tools (web, files, code, git) and sandbox isolation (Docker backend) |
+| GU Tianyang | memory and evolution, evaluation harness |
+
+---
 
 ## Troubleshooting
+
 | Problem | Fix |
 |---|---|
-| `permission denied: ./start.sh` | run `chmod +x multi-agent-platform/start.sh` once |
-| "No API key" | put `LLM_API_KEY=...` in `.env` at the repo root (or in `multi-agent-platform/.env`) |
-| Want the extra-isolated Docker sandbox (optional) | install Docker Desktop and set `backend: docker` under `sandbox:` in `multi-agent-platform/configs/system.yaml`; `./start.sh` then builds the image for you |
-
-Runtime data (per-agent workspaces, memory, chat logs, checkpoints) goes to `multi-agent-platform/runtime/` (gitignored).
-Docker sandbox details: [execution setup and experiments](multi-agent-platform/docs/second_batch_execution.md).
-
-## Overview
-The Evolutionary Multi-Agent Collaboration System is a multi-agent platform designed to bridge human instructions and autonomous AI execution. It brings together heterogeneous agents that communicate, collaboratively decompose complex tasks, interact with humans, execute code, and improve their capabilities through experience.
-
-The project focuses on backend AI engineering, including agent orchestration, tool integration, memory management, isolated execution, and human oversight. Development follows a collaborative workflow with a preferred team size of two to four members.
- 
-## Communication and Collaboration
-
-### Direct and Group Communication
-The platform supports private, one-to-one communication between humans and agents, as well as group conversations involving multiple agents and human participants. These communication channels enable task assignment, coordination, clarification, and progress reporting.
-
-### Autonomous Task Delegation
-When a human assigns a high-level task, the agent collective autonomously decomposes it into manageable subtasks, negotiates responsibilities, and delegates work according to agent specializations. Individual agents can also assign subtasks to other specialized agents.
-
-### Human-in-the-Loop Interaction
-Human oversight is integrated into the execution workflow. Agents pause and proactively request clarification when instructions are ambiguous or seek permission before performing critical actions.
-
-## Agent Memory and Evolution
-Each agent maintains an independent memory mechanism, such as a vector database or local JSON logs, to retain information from previous task executions.
-
-The system uses these records to support experience-based improvement. Agents draw on prior successes and failures to refine their approach to future tasks.
-
-## Workspace Isolation
-Each agent operates within a private execution sandbox and maintains a dedicated file system. This separation is designed to prevent unintended data leakage between agents and support independent task execution.
-
-## Tool Integration
-Agents interact with external resources through tools that support:
-- Internet search and data retrieval.
-- File operations, including reading, generating, updating, and deleting files.
-- Code writing, testing, and execution, including Python scripts.
-- Version control operations, including committing and pushing code to GitHub.
-
-## Document Formats
-All document-related tasks and outputs use plain-text formats:
-- Markdown (.md)
-- Plain text (.txt)
-
-Parsing and generation of complex document formats, including PDF, Word/DOCX, and PowerPoint/PPT, are outside the project scope.
-
-## User Interface
-The interface remains minimal and functional, with implementation options including:
-- A command-line interface.
-- Telegram or Slack bot integrations.
-- A basic Gradio or Streamlit text interface.
-
-The primary engineering focus is the AI orchestration backend rather than elaborate frontend design.
-
-## Language Model Backend
-The system uses the DeepSeek or HKGAI API as its language model backend to support standardized performance benchmarking across teams. OpenAI and Anthropic APIs are excluded from the project configuration.
-
-Dedicated API keys are provided to each team later in the semester.
-
-## Evaluation
-
-An automated evaluation harness tracks and reports the following metrics:
-
-| Metric | Description |
-| --- | --- |
-| Task Completion Rate | The percentage of subtasks and overall goals successfully completed without fatal crashes. |
-| Execution Time | The total elapsed time from task assignment to final output generation. |
-
-The final evaluation uses a standardized, previously undisclosed test set released to all teams three weeks before the final submission deadline. The system is evaluated against this dataset to produce its final performance metrics.
-
-Performance analysis also examines failure modes and how agent memory evolves during testing.
+| `permission denied: ./start.sh` | `chmod +x start.sh` |
+| "No API key" | put `LLM_API_KEY=...` in `multi-agent-platform/.env` (or `.env` at the repo root) |
+| `401` / `404` from the API | check the key; the base URL is the server only, `/v1` is added automatically |
+| Port 7860 already in use | stop the old UI (`Ctrl+C` in its terminal), or `.venv/bin/mas ui --port 7861` |
+| An agent says it hit the step limit | the controller retries automatically; raise `runtime.max_agent_steps` in the team file if it keeps happening |
+| Tests are slow or time out | antivirus software that scans every new process (e.g. Surfshark's) slows them down; pause it and rerun |

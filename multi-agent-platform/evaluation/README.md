@@ -1,7 +1,9 @@
 # Evaluation
 
 - `dev_tasks/dev.jsonl`: our practice set (12 tasks across file, code, research, multi-agent, delegation, HITL, git, writing).
-- When the official test set is released, convert it to the same JSONL format in `test_tasks/` and run it the same way.
+- The mid/final test sets are scenario files (a role file + tasks posted in order). They are run through the UI, not
+  converted: `mas import-team`, run, `mas --team <team> export` (see [docs/evaluation_protocol.md](../docs/evaluation_protocol.md)).
+  The export's `metrics.md` has the completion rate and execution time.
 
 ```bash
 .venv/bin/mas eval evaluation/dev_tasks/dev.jsonl                 # full run (memory on)

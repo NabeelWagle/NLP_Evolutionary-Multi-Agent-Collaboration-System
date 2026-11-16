@@ -13,3 +13,13 @@ Team change log for design decisions, experiments, and milestone work.
 | Date | Member | What | Why |
 |---|---|---|---|
 | 2026-11-07 | Nabeel Wagle | Base framework: core schemas, bus, LLM client (HKGAI/DeepSeek), agent loop, baseline modules, CLI | Give every member a running system to extend |
+| 2026-11-08 | LIU Jiayu | Routing, HITL policy, negotiation, parallel waves, retry/re-plan | Orchestration slice |
+| 2026-11-10 | JI Guangning | Web search/fetch, git, file tools, Docker sandbox, execution tests | Tools and isolation slice |
+| 2026-11-11 | GU Tianyang | Memory evolution (TF-IDF, usefulness, playbooks) and eval harness | Memory and evaluation slice |
+| 2026-11-12 | GU Tianyang | Development evaluation set; memory and evaluation docs | Practice tasks for the harness |
+| 2026-11-12 | Nabeel Wagle | 2.1 collaboration (chat memory, bidding, clarification, plan approval) + Gradio UI | Spec 2.1 and a usable interface |
+| 2026-11-13 | Nabeel Wagle | Delete guards (emptying files, deletes from code), short answers, larger token limits | Live tests showed silent deletes and cut-off JSON from the reasoning model |
+| 2026-11-13 | Nabeel Wagle | Local backend by default (Docker optional), new UI | Team asked to run without Docker |
+| 2026-11-15 | Nabeel Wagle | Mid Test teams, team picker, share_file, workspace guard, export | Mid test set released; isolation without Docker |
+| 2026-11-16 | Nabeel Wagle | Team import from role files, run log + scenario metrics, reset; coordinator asks when invited | Final test set may have new roles; spec section 3 metrics for test runs |
+| 2026-11-16 | Nabeel Wagle | Architecture document, evaluation protocol, interfaces updated | Final deliverable documents |
