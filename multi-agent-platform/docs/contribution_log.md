@@ -24,3 +24,4 @@ Team change log for design decisions, experiments, and milestone work.
 | 2026-11-16 | Nabeel Wagle | Team import from role files, run log + scenario metrics, reset; coordinator asks when invited | Final test set may have new roles; spec section 3 metrics for test runs |
 | 2026-11-16 | Nabeel Wagle | Architecture document, evaluation protocol, interfaces updated | Final deliverable documents |
 | 2026-11-16 | LIU Jiayu | share_file and dependency hand-off keep folder paths in the inbox | Software-team test: same-name files overwrote each other and project layout was lost |
+| 2026-11-16 | LIU Jiayu | copy_files tool; git_commit hints when the work is still in inbox/ | Release manager could not commit the project the developer shared |

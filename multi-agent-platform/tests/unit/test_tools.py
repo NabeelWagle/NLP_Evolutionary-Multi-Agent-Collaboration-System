@@ -330,3 +330,36 @@ def test_git_cannot_redirect_worktree_outside_workspace(ctx, tmp_path):
     assert result.ok, result.error
     code, files = git._git(["ls-tree", "--name-only", "HEAD"], ctx.workspace)
     assert code == 0 and files == "answer.md"
+
+
+def test_copy_files_brings_a_shared_project_out_of_the_inbox(ctx):
+    ctx.sandbox.workspace("dev")
+    files = {"booking/app.py": "print('hi')\n", "booking/tests/test_app.py": "def test(): pass\n",
+             "README.md": "# Booking\n"}
+    for rel, body in files.items():
+        p = ctx.sandbox.workspace("dev") / rel
+        p.parent.mkdir(parents=True, exist_ok=True)
+        p.write_text(body)
+        ctx.sandbox.share("dev", rel, "coder")
+    assert "copy them out first" in dispatch(ctx, "git_commit", message="v1").output   # inbox is ignored
+    out = dispatch(ctx, "copy_files", source="inbox/dev", destination=".")
+    assert out.ok and "Copied 3 file(s)" in out.output
+    assert {rel: (ctx.workspace / rel).read_text() for rel in files} == files
+    assert dispatch(ctx, "git_commit", message="v1").output.startswith("Committed:")
+    committed = subprocess.run(["git", "ls-files"], cwd=ctx.workspace, capture_output=True, text=True).stdout
+    assert set(committed.split()) == set(files)                    # inbox copies stay out of git
+    assert dispatch(ctx, "copy_files", source="README.md", destination="docs/README.md").ok
+    assert (ctx.workspace / "docs/README.md").read_text() == "# Booking\n"
+
+
+@pytest.mark.parametrize("source,destination", [
+    ("missing", "x"), ("inbox", "inbox/sub"), ("README.md", "README.md"), ("README.md", "../out.md"),
+    ("empty.txt", "README.md"),
+])
+def test_copy_files_rejects_bad_requests(ctx, source, destination):
+    (ctx.workspace / "inbox").mkdir()
+    (ctx.workspace / "inbox/a.txt").write_text("a")
+    (ctx.workspace / "README.md").write_text("r")
+    (ctx.workspace / "empty.txt").write_text("")
+    assert not dispatch(ctx, "copy_files", source=source, destination=destination).ok
+    assert (ctx.workspace / "README.md").read_text() == "r"

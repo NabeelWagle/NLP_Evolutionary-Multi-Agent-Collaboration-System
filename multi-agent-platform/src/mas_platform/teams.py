@@ -26,7 +26,7 @@ import yaml
 from .settings import DEFAULT_TEAM, PROJECT_ROOT
 
 TEAMS_DIR = PROJECT_ROOT / "configs" / "teams"
-FILE_TOOLS = ["read_file", "write_file", "update_file", "append_file", "list_files", "search_files"]
+FILE_TOOLS = ["read_file", "write_file", "update_file", "append_file", "list_files", "search_files", "copy_files"]
 WEB_TOOLS = ["web_search", "fetch_url"]
 # whole-word starts, e.g. "analy" matches analyst/analysis but "qa" doesn't match inside other words
 CODE_WORDS = re.compile(r"\b(develop|engineer|software|program|coding|code|tests?\b|testing|qa\b|data|analy|"

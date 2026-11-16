@@ -198,3 +198,55 @@ class SearchFiles(Tool):
             if len(hits) >= 100:
                 break
         return ToolResult(ok=True, output="\n".join(hits) or "(no matches)")
+
+
+class CopyFiles(Tool):
+    name = "copy_files"
+    description = ("Copy a file or a whole folder to another place in your workspace, keeping the folder layout. "
+                   "Use it to take a project a teammate shared (under inbox/<agent>/) into your own folders, "
+                   "e.g. before git_commit, which ignores inbox/. Existing files at the destination are replaced.")
+    parameters = {
+        "type": "object",
+        "properties": {
+            "source": {**_PATH, "description": "File or folder to copy, e.g. 'inbox/dev/booking'."},
+            "destination": {**_PATH, "description": "Target file or folder, e.g. 'booking' or '.'."},
+        },
+        "required": ["source", "destination"],
+    }
+    max_files = 500
+
+    def run(self, ctx: ToolContext, source: str, destination: str) -> ToolResult:
+        import shutil
+
+        src = ctx.sandbox.resolve(ctx.agent_id, source)
+        dst = ctx.sandbox.resolve(ctx.agent_id, destination)
+        if not src.exists():
+            return ToolResult(ok=False, error=f"Not found: {source}")
+        if src == dst:
+            return ToolResult(ok=False, error="Source and destination are the same.")
+        if src.is_dir() and src in dst.parents:
+            return ToolResult(ok=False, error="The destination must not be inside the source folder.")
+        ws = ctx.workspace.resolve()
+        files = list(_files(ctx, src))
+        if not files:
+            return ToolResult(ok=False, error=f"No files to copy in {source}.")
+        if len(files) > self.max_files:
+            return ToolResult(ok=False, error=f"Too many files ({len(files)}); copy a smaller folder.")
+        pairs = []
+        for f in files:
+            target = dst if src.is_file() else dst / f.relative_to(src)
+            target = ctx.sandbox.resolve(ctx.agent_id, str(target.relative_to(ws)))  # re-check every target
+            if target.exists() and not target.is_file():
+                return ToolResult(ok=False, error=f"A folder is in the way: {target.relative_to(ws).as_posix()}")
+            if target.is_file() and target.read_bytes().strip() and not f.read_bytes().strip():
+                # same rule as the gateway's empty-file guard: emptying a file needs human approval
+                return ToolResult(ok=False, error=f"Copying would empty {target.relative_to(ws).as_posix()}; "
+                                                  "use write_file so the human can approve it.")
+            pairs.append((f, target))
+        for f, target in pairs:
+            target.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(f, target)
+        copied = [t.relative_to(ws).as_posix() for _, t in pairs]
+        listing = "\n".join(copied[:50]) + (f"\n... and {len(copied) - 50} more" if len(copied) > 50 else "")
+        return ToolResult(ok=True, output=f"Copied {len(copied)} file(s):\n{listing}",
+                          artifacts=[str(t) for _, t in pairs])
