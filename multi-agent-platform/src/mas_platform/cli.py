@@ -7,6 +7,12 @@
     mas eval evaluation/dev_tasks/dev.jsonl [--limit 3] [--no-memory]   # run the evaluation harness
     mas trace [run_id|last]        # Markdown timeline of a run (for reports)
     mas ui [--port 7860]           # minimal web UI (group chat, DMs, approvals)
+    mas teams                      # list teams (general, software, newsroom, fund)
+    mas import-team <role_file.md|scenario_folder> [--name X]   # new team from a test's role file
+    mas --team software export     # dialogue + outputs + memory + metrics of a team, for grading
+    mas --team software metrics    # task completion rate + execution time so far
+    mas --team software reset      # archive chat/runs/files before an official run (memory kept)
+    (any command takes --team <name>; each team has its own history, workspaces and memory)
 
 Inside chat: /dm <agent>, /group, /agents, /quit
 """
@@ -17,6 +23,7 @@ import json
 import sys
 
 from .app import build_platform
+from .settings import load_settings
 from .core.schemas import Message, MessageKind
 
 COLORS = {"human": "\033[96m", "system": "\033[90m"}
@@ -33,7 +40,7 @@ def _printer(msg: Message) -> None:
 
 
 def cmd_chat(args) -> None:
-    p = build_platform(human_mode=args.human)
+    p = build_platform(human_mode=args.human, team=args.team)
     p.bus.subscribe("*", _printer)
     dm = args.dm
     print(f"Agents: {', '.join(p.registry.ids())}.  Commands: /dm <agent>, /group, /agents, /quit")
@@ -70,7 +77,7 @@ def cmd_chat(args) -> None:
 
 
 def cmd_run(args) -> None:
-    p = build_platform(human_mode=args.human)
+    p = build_platform(human_mode=args.human, team=args.team)
     if not args.quiet:
         p.bus.subscribe("*", _printer)
     report = p.controller.run_goal(args.goal)
@@ -78,7 +85,7 @@ def cmd_run(args) -> None:
 
 
 def cmd_agents(args) -> None:
-    p = build_platform(human_mode="auto_approve")
+    p = build_platform(human_mode="auto_approve", team=args.team)
     print(p.registry.roster_text())
 
 
@@ -92,7 +99,7 @@ def cmd_eval(args) -> None:
 def cmd_trace(args) -> None:
     from .core.trace import export_trace
     from .settings import load_settings
-    md = export_trace(load_settings().runtime_path, args.run_id)
+    md = export_trace(load_settings(team=args.team).runtime_path, args.run_id)
     if args.out:
         from pathlib import Path
         Path(args.out).write_text(md)
@@ -106,13 +113,56 @@ def cmd_ui(args) -> None:
         from .ui.web import launch
     except ImportError:
         raise SystemExit('The UI needs gradio:  .venv/bin/pip install -e ".[ui]"')
-    launch(port=args.port, share=args.share)
+    launch(port=args.port, share=args.share, team=args.team)
+
+
+def cmd_export(args) -> None:
+    from .export import export_team
+    folder, zip_path = export_team(load_settings(team=args.team))
+    print(f"Exported to {folder}\nZip: {zip_path}")
+
+
+def cmd_metrics(args) -> None:
+    from .export import team_metrics
+    _, md = team_metrics(load_settings(team=args.team))
+    print(md)
+
+
+def cmd_reset(args) -> None:
+    from .export import reset_team
+    s = load_settings(team=args.team)
+    folder = reset_team(s, wipe_memory=args.wipe_memory)
+    kept = "memory wiped" if args.wipe_memory else "memory kept"
+    print(f"{s.team_title}: fresh start ({kept}). Previous chat, runs and files moved to {folder}")
+
+
+def cmd_import_team(args) -> None:
+    from .llm import make_llm_client
+    from .teams import import_team
+    try:
+        team, path = import_team(args.source, name=args.name, force=args.force,
+                                 llm=make_llm_client(load_settings().llm))   # LLM only used if the format is unusual
+    except (FileExistsError, FileNotFoundError, ValueError) as e:
+        raise SystemExit(f"Import failed: {e}")
+    print(f"Created team '{team['name']}' ({team['title']}) -> {path}")
+    for a in team["agents"]:
+        star = "  (coordinator)" if a["id"] == team["coordinator"] else ""
+        print(f"  {a['id']:14} {a['role']}{star}\n  {'':14} tools: {', '.join(a['tools'])}")
+    print(f"\nStart it:  mas --team {team['name']} ui      (or ./start.sh ui {team['name']})")
+
+
+def cmd_teams(args) -> None:
+    from .settings import list_teams
+    for name, title in list_teams():
+        print(f"{name:10} {title}")
 
 
 def main(argv: list[str] | None = None) -> None:
     ap = argparse.ArgumentParser(prog="mas", description="Multi-agent collaboration platform")
     ap.add_argument("--human", choices=["cli", "auto_approve"], default=None,
                     help="How HITL questions/approvals are answered (default from configs/system.yaml)")
+    ap.add_argument("--team", default=None,
+                    help="which team to use: general (default), software, newsroom, fund (see `mas teams`)")
     sub = ap.add_subparsers(dest="cmd", required=True)
 
     c = sub.add_parser("chat")
@@ -144,6 +194,25 @@ def main(argv: list[str] | None = None) -> None:
     u.add_argument("--port", type=int, default=7860)
     u.add_argument("--share", action="store_true", help="temporary public link (careful: anyone with it can use your API key)")
     u.set_defaults(fn=cmd_ui)
+
+    x = sub.add_parser("export", help="save the dialogue, outputs and memory of a team for grading")
+    x.set_defaults(fn=cmd_export)
+
+    it = sub.add_parser("import-team", help="create a team from a test's role file (01_role_initialization.md)")
+    it.add_argument("source", help="the role .md file, or the scenario folder that contains it")
+    it.add_argument("--name", default=None, help="team name (default: from the file's title)")
+    it.add_argument("--force", action="store_true", help="overwrite a team with the same name")
+    it.set_defaults(fn=cmd_import_team)
+
+    me = sub.add_parser("metrics", help="task completion rate + execution time of a team's runs")
+    me.set_defaults(fn=cmd_metrics)
+
+    rs = sub.add_parser("reset", help="archive a team's chat/runs/files for a clean (official) run")
+    rs.add_argument("--wipe-memory", action="store_true", help="also archive the agents' memory")
+    rs.set_defaults(fn=cmd_reset)
+
+    tm = sub.add_parser("teams", help="list the available teams")
+    tm.set_defaults(fn=cmd_teams)
 
     args = ap.parse_args(argv)
     args.fn(args)

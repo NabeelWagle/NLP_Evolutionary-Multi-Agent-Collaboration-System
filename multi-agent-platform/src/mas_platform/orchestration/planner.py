@@ -22,12 +22,22 @@ PLAN_PROMPT = """You are the planner of a multi-agent team. Break the user's goa
 - Use `depends_on` to list ids of sub-tasks whose results are needed first. Sub-tasks without
   dependencies run in parallel.
 - Simple goals should have just 1 sub-task. Don't invent work.
-- Output documents only as .md or .txt.
-- Human-in-the-loop (decide this FIRST): does a good result depend on personal or specific details
-  only the human knows (a person's name, their preferences, target audience, which repo/URL to use)?
-  If yes, set "needs_clarification" to ONE short question. Example: "write a poem for my friend" ->
-  "What is your friend's name and what do they like?". If the goal is clear or details are
-  unimportant, use null.
+- Output documents as .md or .txt; web pages, slides and apps as one self-contained .html file.
+- Human-in-the-loop (decide this FIRST): set "needs_clarification" to ONE message with 1-3 short
+  numbered questions when
+    (a) the human invites questions or discussion ("you can ask me", "discuss ... with me"), or
+    (b) a good result depends on details only the human knows (names, preferences, audience, goals,
+        time horizon, risk tolerance, which repo/URL),
+  and the recent conversation doesn't already answer them. Ask only about the decisions that matter
+  most; leave technical choices to the team. Examples:
+    "write a poem for my friend" -> "What is your friend's name and what do they like?"
+    "invest my money, you can ask me about my goals" -> "1. What is the money for and when will you
+    need it? 2. How would you feel about a 30% drop in a year? 3. Any stocks or sectors to avoid?"
+  If the goal is clear or the details are unimportant, use null.
+- If the human said they want to discuss a key choice the team will only be able to make after some
+  research (e.g. which story to cover, which design to pick), add a sub-task for the coordinator to
+  present 2-3 options with a recommendation and confirm the choice with the human (ask_human) before
+  the work that depends on it.
 
 Return a json object:
 {{"needs_clarification": "<question or null>",
@@ -105,22 +115,25 @@ class Planner:
         `specs` maps agent id -> AgentSpec; `post(sender, text)` writes to the group chat."""
         if len(plan.subtasks) < 2:  # a single obvious task needs no auction
             return plan
-        listing = "\n".join(f"- {s.id}: {s.goal}" for s in plan.subtasks)
         bids: dict[str, dict[str, tuple[float, str]]] = {s.id: {} for s in plan.subtasks}
-        # the coordinator (fallback agent, usually "manager") runs the auction instead of bidding,
-        # unless it is the only agent around
-        bidders = {a: sp for a, sp in specs.items() if a != self.fallback_agent} or specs
+        # the coordinator runs the auction; it only bids on sub-tasks the planner gave it (e.g. a tech
+        # lead's spec), so it keeps real work of its own but can't grab the specialists' work
+        own = [s for s in plan.subtasks if s.assignee == self.fallback_agent]
+        bidders = {a: sp for a, sp in specs.items() if a != self.fallback_agent or own} or specs
         for agent_id, spec in bidders.items():
+            mine = own if agent_id == self.fallback_agent and len(bidders) > 1 else plan.subtasks
+            allowed = {s.id for s in mine}
             try:
                 data = self.llm.chat_json([{"role": "user", "content": BID_PROMPT.format(
                     agent_id=spec.id, role=spec.role, description=spec.description, tools=", ".join(spec.tools),
-                    goal=plan.goal, subtasks=listing)}], temperature=0.0, max_tokens=400)
+                    goal=plan.goal, subtasks="\n".join(f"- {s.id}: {s.goal}" for s in mine))}],
+                    temperature=0.0, max_tokens=2000)
             except Exception:
                 continue
             said = []
             for bid in data.get("bids") or []:
                 sid = str(bid.get("id", ""))
-                if sid not in bids:
+                if sid not in bids or sid not in allowed:
                     continue
                 try:
                     score = max(0.0, min(10.0, float(bid.get("score", 0))))
@@ -141,7 +154,7 @@ class Planner:
             s.assignee = best
             if post:
                 note = "" if best == original else f" (planner suggested {original})"
-                post("manager", f"🏁 {s.id} → @{best} with {offers[best][0]:g}/10{note}")
+                post(self.fallback_agent, f"🏁 {s.id} → @{best} with {offers[best][0]:g}/10{note}")
         return plan
 
     # ------------------------------------------------------------------ re-planning

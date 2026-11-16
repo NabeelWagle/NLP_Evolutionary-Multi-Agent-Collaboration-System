@@ -28,15 +28,19 @@ if TYPE_CHECKING:
 DelegateFn = Callable[[str, str, str, int], AgentOutcome]
 
 SYSTEM_TEMPLATE = """You are **{agent_id}**, the {role} agent in a multi-agent team.
-Your speciality: {description}
+Your role: {description}
 
 ## Team members you can delegate to (with the `delegate` tool)
 {team}
 
 ## Your environment
 - You have a PRIVATE workspace folder. All file paths are relative to it. Other agents cannot see it.
-  Files other agents shared with you appear under `inbox/<agent>/`.
-- Documents must be plain text: Markdown (.md) or .txt only. Never produce PDF/DOCX/PPT.
+  Files other agents shared with you appear under `inbox/<agent>/`. Use `share_file` to give a file
+  to a teammate (e.g. code to the tester); files made for you through `delegate` come back automatically.
+- Write documents as Markdown (.md) or .txt; web pages, slides and browser apps as self-contained .html
+  (CSS/JS inline, no build step); code as .py. Never produce PDF/DOCX/PPT/XLSX.
+- Deliverables must run on the human's computer without installing anything extra: Python standard
+  library only, or a single .html file that opens in a browser. Say exactly how to open or run them.
 - Available tools: {tools}
 
 ## Lessons from your past tasks (use them!)
@@ -80,6 +84,14 @@ BUILTIN_TOOLS: list[dict[str, Any]] = [
             "agent_id": {"type": "string"},
             "task": {"type": "string", "description": "Self-contained instruction for that agent."},
         }, "required": ["agent_id", "task"]}}},
+    {"type": "function", "function": {
+        "name": "share_file",
+        "description": "Copy one of your files into another agent's inbox (inbox/<your id>/<name>). "
+                       "This is the only way another agent can see your work.",
+        "parameters": {"type": "object", "properties": {
+            "path": {"type": "string", "description": "File in your workspace."},
+            "agent_id": {"type": "string", "description": "Who should receive it."},
+        }, "required": ["path", "agent_id"]}}},
     {"type": "function", "function": {
         "name": "send_message",
         "description": "Post a message to a chat channel ('group:main' or 'dm:<agent_id>').",
@@ -213,7 +225,22 @@ class Agent:
             return ToolResult(ok=True, output="sent")
         if name == "delegate":
             return self._delegate(str(args.get("agent_id", "")), str(args.get("task", "")), depth)
+        if name == "share_file":
+            return self._share(str(args.get("path", "")), str(args.get("agent_id", "")))
         return self.gateway.dispatch(ctx, name, args, self.spec.tools)
+
+    def _share(self, path: str, to_agent: str) -> ToolResult:
+        if to_agent == self.id or to_agent not in self.team:
+            return ToolResult(ok=False, error=f"Unknown or invalid agent '{to_agent}'. Team: {list(self.team)}")
+        try:
+            dst = self.sandbox.share(self.id, path, to_agent)
+        except Exception as e:
+            return ToolResult(ok=False, error=f"Could not share '{path}': {e}")
+        return ToolResult(ok=True, output=f"Shared. {to_agent} can read it at inbox/{self.id}/{dst.name}")
+
+    def _outputs(self, agent_id: str) -> dict[str, tuple[int, float]]:
+        ws = self.sandbox.workspace(agent_id)
+        return {rel: (size, (ws / rel).stat().st_mtime) for rel, size in self.sandbox.list_outputs(agent_id)}
 
     def _delegate(self, to_agent: str, goal: str, depth: int) -> ToolResult:
         if self.delegate_fn is None:
@@ -224,8 +251,18 @@ class Agent:
             return ToolResult(ok=False, error=f"Unknown agent '{to_agent}'. Team: {list(self.team)}")
         if depth >= self.settings.runtime.max_delegation_depth:
             return ToolResult(ok=False, error="Max delegation depth reached; do it yourself.")
+        before = self._outputs(to_agent)
         out = self.delegate_fn(self.id, to_agent, goal, depth + 1)
         text = f"[{to_agent}] success={out.success}\n{out.answer or out.error}"
+        changed = [rel for rel, meta in self._outputs(to_agent).items() if before.get(rel) != meta]
+        received = []
+        for rel in changed[:20]:   # the work comes back to whoever asked for it
+            try:
+                received.append(self.sandbox.share(to_agent, rel, self.id).name)
+            except Exception:
+                continue
+        if received:
+            text += f"\nFiles they produced are now in inbox/{to_agent}/: {', '.join(received)}"
         return ToolResult(ok=out.success, output=text, error=None if out.success else out.error)
 
     # ------------------------------------------------------------------ memory
@@ -255,10 +292,13 @@ class Agent:
         channel = f"dm:{self.id}"
         history = self.bus.transcript(channel, limit=12)
         self.bus.post(channel, "human", text)
+        from ..core.runlog import record_single, run_clock
+        clock = run_clock(self.human, self.llm)
         context = f"Recent DM history:\n{history}" if history else ""
         context += self.clarify(text, history, channel)
         task = Task(goal=text, assignee=self.id, metadata={"mode": "dm"})
         out = self.run_task(task, context=context, channel=channel)
+        record_single(self.sandbox.root.parent, "dm", self.id, text, out, clock, self.human, self.llm)
         return out.answer or f"(failed: {out.error})"
 
 

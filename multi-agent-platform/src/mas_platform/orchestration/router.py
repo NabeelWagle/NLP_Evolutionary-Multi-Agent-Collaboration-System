@@ -25,7 +25,7 @@ Recent conversation:
 New message from the human:
 \"\"\"{text}\"\"\"
 
-Greetings, small talk, thanks, and quick questions that need no files or tools -> answer "manager".
+Greetings, small talk, thanks, and quick questions that need no files or tools -> answer "{coordinator}".
 A follow-up about earlier work ("make it shorter", "add a test") -> the agent who did that work.
 If ONE agent can fully handle it alone in a few steps (a question, a single file, a single script),
 answer with that agent's id. If it needs several specialists or several steps (research AND
@@ -34,9 +34,10 @@ Return a json object: {{"route": "<agent id or team>", "reason": "<short>"}}"""
 
 
 class Router:
-    def __init__(self, registry: AgentRegistry, llm: Any = None):
+    def __init__(self, registry: AgentRegistry, llm: Any = None, coordinator: str = "manager"):
         self.registry = registry
         self.llm = llm
+        self.coordinator = coordinator
         self.last_reason: str = ""
 
     def parse_mention(self, text: str) -> tuple[str | None, str]:
@@ -53,7 +54,7 @@ class Router:
             return agent_id, msg
         try:
             data = self.llm.chat_json([{"role": "user", "content": ROUTE_PROMPT.format(
-                roster=self.registry.roster_text(), text=text[:2000],
+                roster=self.registry.roster_text(), text=text[:2000], coordinator=self.coordinator,
                 history=history[-3000:] or "(none)")}], temperature=0.0, max_tokens=800)
             route = str(data.get("route", "team")).strip().lower()
             self.last_reason = str(data.get("reason", ""))

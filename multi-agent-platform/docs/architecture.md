@@ -1,66 +1,291 @@
-# Architecture
+# System Architecture
 
-> Living document. Each member expands the section for their area. This is the basis of the final System Architecture Document.
+ARIN5202 group project: an evolutionary multi-agent collaboration platform. A human talks to a team of
+LLM agents in a group chat or in private DMs; the team splits the work, bids for roles, delegates, asks
+the human when needed, works in isolated sandboxes with real tools, and learns from every task.
+
+Owners: Member 1 Nabeel Wagle (core, teams, UI), Member 2 LIU Jiayu (orchestration, human-in-the-loop),
+Member 3 JI Guangning (tools, sandbox), Member 4 GU Tianyang (memory, evaluation).
+Code lives in `multi-agent-platform/src/mas_platform/`; contracts between modules are in
+[interfaces.md](interfaces.md), how evaluation is run in [evaluation_protocol.md](evaluation_protocol.md).
+
+## 0. Requirements → where they are implemented
+
+| Requirement (project spec) | Implementation |
+|---|---|
+| 2.1 1-on-1 and group chats | Message bus channels `dm:<agent>` and `group:main` (§3); web UI and CLI |
+| 2.1 Autonomous decomposition, role negotiation, delegation | Planner → bidding → dependency waves (§4); `delegate` and `share_file` tools (§4.6) |
+| 2.1 Human-in-the-loop: clarification and permission | Planner questions, direct-request clarify, `ask_human`, plan approval, critical-action approval, delete guards (§6) |
+| 2.2 Per-agent memory and evolution | `memory.jsonl` per agent, reflection after every task, TF-IDF recall, usefulness scores, playbook (§7) |
+| 2.2 Isolated environments | Private workspace per agent, explicit sharing only, workspace guard for local runs, optional Docker (§8) |
+| 2.3 Tools: search, file CRUD, code + tests, git | Tool gateway with 13 tools (§9) |
+| 2.4 Plain-text formats | `.md` / `.txt` documents; PDF/DOCX/PPT/XLSX refused; self-contained `.html` only when a task asks for a web page or slides (§9) |
+| 2.5 Minimal UI | Gradio page + CLI (§11) |
+| 2.6 DeepSeek / HKGAI only | Own httpx client for the OpenAI-compatible API, no OpenAI/Anthropic SDKs (§12) |
+| 3 Metrics: completion rate, execution time | `mas eval` harness and per-run log for test-case runs → `metrics.md` (§10) |
+
+## 1. Overview
 
 ```
- Human (CLI: group chat / DM)
-        │
-        ▼
- Router ──@agent──► single Agent (direct request)
-        │
-        └─goal──► Controller ──► Planner (LLM, JSON plan: subtasks + assignees + depends_on)
-                      │              └─ needs_clarification? → HumanInterface.ask
-                      ▼
-               run subtasks in dependency order
-                      │   (results + shared files of dependencies → next agent's context/inbox)
-                      ▼
-                 Agent.run_task  ◄──── memory: retrieve lessons → system prompt
-                   loop: LLM (DeepSeek function calling)
-                     ├─ gateway tools (files/search/git; Python/pytest → sandbox backend)
-                     │     └─ critical tool → HumanInterface.approve
-                     ├─ ask_human → HITL
-                     ├─ delegate → Controller.delegate → another Agent
-                     └─ finish → AgentOutcome
-                   after: reflect → MemoryRecord appended to the agent's memory.jsonl
-                      ▼
-               Synthesizer (LLM) → final answer + RunReport (metrics)
+ Human ── web UI (Gradio) / CLI ──────────────────────────────────────────────┐
+   │  pick a team · group chat · private DMs · answer questions · approve      │
+   ▼                                                                           │
+ Platform (one per team: own agents, chat history, workspaces, memory)         │
+   │                                                                           │
+   ├─ group message ─► Router ──@agent / small request──► one Agent ──┐        │
+   │                     │                                            │        │
+   │                     └─ bigger goal ─► Controller                 │        │
+   │                          1 Planner: sub-tasks + assignees + deps │        │
+   │                            └ needs_clarification? ─► ask human ◄─┼────────┤
+   │                          2 Bidding: agents score each sub-task   │        │
+   │                          3 Plan approval ──────────────────────► ask human│
+   │                          4 Dependency waves (parallel), retries, │        │
+   │                            re-plan; results + files passed on    │        │
+   │                          5 Synthesis by the coordinator          │        │
+   │                                                                  ▼        │
+   │                     Agent.run_task (ReAct loop, function calling)         │
+   │                       prompt = role + team + environment + lessons + rules │
+   │                       tools: gateway (files, search, code, git) ──critical─► approve
+   │                              built-ins (finish, ask_human, delegate,      │
+   │                                         share_file, send_message)         │
+   │                       after: reflect → lesson in its own memory.jsonl     │
+   ├─ DM ──────────────► Agent.chat (same loop, DM history as context)          │
+   ▼                                                                           │
+ Message bus (logs/messages.jsonl) · run log (logs/runs.jsonl) → metrics ──────┘
 ```
 
-## 1. Multi-agent routing and delegation (LIU Jiayu)
-- **Entry points:** in group chat, `@agent msg` goes straight to that agent. Otherwise the Router makes one LLM call to decide between a single agent (small request) and a team plan. `/dm agent` opens a private 1-on-1 channel (`dm:<agent>`).
-- **Planning:** the Planner turns the goal into 1–6 sub-tasks `{id, goal, assignee, depends_on}` with JSON mode. Unknown agents or dependencies are cleaned up.
-- **Negotiation:** for plans with 2 or more sub-tasks, each assignee gets a short LLM call to accept or decline (with a reason and a suggested agent). Declined sub-tasks are reassigned, and all of it is posted to the group chat.
-- **Execution:** sub-tasks run in dependency waves. Independent sub-tasks in a wave run in parallel (ThreadPoolExecutor, `max_workers`). Results of dependencies go to the next agent as context, and produced files are copied into its `inbox/`.
-- **Agent-to-agent delegation:** any agent can call `delegate(agent_id, task)` at runtime, up to `max_delegation_depth`.
-- **Recovery:** a failed sub-task is retried (`max_retries`) with the previous error as context. If it still fails, the Planner re-plans the remaining work once. Sub-tasks that are recovered this way are marked as superseded.
+## 2. Teams and configuration (Nabeel Wagle)
 
-## 2. Memory and evolution (GU Tianyang)
-- **Per-agent memory:** `runtime/agents/<id>/memory.jsonl`, never shared, plus a generated `playbook.md`.
-- **Learn:** after every task, `reflect()` asks the LLM for a summary, the root cause (for failures), a reusable lesson and tags. Near-identical lessons are merged, and a `seen` counter strengthens them.
-- **Recall:** before every task, `retrieve()` ranks lessons by TF-IDF cosine × usefulness × failure weight (1.15) + recency. The top-k are injected into the system prompt.
-- **Evolution signal:** after the task, `mark_used(ids, success)` updates `uses` and `helped` for each injected lesson, with usefulness = (helped+1)/(uses+2). Lessons that keep appearing in successful runs rise and unhelpful ones sink.
-- **Consolidation:** every N lessons (and after each evaluation), the best do's and the pitfalls are written to playbook.md.
+- **Settings** (`settings.py`): `configs/system.yaml` (LLM, limits, HITL policy, sandbox) plus a team.
+  Environment variables `LLM_*` override the LLM block; the API key comes from `.env` and is never committed.
+- **Teams**: the default `general` team is `configs/agents.yaml` (manager, researcher, coder, writer).
+  Other teams are `configs/teams/<name>.yaml`: `title`, `coordinator`, `agents[{id, role, description, tools}]`
+  and optional overrides of `llm`, `runtime`, `sandbox`, `orchestration`. The three Mid Test teams
+  (`software`, `newsroom`, `fund`) use the test's agent ids and role prompts word for word, and give agents
+  more room (40 steps, 16k-token replies, longer code timeouts).
+- **Per-team runtime**: a team other than `general` runs in `runtime/teams/<name>/`, so chat history,
+  workspaces, memory and metrics never mix between teams. `load_settings(team=...)`, `mas --team X ...`,
+  `MAS_TEAM`, or the team picker in the UI choose the team.
+- **Coordinator**: the team's `coordinator` (first agent of an imported team, `manager` in the general team)
+  replaces any hard-coded manager: it receives small talk, asks the planner's questions, requests plan
+  approval, runs the bidding and writes the final summary.
+- **Importing a team** (`teams.py`, `mas import-team`, UI "Import a team"): reads a test's role file
+  (`# Scenario N: Title`, a table of `` `id` | Role ``, and one ```text prompt per role), keeps ids, roles and
+  prompts verbatim, and picks tools from each role's wording with whole-word rules:
+  everyone gets files + web search; developer/analyst/research/test/risk/data roles add `run_python` and
+  `run_tests`; developer roles add `delete_file`; release/version/deploy roles add `git_commit`/`git_push`.
+  If a file doesn't follow that format, one LLM call extracts the same fields. Existing teams are never
+  overwritten without `--force`.
 
-## 3. Sandbox and isolation — Member 3: JI Guangning
+## 3. Communication (Nabeel Wagle)
 
-- **Directory boundary:** every agent uses `runtime/agents/<id>/workspace/`. IDs and paths are validated; absolute paths, parent traversal and symbolic links are rejected. Explicit `sandbox.share()` copies into the receiver's `inbox/`.
-- **Execution entry point:** `run_python` and `run_tests` both call `SandboxManager.run_command`. A per-agent reentrant lock serializes execution; different agents can execute concurrently. Inline code and isolated pytest configurations use unique `_scratch` files. Workspace imports are enabled without inheriting the host's `PYTHONPATH`.
-- **Backends:** Docker is the normal backend after validation. The explicit `local` backend runs trusted code with a restricted environment, but is not an OS security sandbox. Docker missing, stopped, or missing an image returns a failure and never falls back to host execution. Search and Git remain controlled host tools; they do not execute inside the Python container.
-- **Container boundary:** each command starts a disposable non-root container with only that agent's workspace mounted at `/workspace`. The root filesystem is read-only, `/tmp` is a bounded writable tmpfs, networking is disabled by default, capabilities are dropped, and new privileges are forbidden. Defaults are 1 CPU, 512 MiB memory and 128 processes.
-- **Timeout and output:** defaults are 60 seconds for Python and 120 seconds for pytest. Reader threads drain both streams while retaining at most 64 KiB each, marking discarded output. Local process groups are terminated on timeout (including descendants); Docker containers are forcibly removed after each invocation. A cleanup failure is reported instead of silently claiming success.
-- **Artifacts:** content-hash snapshots before and after execution identify `created`, `modified`, and `deleted` paths, including changes from failed/timed-out programs. Internal directories and symlinks are excluded. `ToolResult.file_changes` and tool logs contain relative changes; `ToolResult.artifacts` contains existing created/modified absolute paths. Task summaries retain partial outputs and filter deleted or invalid paths before dependency sharing.
-- **Testing:** normal pytest runs use trusted local fixtures and mock HTTP/LLM responses. The explicit `docker` marker enables real container tests, including a reachable control service for the network-isolation experiment. No real model API or GitHub push is needed.
+- **Message bus** (`core/events.py`): every message has a channel, sender, content and kind
+  (`chat`, `task_assign`, `task_result`, `question`, `approval_request`, `system`). Channels: `group:main`
+  (all agents + the human) and `dm:<agent>` (private 1-on-1). Everything is appended to
+  `logs/messages.jsonl` and reloaded on start, so conversations survive restarts.
+- **Context**: `bus.transcript()` gives the recent human-visible conversation (status lines left out). A group
+  request gets the last 16 messages; a DM gets its own DM history. Follow-ups ("make it shorter") work because
+  of this.
+- **Work carried between tasks**: every group request also gets a list of the files each agent has already
+  produced (`Platform.team_files()`), so a second task ("extend the booking system") builds on the first.
+- **Agents talking to each other**: assignments, bids, results and delegations are posted in the group chat,
+  so the human sees the collaboration; `send_message` lets an agent post to a channel itself.
 
-See [second-batch setup and verification](second_batch_execution.md) for commands, limits and experiment records.
+## 4. Orchestration: routing, planning, negotiation, delegation (LIU Jiayu)
 
-## 4. Human-in-the-loop (LIU Jiayu)
-- **Clarification before planning:** the planner sets `needs_clarification` when the result depends on details only the human knows, such as names or preferences. The manager asks before work starts.
-- **Clarification during work:** agents have an `ask_human` tool.
-- **Permission:** tools listed in `human.critical_tools` (default: delete_file, git_push), plus any tool marked `critical`, need approval through the ToolGateway. The CLI supports `approval_timeout_s` (no answer means deny). Every decision is kept in an audit list.
-- **Evaluation mode:** `AutoHuman` approves and answers from a per-task answer dict, so the test set runs unattended.
+### 4.1 Routing (`orchestration/router.py`)
+`@agent message` goes straight to that agent. Otherwise one JSON LLM call (with the recent conversation)
+returns the coordinator for greetings and small talk, the agent who did earlier work for follow-ups, a single
+agent for a one-step request, or `team` for anything that needs several specialists or steps.
 
-## 5. Evaluation harness (GU Tianyang)
-- **Running it:** `mas eval <tasks.jsonl> [--limit N] [--only ids] [--no-memory]`. Tasks are JSONL `{id, category, goal, mode?, answers?, checks[]}`.
-- **Isolation:** workspaces are wiped between tasks, but memory persists, so evolution can be measured. Every exception counts as a failed task (crash), and the suite continues.
-- **Checks:** file_exists, file_contains, answer_contains, python_runs, asked_human, approval_requested, success, and llm_judge.
-- **Metrics:** goal completion rate, sub-task completion rate, check pass rate, crash rate, and execution time (total, mean, median, p90). Also LLM calls and tokens, retries and re-plans, per-category rates, and memory growth per agent. Output goes to `evaluation/results/<time>/report.md` and `results.json`.
+### 4.2 Planning (`orchestration/planner.py`)
+One JSON-mode call turns the goal (plus conversation and produced files) into 1-6 sub-tasks
+`{id, goal, assignee, depends_on}`; unknown agents fall back to the coordinator and bad dependencies are
+removed. The planner decides first whether to ask the human (§6.1). If the human said they want to discuss a
+choice that needs research first (e.g. which story to cover), the plan includes a coordinator step that
+presents 2-3 options and confirms one with the human.
+
+### 4.3 Role negotiation by bidding
+Every agent receives the sub-task list with its own role, prompt and tools, and bids 0-10 on each sub-task
+with a short reason (posted as "My bids: ..."). Each sub-task goes to the highest bidder; the planner's pick
+gets +0.5 so it wins ties. The coordinator runs the auction and only bids on sub-tasks the planner gave it,
+so a tech lead keeps its spec step but can't take specialists' work. Winners are announced
+("s1 → @research with 10/10").
+
+### 4.4 Plan approval and execution (`orchestration/controller.py`)
+The human approves the plan (or denies and says what to change, which triggers a new plan). Sub-tasks then
+run in dependency waves; independent ones run in parallel (`max_workers`). Each sub-task gets the results of
+its dependencies as context, and the files they produced are copied into its `inbox/<agent>/`.
+
+### 4.5 Recovery and synthesis
+A failed sub-task is retried (`max_retries`, default 1) with the previous error as context. If it still
+fails, the planner re-plans only the remaining work once. The coordinator then writes a short final answer
+(outcome, key results, files, what failed) and a `RunReport` is produced and logged (§10).
+
+### 4.6 Agent-to-agent work
+- `delegate(agent_id, task)`: any agent can hand a sub-task to a specialist at runtime (depth limit
+  `max_delegation_depth`, no self-delegation). Files the specialist creates or changes are copied back to
+  the delegating agent's inbox automatically.
+- `share_file(path, agent_id)`: explicitly gives one of your files to a teammate (e.g. code to the tester).
+  This and the controller's dependency copies are the only ways data crosses workspaces.
+
+## 5. The agent (Nabeel Wagle)
+
+- **Loop** (`agents/agent.py`): native function calling, up to `max_agent_steps` (15 general, 40 scenario
+  teams). If the model answers in plain text it is nudged once to call `finish`. Long histories are trimmed by
+  shortening old tool outputs (context guard).
+- **System prompt**: identity and role prompt, the team roster (for `delegate`), the environment (private
+  workspace, inbox, file formats, deliverables must run without installing anything), the tools, the most
+  relevant lessons from memory, and the rules:
+  verify your work; ask the human when information is missing; critical actions need approval; delete only
+  with `delete_file`, never from code; after a denial, stop instead of trying another way; never use one tool
+  as a substitute for one you don't have; delegate what belongs to a specialist; the `finish` answer is the
+  reply to the human, short and result-first (1-5 lines, paths and key facts, no step-by-step story).
+- **Built-in tools**: `finish(answer, success)`, `ask_human(question)`, `delegate(agent_id, task)`,
+  `share_file(path, agent_id)`, `send_message(channel, content)`.
+
+## 6. Human-in-the-loop (LIU Jiayu)
+
+### 6.1 Clarification
+- **Before team work**: the planner asks one message with 1-3 numbered questions when the human invited
+  discussion, or when a good result depends on things only the human knows (names, audience, goals, time
+  horizon, risk tolerance, which repo). The answer is added to the planning context.
+- **Direct and DM requests**: `human/clarify.py` makes one cheap check before the agent starts
+  ("write a poem for my friend" → "What's your friend's name...?"); requests of 3 words or fewer skip it.
+- **During work**: agents can call `ask_human` at any time.
+
+### 6.2 Permission
+- **Plan approval** before the team starts (`human.approve_plans`).
+- **Critical tools**: `delete_file`, `git_push` (config `human.critical_tools`, plus tools marked critical)
+  always need approval through the ToolGateway.
+- **Emptying a file counts as deleting it**: a `write_file`/`update_file` that would leave an existing
+  non-empty file empty is shown as "EMPTY file ..." and needs approval.
+- **Deletes done by code**: before `run_python`/`run_tests`, the workspace is backed up (up to 50 MB).
+  If the code deleted or emptied files, the human is asked to keep the change; on deny the files are restored
+  from the backup. This works for `os.remove`, `shutil.rmtree`, `rm` in a subprocess, or truncating a file.
+- **No accidental answers**: each UI request has an id; a button click only answers the request it was shown
+  for. Approvals time out to "deny" if configured (`approval_timeout_s`); every decision is kept.
+
+### 6.3 Human interfaces
+`WebHuman` (UI: the agent blocks until the human answers in the browser, at most one open request per team),
+`CLIHuman` (terminal), `AutoHuman` (evaluation: approves and answers from a per-task answer list).
+All of them record how long the human took (`wait_s`), so it can be left out of agent execution time.
+
+## 7. Memory and evolution (GU Tianyang)
+
+- **Per-agent memory**: `agents/<id>/memory.jsonl` in the team's runtime folder; never shared between agents
+  or teams. A `playbook.md` summary is generated from it.
+- **Learn**: after every task, `reflect()` asks the LLM for a summary, the root cause (for failures), one
+  reusable lesson and tags. A lesson that is at least 75% similar to an existing one from the same kind of
+  outcome strengthens it (`seen` counter) instead of being added again.
+- **Recall**: before every task, `retrieve()` scores lessons by TF-IDF cosine(goal, lesson) × usefulness boost
+  × 1.15 for lessons from failures (avoiding known mistakes matters) + a small recency bonus (≤ 0.05); the
+  top-k (5) go into the system prompt. Pure Python, because DeepSeek/HKGAI have no embeddings endpoint.
+- **Evolution signal**: after the task, `mark_used(ids, success)` updates each injected lesson:
+  usefulness = (helped + 1) / (uses + 2). Lessons that keep helping rise, unhelpful ones sink.
+- **Consolidation**: every 10 new lessons (and after an evaluation run), the most useful do's and the
+  pitfalls are written to `playbook.md`.
+- **Visible to the human**: the UI "Results and memory" tab lists each agent's latest lessons with usage and
+  usefulness; exports include `memory/<agent>.md`; metrics show lessons before/after a run (§10).
+
+## 8. Workspace isolation and sandbox (JI Guangning; workspace guard by Nabeel Wagle)
+
+- **Directory boundary**: every agent works in `agents/<id>/workspace/`. Ids and paths are validated;
+  absolute paths, `..` traversal and symbolic links are rejected (`SandboxViolation`). Files from others only
+  arrive as copies in `inbox/<sender>/` (§4.6).
+- **Execution entry point**: `run_python` and `run_tests` both call `SandboxManager.run_command`; a per-agent
+  lock serializes one agent's commands, different agents run concurrently. Inline code and pytest configs use
+  unique files in `_scratch/`. The environment is scrubbed (no API keys or tokens are passed to child
+  processes).
+- **Local backend (default, no Docker needed)** with a workspace guard: the guard folder is put first on
+  `PYTHONPATH`, so every Python process an agent starts (its scripts, pytest, Python children) loads
+  `sandbox/guard/sitecustomize.py`, which installs an audit hook (cannot be removed from Python) that
+  - allows writing, deleting and renaming only inside the agent's own workspace (`TMPDIR` is inside it too),
+  - allows reading only the workspace, Python's own installation and read-only system folders, so other
+    agents' folders, the user's home and the project's `.env` are blocked,
+  - blocks starting programs other than Python (`cat`, `rm`, shells, `os.system`).
+  It is a strong application-level boundary, not an OS sandbox (native code could bypass it).
+- **Docker backend (optional, stronger)**: each command runs in a disposable non-root container with only the
+  agent's workspace mounted at `/workspace`; read-only root filesystem, bounded writable `/tmp`, no network by
+  default, capabilities dropped, no new privileges, 1 CPU / 512 MiB / 128 processes. If Docker or the image is
+  missing it fails instead of falling back to the host. `./start.sh` builds the image when
+  `sandbox.backend: docker`.
+- **Timeout and output**: 60 s for Python and 120 s for pytest (120/180 s for scenario teams); at most 64 KiB
+  per stream is kept; process groups (local) or containers (Docker) are killed on timeout.
+- **Artifacts**: content-hash snapshots before and after execution give `created`, `modified` and `deleted`
+  files, also for failed or timed-out programs; created/modified files become the task's artifacts.
+- Details and experiments: [second_batch_execution.md](second_batch_execution.md),
+  tools: [first_batch_tools.md](first_batch_tools.md).
+
+## 9. Tools (JI Guangning)
+
+| Tool | What it does | Notes |
+|---|---|---|
+| `web_search`, `fetch_url` | DuckDuckGo HTML search (Wikipedia fallback), fetch a page as text | no API key needed; output truncated |
+| `read_file`, `write_file`, `append_file`, `update_file`, `list_files`, `search_files` | file operations inside the workspace | size limit `max_file_kb`; PDF/DOCX/PPT/XLSX refused; emptying a file needs approval |
+| `delete_file` | delete a file | critical: always asks the human |
+| `run_python`, `run_tests` | run a script / pytest in the sandbox | file changes reported; deletes by code need approval |
+| `git_commit`, `git_push` | commit in the workspace repo, push to GitHub | push is critical; token from `GITHUB_TOKEN`, scrubbed from all output and logs |
+
+Every tool call goes through `ToolGateway.dispatch`: unknown tools and tools the agent isn't allowed to use
+are refused, arguments are checked, approvals are requested, exceptions become `ToolResult(ok=False)`, and the
+call is logged. Agents only see the tools listed for them in their team file.
+
+## 10. Evaluation and metrics (GU Tianyang; scenario metrics by Nabeel Wagle)
+
+- **Harness** (`mas eval <tasks.jsonl> [--limit N] [--only ids] [--no-memory]`): JSONL tasks with checks
+  (`file_exists`, `file_contains`, `answer_contains`, `python_runs`, `asked_human`, `approval_requested`,
+  `success`, `llm_judge`); workspaces wiped between tasks, memory kept (so evolution can be measured, and
+  `--no-memory` gives the ablation); every exception counts as a crash and the suite continues. Output:
+  `evaluation/results/<time>/report.md` and `results.json`.
+- **Test-case runs** (the mid/final test sets are run through the UI): every request is appended to
+  `logs/runs.jsonl` with kind (team / direct / dm / crash), success, sub-tasks done/total, retries, re-plan,
+  wall-clock time, time waiting for the human, agent-only time, LLM calls and tokens.
+- **Metrics** (`evaluation/metrics.py: scenario_metrics`): task completion rate (goals) and sub-task
+  completion rate, crash rate, execution time total/mean/median/p90 both wall clock and agents-only,
+  human waiting time, questions and approvals, retries and re-plans, LLM calls and tokens, and memory
+  evolution per agent (lessons before the first run vs now, from successes/failures, times used, usefulness).
+  Shown in the UI "Results and memory" tab, printed by `mas --team X metrics`, and saved in every export.
+- **Export for grading** (`mas --team X export` or the UI button): `transcript.md` (whole dialogue), `metrics.md`
+  and `metrics.json`, `team.md`, `outputs/<agent>/...`, `memory/<agent>.md`, plus a zip.
+- **Clean runs**: `mas --team X reset` (UI "Start fresh") archives chat, run log, checkpoints and workspaces to
+  `archive/<time>/`, keeping memory so its evolution across the test set is visible.
+
+## 11. User interface (Nabeel Wagle)
+
+`./start.sh [ui|cli|setup|test] [team]` checks Python, the virtual environment, packages, the API key and
+(only for the Docker backend) Docker, then starts. The Gradio page (`ui/web.py`, `mas ui`) has a team picker
+and "Import a team", the group chat and one DM per agent, a status tag (ready / working / waiting for you),
+a question/permission card, a **Files** tab (preview any produced file, open HTML apps and slides in the
+browser, download, export, start fresh) and a **Results and memory** tab. Agents run in a background thread;
+the page polls the bus once per second. The CLI (`mas chat`, `mas chat --dm <agent>`, `mas run`) offers the
+same chats in a terminal.
+
+## 12. LLM backbone (Nabeel Wagle)
+
+`llm/client.py` calls the OpenAI-compatible `/v1/chat/completions` of HKGAI (default model
+`t2_hkgai-v3_fp8_1m_e7`) or DeepSeek with httpx: function calling, JSON mode (`chat_json`), retries with
+backoff, timeouts and token/latency accounting (`llm.usage`). HKGAI's model reasons before answering, so every
+structured call gets enough output tokens (clarify/route 800, bids 2000, reflection 1500); with smaller limits
+the JSON was cut off and the step silently skipped, which was found and fixed during testing.
+`MockLLMClient` replays scripted responses for the offline unit tests (103 tests, no API key needed).
+
+## 13. Runtime layout
+
+```
+multi-agent-platform/runtime/                 (gitignored)
+├─ agents/<id>/workspace/ , memory.jsonl , playbook.md     general team
+├─ logs/messages.jsonl , logs/runs.jsonl
+├─ checkpoints/<run>.json                                    task state of each team run
+├─ export/<time>/ (+ .zip)                                   exports for grading
+└─ teams/<team>/  same layout per scenario team, plus archive/<time>/ after a reset
+```
+
+## 14. Known limitations
+
+- The local workspace guard is an application-level boundary (Python audit hook); Docker is the stronger
+  option when it is available.
+- Web search depends on DuckDuckGo's HTML page; if it changes or rate-limits, agents fall back to Wikipedia.
+- `git_push` needs a `GITHUB_TOKEN`; it is unit-tested with fake remotes.
+- Long scenario steps can reach the step limit; the controller's retry recovers them but costs time.
+- Execution time depends on the HKGAI API's latency, which varies during the day.

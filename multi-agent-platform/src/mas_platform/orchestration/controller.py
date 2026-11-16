@@ -19,6 +19,7 @@ from typing import Any
 from pydantic import BaseModel, Field
 
 from ..agents.registry import AgentRegistry
+from ..core.runlog import append_run, run_clock, runs_path, stop_clock
 from ..core.events import DEFAULT_GROUP, MessageBus
 from ..core.schemas import AgentOutcome, MessageKind, Plan, SubtaskPlan, Task, TaskStatus, new_id
 from ..sandbox.manager import SandboxManager
@@ -72,6 +73,7 @@ class Controller:
         self.max_retries = getattr(orch, "max_retries", 1)
         self.replan_on_failure = getattr(orch, "replan_on_failure", True)
         self.approve_plans = getattr(getattr(settings, "human", None), "approve_plans", False)
+        self.runs_file = runs_path(Path(checkpoint_dir).parent)   # metrics for every human request
 
     # ------------------------------------------------------------------
     def delegate(self, from_agent: str, to_agent: str, goal: str, depth: int) -> AgentOutcome:
@@ -84,6 +86,7 @@ class Controller:
     def run_goal(self, goal: str, channel: str = DEFAULT_GROUP, context: str = "") -> RunReport:
         """`context` = recent conversation, so follow-up goals ("now add tests") make sense."""
         t0 = time.time()
+        clock = run_clock(self.human, self.llm)
         run_id = new_id("run_")
         store = TaskStore(run_id, self.checkpoint_dir)
         root = store.add(Task(goal=goal, created_by="human", status=TaskStatus.RUNNING, started_at=t0))
@@ -145,6 +148,11 @@ class Controller:
         store.update(root)
         self.bus.post(channel, self.manager_id, final or f"Run failed: {root.error}",
                       kind=MessageKind.TASK_RESULT, task_id=root.id)
+        retries = sum(t.metadata.get("attempts", 1) - 1 for t in subtasks)
+        append_run(self.runs_file, {
+            "run_id": run_id, "kind": "team", "goal": goal[:500], "success": root.status == TaskStatus.SUCCEEDED,
+            "subtasks_total": len(subtasks), "subtasks_succeeded": len(ok), "retries": retries,
+            "replanned": replanned, "error": root.error, "crashed": False, **stop_clock(clock, self.human, self.llm)})
         return RunReport(
             run_id=run_id, goal=goal, success=root.status == TaskStatus.SUCCEEDED, final_answer=final,
             subtasks_total=len(subtasks), subtasks_succeeded=len(ok), duration_s=root.finished_at - t0,

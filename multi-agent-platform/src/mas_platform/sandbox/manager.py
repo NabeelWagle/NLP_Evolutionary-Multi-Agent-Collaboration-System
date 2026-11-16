@@ -26,6 +26,9 @@ def clean_env(extra: dict[str, str] | None = None) -> dict[str, str]:
     return env
 
 
+GUARD_DIR = Path(__file__).resolve().parent / "guard"   # sitecustomize.py: workspace-only file access
+
+
 class SandboxViolation(PermissionError):
     pass
 
@@ -81,6 +84,18 @@ class SandboxManager:
             raise SandboxViolation(f"Path '{rel_path}' escapes the workspace of agent '{agent_id}'.")
         return p
 
+    def list_outputs(self, agent_id: str) -> list[tuple[str, int]]:
+        """[(relative path, size)] of the agent's own files (not inbox copies or execution internals)."""
+        ws = self.workspace(agent_id)
+        out = []
+        for path in sorted(ws.rglob("*")):
+            rel = path.relative_to(ws)
+            if (path.is_symlink() or not path.is_file() or rel.parts[0] in ("inbox", "_scratch")
+                    or any(p.startswith(".") or p == "__pycache__" for p in rel.parts)):
+                continue
+            out.append((rel.as_posix(), path.stat().st_size))
+        return out
+
     def share(self, from_agent: str, rel_path: str, to_agent: str) -> Path:
         """Explicitly copy a file from one agent's workspace into another's `inbox/`.
         This is the ONLY sanctioned way data crosses sandboxes."""
@@ -113,8 +128,12 @@ class SandboxManager:
                     result = self._run_docker(agent_id, argv, timeout, workdir)
                 elif backend == "local":
                     command = [sys.executable, *argv[1:]] if argv[0] == "python" else argv
+                    tmp = ws / "_scratch" / "tmp"
+                    tmp.mkdir(parents=True, exist_ok=True)
                     result = self._capture(command, workdir, timeout, clean_env({
-                        "PYTEST_DISABLE_PLUGIN_AUTOLOAD": "1", "PYTHONPATH": str(ws),
+                        "PYTEST_DISABLE_PLUGIN_AUTOLOAD": "1",
+                        "PYTHONPATH": os.pathsep.join([str(GUARD_DIR), str(ws)]),   # guard loads first
+                        "MAS_SANDBOX_ROOT": str(ws), "TMPDIR": str(tmp),
                     }), backend)
                 else:
                     raise ValueError(f"Unknown sandbox backend: {backend}")

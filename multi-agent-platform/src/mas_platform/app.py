@@ -12,6 +12,7 @@ from typing import Any
 
 from .agents import Agent, AgentRegistry
 from .core.events import DEFAULT_GROUP, MessageBus
+from .core.runlog import record_single, run_clock
 from .human import AutoHuman, CLIHuman
 from .llm import make_llm_client
 from .orchestration import Controller, Planner, Router
@@ -37,20 +38,39 @@ class Platform:
         '@agent msg' or a small request -> one agent; a bigger goal -> team plan.
         The recent group conversation is passed along so follow-ups work."""
         from .core.schemas import Task
-        history = self.bus.transcript(DEFAULT_GROUP, limit=12)
+        history = self.bus.transcript(DEFAULT_GROUP, limit=16, max_chars=600)
+        files = self.team_files()
         agent_id, msg = self.router.route(text, history=history)
         if agent_id:
             self.bus.post(DEFAULT_GROUP, "human", text)
             agent = self.registry.get(agent_id)
             context = f"Recent group conversation:\n{history}" if history else ""
+            context += files
+            clock = run_clock(self.human, self.llm)
             context += agent.clarify(msg, history, DEFAULT_GROUP)
-            return agent.run_task(Task(goal=msg, assignee=agent_id), context=context, channel=DEFAULT_GROUP)
-        return self.controller.run_goal(text, context=history)
+            out = agent.run_task(Task(goal=msg, assignee=agent_id), context=context, channel=DEFAULT_GROUP)
+            record_single(self.sandbox.root.parent, "direct", agent_id, msg, out, clock, self.human, self.llm)
+            return out
+        return self.controller.run_goal(text, context=(history + files).strip())
+
+    def team_files(self, per_agent: int = 25) -> str:
+        """What the team has already produced (so a second task can build on the first one)."""
+        lines = []
+        for agent_id in self.registry.ids():
+            names = []
+            for rel, size in self.sandbox.list_outputs(agent_id)[:per_agent]:
+                names.append(f"{rel} ({max(1, round(size / 1024))} KB)")
+            if names:
+                lines.append(f"- {agent_id}: " + ", ".join(names))
+        if not lines:
+            return ""
+        return ("\n\nFiles the team has already produced (each lives in that agent's private workspace; "
+                "ask the owner to share or update it):\n" + "\n".join(lines))
 
 
 def build_platform(settings: Settings | None = None, llm: Any = None, human_mode: str | None = None,
-                   human: Any = None) -> Platform:
-    settings = settings or load_settings()
+                   human: Any = None, team: str | None = None) -> Platform:
+    settings = settings or load_settings(team=team)
     llm = llm or make_llm_client(settings.llm)
     root = settings.runtime_path
     bus = MessageBus(log_path=root / "logs" / "messages.jsonl")
@@ -72,12 +92,12 @@ def build_platform(settings: Settings | None = None, llm: Any = None, human_mode
         bus.join(DEFAULT_GROUP, spec.id)
     bus.join(DEFAULT_GROUP, "human")
 
-    manager_id = "manager" if registry.has("manager") else registry.ids()[0]
+    manager_id = next((a for a in (settings.coordinator, "manager") if a and registry.has(a)), registry.ids()[0])
     planner = Planner(llm, registry.roster_text(), registry.ids(), fallback_agent=manager_id)
     controller = Controller(registry, planner, bus, sandbox, root / "checkpoints", llm, manager_id,
                             human=human, settings=settings)
     for agent in registry.all():
         agent.delegate_fn = controller.delegate
 
-    router = Router(registry, llm=llm if settings.orchestration.llm_routing else None)
+    router = Router(registry, llm=llm if settings.orchestration.llm_routing else None, coordinator=manager_id)
     return Platform(settings, llm, bus, sandbox, gateway, registry, router, controller, human)

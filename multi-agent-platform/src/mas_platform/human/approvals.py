@@ -44,6 +44,7 @@ class CLIHuman:
         self.bus = bus
         self.timeout_s = int(getattr(settings, "approval_timeout_s", 0) or 0)
         self.decisions: list[dict[str, Any]] = []
+        self.wait_s = 0.0      # total time spent waiting for the human (excluded from agent time)
 
     def _log(self, channel: str, sender: str, text: str, kind: MessageKind) -> None:
         if self.bus:
@@ -51,16 +52,20 @@ class CLIHuman:
 
     def ask(self, agent_id: str, question: str, channel: str = DEFAULT_GROUP) -> str:
         self._log(channel, agent_id, question, MessageKind.QUESTION)
+        t0 = time.time()
         with _input_lock:
             answer = (input(f"\n❓ [{agent_id}] asks: {question}\n> ") or "").strip()
+        self.wait_s += time.time() - t0
         self._log(channel, "human", answer or "(no answer)", MessageKind.CHAT)
         return answer or "(no answer — use your best judgement and state your assumption)"
 
     def approve(self, agent_id: str, action: str, channel: str = DEFAULT_GROUP) -> bool:
         self._log(channel, agent_id, f"Requesting approval: {action}", MessageKind.APPROVAL_REQUEST)
         suffix = f" (auto-deny in {self.timeout_s}s)" if self.timeout_s else ""
+        t0 = time.time()
         with _input_lock:
             ans = _timed_input(f"\n⚠️  [{agent_id}] wants to: {action}\nApprove? [y/N]{suffix} ", self.timeout_s)
+        self.wait_s += time.time() - t0
         ok = (ans or "").strip().lower() in ("y", "yes")
         reason = "timeout" if ans is None else ("approved" if ok else "denied")
         self.decisions.append({"agent": agent_id, "action": action, "approved": ok, "reason": reason, "ts": time.time()})
@@ -82,6 +87,7 @@ class AutoHuman:
         self.questions_asked: list[tuple[str, str]] = []
         self.approvals_requested: list[tuple[str, str]] = []
         self.decisions: list[dict[str, Any]] = []
+        self.wait_s = 0.0
 
     def ask(self, agent_id: str, question: str, channel: str = DEFAULT_GROUP) -> str:
         self.questions_asked.append((agent_id, question))

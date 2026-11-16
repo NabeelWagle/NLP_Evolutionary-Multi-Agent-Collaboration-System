@@ -44,7 +44,7 @@ def reflect(llm: Any, agent_id: str, goal: str, outcome: AgentOutcome) -> Memory
                 guidance=SUCCESS_GUIDE if outcome.success else FAILURE_GUIDE,
                 root_cause_hint='"none"' if outcome.success else "short root cause of the failure",
             ),
-        }], temperature=0.0, max_tokens=400)
+        }], temperature=0.0, max_tokens=1500)
         return MemoryRecord(
             agent_id=agent_id, task_goal=goal[:500], success=outcome.success,
             summary=str(data.get("summary", ""))[:500], lesson=str(data.get("lesson", ""))[:800],

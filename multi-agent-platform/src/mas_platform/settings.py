@@ -10,6 +10,7 @@ from pydantic import BaseModel, Field
 
 # multi-agent-platform/ (the folder that holds configs/, src/, runtime/)
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
+DEFAULT_TEAM = "general"   # configs/agents.yaml; other teams live in configs/teams/<name>.yaml
 
 
 class LLMSettings(BaseModel):
@@ -81,6 +82,9 @@ class Settings(BaseModel):
     orchestration: OrchestrationSettings = Field(default_factory=OrchestrationSettings)
     memory: MemorySettings = Field(default_factory=MemorySettings)
     agents: list[AgentSpec] = Field(default_factory=list)
+    team: str = DEFAULT_TEAM               # which team (group of agents) this platform runs
+    team_title: str = "General team"
+    coordinator: str | None = None         # agent that plans, talks to the human and sums up
 
     @property
     def runtime_path(self) -> Path:
@@ -108,11 +112,39 @@ def _read_yaml(path: Path) -> dict[str, Any]:
     return yaml.safe_load(path.read_text()) or {}
 
 
-def load_settings(config_dir: str | Path | None = None) -> Settings:
+def list_teams(config_dir: str | Path | None = None) -> list[tuple[str, str]]:
+    """[(name, title)] for the default team plus every configs/teams/*.yaml."""
+    cfg_dir = Path(config_dir) if config_dir else PROJECT_ROOT / "configs"
+    teams = [(DEFAULT_TEAM, "General team")]
+    for f in sorted((cfg_dir / "teams").glob("*.yaml")):
+        data = _read_yaml(f)
+        teams.append((data.get("name", f.stem), data.get("title", f.stem)))
+    return teams
+
+
+def load_settings(config_dir: str | Path | None = None, team: str | None = None) -> Settings:
+    """Load settings. `team` picks configs/teams/<team>.yaml; each such team gets its own runtime folder
+    (runtime/teams/<team>/) so chat history, workspaces and memory never mix between teams."""
     _load_dotenv()
     cfg_dir = Path(config_dir) if config_dir else PROJECT_ROOT / "configs"
     data = _read_yaml(cfg_dir / "system.yaml")
-    data["agents"] = _read_yaml(cfg_dir / "agents.yaml").get("agents", [])
+    team = team or os.environ.get("MAS_TEAM") or DEFAULT_TEAM
+    if team == DEFAULT_TEAM:
+        data["agents"] = _read_yaml(cfg_dir / "agents.yaml").get("agents", [])
+    else:
+        team_file = cfg_dir / "teams" / f"{team}.yaml"
+        if not team_file.exists():
+            known = ", ".join(name for name, _ in list_teams(cfg_dir))
+            raise ValueError(f"Unknown team '{team}'. Known teams: {known}")
+        tdata = _read_yaml(team_file)
+        data["agents"] = tdata.get("agents", [])
+        data["team_title"] = tdata.get("title", team)
+        data["coordinator"] = tdata.get("coordinator")
+        runtime = data.setdefault("runtime", {})
+        runtime["root_dir"] = str(Path(runtime.get("root_dir", "runtime")) / "teams" / team)
+        for key in ("llm", "runtime", "sandbox", "orchestration"):   # per-team overrides (e.g. more steps)
+            data.setdefault(key, {}).update(tdata.get(key, {}) or {})
+    data["team"] = team
 
     llm = data.setdefault("llm", {})
     env_map = {
