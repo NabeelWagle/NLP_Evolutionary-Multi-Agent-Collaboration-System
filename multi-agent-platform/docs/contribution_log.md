@@ -25,3 +25,4 @@ Team change log for design decisions, experiments, and milestone work.
 | 2026-11-16 | Nabeel Wagle | Architecture document, evaluation protocol, interfaces updated | Final deliverable documents |
 | 2026-11-16 | LIU Jiayu | share_file and dependency hand-off keep folder paths in the inbox | Software-team test: same-name files overwrote each other and project layout was lost |
 | 2026-11-16 | LIU Jiayu | copy_files tool; git_commit hints when the work is still in inbox/ | Release manager could not commit the project the developer shared |
+| 2026-11-16 | LIU Jiayu | git_tag, git_pull, tag support in git_push | Release manager needs versions and must be able to sync before pushing |

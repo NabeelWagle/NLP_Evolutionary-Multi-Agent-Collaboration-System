@@ -16,6 +16,16 @@ from ..sandbox.manager import clean_env
 from .gateway import Tool, ToolContext
 
 
+GITHUB_URL = r"https://github\.com/[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+"
+URL_ERROR = "Use a GitHub HTTPS URL without embedded credentials, query or fragment."
+
+
+def _valid_ref(kind: str, name: str, repo) -> bool:
+    if not name or name.startswith("-"):
+        return False
+    return _git(["check-ref-format", f"refs/{kind}/{name}"], repo)[0] == 0
+
+
 def _scrub(text: str) -> str:
     token = os.environ.get("GITHUB_TOKEN", "")
     if token:
@@ -122,6 +132,7 @@ class GitPush(Tool):
             "remote_url": {"type": "string", "description": "https://github.com/owner/repo.git"},
             "branch": {"type": "string", "default": "main"},
             "repo_path": {"type": "string", "default": "."},
+            "tag": {"type": "string", "description": "Optional tag made with git_tag to push as well, e.g. 'v1.0.0'."},
         }, "required": ["remote_url"],
     }
     critical = True
@@ -130,22 +141,112 @@ class GitPush(Tool):
         # Never put a model-supplied credential URL in the approval audit.
         url = args.get("remote_url", "")
         target = url if re.fullmatch(r"https://github\.com/[\w.-]+/[\w.-]+(?:\.git)?", url) else "(invalid GitHub URL)"
-        return f"PUSH '{args.get('repo_path', '.')}' to {target} ({args.get('branch', 'main')})"
+        tag = f", tag {args['tag']}" if args.get("tag") else ""
+        return f"PUSH '{args.get('repo_path', '.')}' to {target} ({args.get('branch', 'main')}{tag})"
 
-    def run(self, ctx: ToolContext, remote_url: str, branch: str = "main", repo_path: str = ".") -> ToolResult:
-        if not re.fullmatch(r"https://github\.com/[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+", remote_url):
-            return ToolResult(ok=False, error="Use a GitHub HTTPS URL without embedded credentials, query or fragment.")
+    def run(self, ctx: ToolContext, remote_url: str, branch: str = "main", repo_path: str = ".",
+            tag: str = "") -> ToolResult:
+        if not re.fullmatch(GITHUB_URL, remote_url):
+            return ToolResult(ok=False, error=URL_ERROR)
         repo = _repo(ctx, repo_path)
         if not (repo / ".git").is_dir():
             return ToolResult(ok=False, error="Not a git repository. Call git_commit first.")
-        if not branch or branch.startswith("-"):
+        if not _valid_ref("heads", branch, repo):
             return ToolResult(ok=False, error="Invalid branch name.")
-        code, _ = _git(["check-ref-format", f"refs/heads/{branch}"], repo)
-        if code:
-            return ToolResult(ok=False, error="Invalid branch name.")
+        refs = [f"HEAD:refs/heads/{branch}"]
+        if tag:
+            if not _valid_ref("tags", tag, repo):
+                return ToolResult(ok=False, error="Invalid tag name.")
+            if _git(["rev-parse", "-q", "--verify", f"refs/tags/{tag}"], repo)[0]:
+                return ToolResult(ok=False, error=f"Tag '{tag}' does not exist. Create it with git_tag first.")
+            refs.append(f"refs/tags/{tag}:refs/tags/{tag}")
         if not os.environ.get("GITHUB_TOKEN"):
             return ToolResult(ok=False, error="GITHUB_TOKEN is not configured; set it locally before pushing.")
-        code, out = _git(["push", "--", remote_url, f"HEAD:refs/heads/{branch}"], repo, timeout=120, auth=True)
+        code, out = _git(["push", "--", remote_url, *refs], repo, timeout=120, auth=True)
         if code:
-            return ToolResult(ok=False, error=f"git push failed: {out[-1500:]}")
-        return ToolResult(ok=True, output=f"Pushed to {remote_url} ({branch})\n{out[-1500:]}")
+            hint = (" The remote has commits you don't have; run git_pull first." if "fetch first" in out
+                    or "non-fast-forward" in out else "")
+            return ToolResult(ok=False, error=f"git push failed: {out[-1500:]}{hint}")
+        pushed = f"{branch}, tag {tag}" if tag else branch
+        return ToolResult(ok=True, output=f"Pushed to {remote_url} ({pushed})\n{out[-1500:]}")
+
+
+class GitTag(Tool):
+    name = "git_tag"
+    description = ("Mark the latest commit with a version tag (e.g. 'v1.0.0') and an optional release note. "
+                   "Without a tag it lists the existing tags. Push it with git_push(tag=...).")
+    parameters = {
+        "type": "object", "properties": {
+            "tag": {"type": "string", "description": "Tag name, e.g. 'v1.0.0'. Leave empty to list tags."},
+            "message": {"type": "string", "description": "Short release note stored in the tag."},
+            "repo_path": {"type": "string", "default": "."},
+        },
+    }
+
+    def run(self, ctx: ToolContext, tag: str = "", message: str = "", repo_path: str = ".") -> ToolResult:
+        repo = _repo(ctx, repo_path)
+        if not (repo / ".git").is_dir():
+            return ToolResult(ok=False, error="Not a git repository. Call git_commit first.")
+        if not tag:
+            code, out = _git(["tag", "-n1", "--sort=-creatordate"], repo)
+            return ToolResult(ok=code == 0, output=out or "(no tags yet)", error=None if code == 0 else out)
+        if not _valid_ref("tags", tag, repo):
+            return ToolResult(ok=False, error="Invalid tag name.")
+        if _git(["rev-parse", "-q", "--verify", "HEAD"], repo)[0]:
+            return ToolResult(ok=False, error="Nothing to tag yet; commit first.")
+        if _git(["rev-parse", "-q", "--verify", f"refs/tags/{tag}"], repo)[0] == 0:
+            return ToolResult(ok=False, error=f"Tag '{tag}' already exists; use a new version number.")
+        code, out = _git(["-c", f"user.name=agent-{ctx.agent_id}", "-c", f"user.email={ctx.agent_id}@agents.local",
+                          "-c", "tag.gpgsign=false", "tag", "-a", tag, "-m", message.strip() or tag], repo)
+        if code:
+            return ToolResult(ok=False, error=f"git tag failed: {out[-1500:]}")
+        code, head = _git(["log", "--oneline", "-1"], repo)
+        return ToolResult(ok=True, output=f"Tagged {tag} at {head}")
+
+
+class GitPull(Tool):
+    name = "git_pull"
+    description = ("Bring commits from a GitHub HTTPS repository into your workspace repository (fast-forward only). "
+                   "Use it before pushing when others may have pushed, or to get an existing project. "
+                   "It never overwrites your uncommitted work; if histories have diverged it stops and says so.")
+    parameters = {
+        "type": "object", "properties": {
+            "remote_url": {"type": "string", "description": "https://github.com/owner/repo.git"},
+            "branch": {"type": "string", "default": "main"},
+            "repo_path": {"type": "string", "default": "."},
+        }, "required": ["remote_url"],
+    }
+
+    def run(self, ctx: ToolContext, remote_url: str, branch: str = "main", repo_path: str = ".") -> ToolResult:
+        if not re.fullmatch(GITHUB_URL, remote_url):
+            return ToolResult(ok=False, error=URL_ERROR)
+        repo = _repo(ctx, repo_path)
+        repo.mkdir(parents=True, exist_ok=True)
+        if not (repo / ".git").exists():
+            code, out = _git(["init", "-b", "main"], repo)
+            if code:
+                return ToolResult(ok=False, error=f"git init failed: {out}")
+        if not _valid_ref("heads", branch, repo):
+            return ToolResult(ok=False, error="Invalid branch name.")
+        before = _git(["rev-parse", "-q", "--verify", "HEAD"], repo)
+        code, out = _git(["fetch", "--no-tags", "--", remote_url, f"refs/heads/{branch}"], repo, timeout=120, auth=True)
+        if code:
+            return ToolResult(ok=False, error=f"git fetch failed: {out[-1500:]}")
+        code, out = _git(["merge", "--ff-only", "FETCH_HEAD"] if before[0] == 0 else
+                         ["checkout", "-B", _current_branch(repo), "FETCH_HEAD"], repo)
+        if code == 0:   # version tags too; must not replace FETCH_HEAD before the merge above
+            _git(["fetch", "--no-write-fetch-head", "--", remote_url, "refs/tags/*:refs/tags/*"],
+                 repo, timeout=120, auth=True)
+        if code:
+            if "Not possible to fast-forward" in out or "diverg" in out:
+                return ToolResult(ok=False, error="Your commits and the remote's have diverged. Not merged; "
+                                                  "ask the human how to combine them.")
+            return ToolResult(ok=False, error=f"git pull stopped, nothing was overwritten: {out[-1500:]}")
+        code, head = _git(["log", "--oneline", "-1"], repo)
+        same = before[0] == 0 and before[1] == _git(["rev-parse", "HEAD"], repo)[1]
+        return ToolResult(ok=True, output=("Already up to date: " if same else "Updated to ") + head)
+
+
+def _current_branch(repo) -> str:
+    code, name = _git(["symbolic-ref", "--short", "HEAD"], repo)
+    return name if code == 0 and name else "main"
