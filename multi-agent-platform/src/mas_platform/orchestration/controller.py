@@ -239,7 +239,8 @@ class Controller:
                 for art in d.artifacts:
                     try:
                         rel = str(self._rel_to_workspace(d.assignee, art))
-                        shared.append(self.sandbox.share(d.assignee, rel, task.assignee).name)
+                        self.sandbox.share(d.assignee, rel, task.assignee)
+                        shared.append(Path(rel).as_posix())
                     except Exception:
                         continue
             files = f" (files in inbox/{d.assignee}/: {', '.join(shared)})" if shared else ""
