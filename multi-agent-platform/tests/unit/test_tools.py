@@ -363,3 +363,91 @@ def test_copy_files_rejects_bad_requests(ctx, source, destination):
     (ctx.workspace / "empty.txt").write_text("")
     assert not dispatch(ctx, "copy_files", source=source, destination=destination).ok
     assert (ctx.workspace / "README.md").read_text() == "r"
+
+
+URL = "https://github.com/team/booking.git"
+
+
+@pytest.fixture
+def remote(tmp_path, monkeypatch):
+    """A local bare repository standing in for GitHub: every Git call sees its path instead of URL."""
+    bare = tmp_path / "remote.git"
+    subprocess.run(["git", "init", "-q", "--bare", "-b", "main", str(bare)], check=True)
+    real = git._git
+    monkeypatch.setattr(git, "_git", lambda args, cwd, **kw: real([str(bare) if a == URL else a for a in args], cwd, **kw))
+    monkeypatch.setenv("GITHUB_TOKEN", "test-token")
+    return bare
+
+
+def other_dev_pushes(remote, tmp_path, name, body):
+    """Somebody else commits to the remote, as a teammate would on GitHub."""
+    clone = tmp_path / f"clone-{len(list(tmp_path.glob('clone-*')))}"
+    subprocess.run(["git", "clone", "-q", str(remote), str(clone)], check=True)
+    (clone / name).write_text(body)
+    run = lambda *a: subprocess.run(["git", "-c", "user.name=x", "-c", "user.email=x@x", *a], cwd=clone, check=True)
+    run("add", "-A"); run("commit", "-q", "-m", f"add {name}"); run("push", "-q", "origin", "HEAD:main")
+
+
+def remote_has(remote, ref):
+    return subprocess.run(["git", "rev-parse", "-q", "--verify", ref], cwd=remote, capture_output=True).returncode == 0
+
+
+def test_tag_and_push_a_release(ctx, remote):
+    assert not dispatch(ctx, "git_tag", tag="v1.0.0").ok                     # no repository yet
+    (ctx.workspace / "app.py").write_text("print('v1')\n")
+    assert dispatch(ctx, "git_commit", message="first release").ok
+    assert dispatch(ctx, "git_tag").output == "(no tags yet)"
+    out = dispatch(ctx, "git_tag", tag="v1.0.0", message="Booking system 1.0: book, cancel, availability")
+    assert out.ok and out.output.startswith("Tagged v1.0.0")
+    assert not dispatch(ctx, "git_tag", tag="v1.0.0").ok                     # versions are not reused
+    for bad in ("-v2", "v 2", "v2..0", "v2~"):
+        assert not dispatch(ctx, "git_tag", tag=bad).ok
+    assert "Booking system 1.0" in dispatch(ctx, "git_tag").output
+    assert "does not exist" in dispatch(ctx, "git_push", remote_url=URL, tag="v9").error
+    assert dispatch(ctx, "git_push", remote_url=URL, tag="v1.0.0").ok
+    assert remote_has(remote, "refs/heads/main") and remote_has(remote, "refs/tags/v1.0.0")
+    assert ", tag v1.0.0" in git.GitPush().describe_call({"remote_url": URL, "tag": "v1.0.0"})
+
+
+def test_pull_before_push_when_the_remote_moved_on(ctx, remote, tmp_path):
+    (ctx.workspace / "app.py").write_text("v1\n")
+    dispatch(ctx, "git_commit", message="v1")
+    assert dispatch(ctx, "git_push", remote_url=URL).ok
+    other_dev_pushes(remote, tmp_path, "CHANGELOG.md", "hotfix\n")
+    (ctx.workspace / "notes.md").write_text("draft\n")                       # uncommitted, unrelated
+    assert "Already up to date" not in (out := dispatch(ctx, "git_pull", remote_url=URL)).output and out.ok
+    assert (ctx.workspace / "CHANGELOG.md").read_text() == "hotfix\n"
+    assert (ctx.workspace / "notes.md").read_text() == "draft\n"
+    assert "Already up to date" in dispatch(ctx, "git_pull", remote_url=URL).output
+    (ctx.workspace / "app.py").write_text("v2\n")
+    dispatch(ctx, "git_commit", message="v2")
+    assert dispatch(ctx, "git_push", remote_url=URL).ok                      # fast-forward now
+
+
+def test_push_rejected_then_diverged_pull_stops(ctx, remote, tmp_path):
+    (ctx.workspace / "app.py").write_text("v1\n")
+    dispatch(ctx, "git_commit", message="v1")
+    dispatch(ctx, "git_push", remote_url=URL)
+    other_dev_pushes(remote, tmp_path, "theirs.md", "theirs\n")
+    (ctx.workspace / "app.py").write_text("mine\n")
+    dispatch(ctx, "git_commit", message="mine")
+    push = dispatch(ctx, "git_push", remote_url=URL)
+    assert not push.ok and "run git_pull first" in push.error
+    pull = dispatch(ctx, "git_pull", remote_url=URL)
+    assert not pull.ok and "diverged" in pull.error
+    assert (ctx.workspace / "app.py").read_text() == "mine\n" and not (ctx.workspace / "theirs.md").exists()
+
+
+def test_pull_into_an_empty_workspace_and_never_over_local_edits(ctx, remote, tmp_path):
+    other_dev_pushes(remote, tmp_path, "app.py", "remote v1\n")
+    subprocess.run(["git", "tag", "v1.0.0", "main"], cwd=remote, check=True)
+    out = dispatch(ctx, "git_pull", remote_url=URL, repo_path="booking")
+    assert out.ok and (ctx.workspace / "booking/app.py").read_text() == "remote v1\n"
+    assert "v1.0.0" in dispatch(ctx, "git_tag", repo_path="booking").output   # versions come along
+    other_dev_pushes(remote, tmp_path, "app.py", "remote v2\n")
+    (ctx.workspace / "booking/app.py").write_text("local edit\n")            # not committed
+    out = dispatch(ctx, "git_pull", remote_url=URL, repo_path="booking")
+    assert not out.ok and "nothing was overwritten" in out.error
+    assert (ctx.workspace / "booking/app.py").read_text() == "local edit\n"
+    for url in ("https://gitlab.com/a/b", "https://user:pw@github.com/a/b", "file:///tmp/x"):
+        assert not dispatch(ctx, "git_pull", remote_url=url).ok

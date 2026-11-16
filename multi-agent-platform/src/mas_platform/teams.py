@@ -59,7 +59,7 @@ def tools_for(role: str, prompt: str) -> list[str]:
     if BUILDER_WORDS.search(role):
         tools.insert(4, "delete_file")
     if is_git:
-        tools += ["git_commit", "git_push"]
+        tools += ["git_commit", "git_tag", "git_pull", "git_push"]
     return tools
 
 

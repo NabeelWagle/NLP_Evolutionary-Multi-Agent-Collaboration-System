@@ -228,7 +228,9 @@ All of them record how long the human took (`wait_s`), so it can be left out of 
 | `copy_files` | copy a file or folder inside the workspace, keeping its layout (e.g. a shared project out of `inbox/` so it can be committed) | same path checks; refuses to empty a non-empty file |
 | `delete_file` | delete a file | critical: always asks the human |
 | `run_python`, `run_tests` | run a script / pytest in the sandbox | file changes reported; deletes by code need approval |
-| `git_commit`, `git_push` | commit in the workspace repo, push to GitHub | push is critical; token from `GITHUB_TOKEN`, scrubbed from all output and logs |
+| `git_commit`, `git_push` | commit in the workspace repo, push a branch (and optionally a tag) to GitHub | push is critical; token from `GITHUB_TOKEN`, scrubbed from all output and logs; a rejected push tells the agent to pull first |
+| `git_tag` | mark the latest commit with a version (`v1.0.0`) and a release note, or list tags | local only; an existing tag is never moved |
+| `git_pull` | bring GitHub commits and tags into the workspace repo, or get an existing project into an empty folder | fast-forward only: stops on diverged history or when it would overwrite uncommitted work |
 
 Every tool call goes through `ToolGateway.dispatch`: unknown tools and tools the agent isn't allowed to use
 are refused, arguments are checked, approvals are requested, exceptions become `ToolResult(ok=False)`, and the
