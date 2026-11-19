@@ -80,6 +80,7 @@ def run_task(platform, task: dict[str, Any]) -> dict[str, Any]:
             report = _outcome_as_report(report, task["goal"], time.time() - t0)
         else:
             report = platform.controller.run_goal(task["goal"])
+        crashed = bool(getattr(report, "crashed", False))
         error = report.error
     except Exception as e:
         crashed, error = True, f"{type(e).__name__}: {e}"

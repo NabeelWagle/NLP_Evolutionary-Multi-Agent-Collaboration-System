@@ -23,7 +23,7 @@ def percentile(values: list[float], p: float) -> float:
 
 def compute_metrics(results: list[dict[str, Any]]) -> dict[str, Any]:
     n = len(results)
-    passed = sum(r["passed"] for r in results)
+    passed = sum(bool(r.get("passed")) and not bool(r.get("crashed")) for r in results)
     crashed = sum(1 for r in results if r.get("crashed"))
     sub_total = sum(r.get("subtasks_total", 0) for r in results)
     sub_ok = sum(r.get("subtasks_succeeded", 0) for r in results)
@@ -32,7 +32,8 @@ def compute_metrics(results: list[dict[str, Any]]) -> dict[str, Any]:
     checks_ok = sum(sum(c["passed"] for c in r.get("checks", [])) for r in results)
     by_cat: dict[str, list[bool]] = {}
     for r in results:
-        by_cat.setdefault(r.get("category", "general"), []).append(r["passed"])
+        by_cat.setdefault(r.get("category", "general"), []).append(
+            bool(r.get("passed")) and not bool(r.get("crashed")))
     return {
         "tasks": n,
         "goal_completion_rate": _pct(passed, n),
@@ -54,12 +55,13 @@ def compute_metrics(results: list[dict[str, Any]]) -> dict[str, Any]:
 def report_markdown(title: str, metrics: dict[str, Any], results: list[dict[str, Any]],
                     memory_before: dict[str, Any], memory_after: dict[str, Any], config: dict[str, Any]) -> str:
     m = metrics
+    goals_succeeded = sum(bool(r.get("passed")) and not bool(r.get("crashed")) for r in results)
     lines = [
         f"# {title}", "",
         f"Config: {', '.join(f'{k}={v}' for k, v in config.items())}", "",
         "## Core metrics", "",
         "| Metric | Value |", "|---|---|",
-        f"| Goal completion rate | **{m['goal_completion_rate']}%** ({sum(r['passed'] for r in results)}/{m['tasks']}) |",
+        f"| Goal completion rate | **{m['goal_completion_rate']}%** ({goals_succeeded}/{m['tasks']}) |",
         f"| Sub-task completion rate | {m['subtask_completion_rate']}% |",
         f"| Check pass rate | {m['check_pass_rate']}% |",
         f"| Crash rate | {m['crash_rate']}% |",
@@ -74,7 +76,8 @@ def report_markdown(title: str, metrics: dict[str, Any], results: list[dict[str,
         failed = "; ".join(f"{c['type']}: {c['detail']}" for c in r.get("checks", []) if not c["passed"])
         if r.get("crashed"):
             failed = f"CRASH: {r.get('error', '')}"
-        lines.append(f"| {r['id']} | {r.get('category', '')} | {'✅' if r['passed'] else '❌'} | {r['duration_s']:.1f} | "
+        completed = bool(r.get("passed")) and not bool(r.get("crashed"))
+        lines.append(f"| {r['id']} | {r.get('category', '')} | {'✅' if completed else '❌'} | {r['duration_s']:.1f} | "
                      f"{r.get('subtasks_succeeded', 0)}/{r.get('subtasks_total', 0)} | {failed.replace('|', '/')[:200]} |")
     lines += ["", "## Memory evolution", "", "| Agent | lessons before | lessons after | avg usefulness after |", "|---|---|---|---|"]
     for agent in sorted(set(memory_before) | set(memory_after)):
@@ -119,8 +122,8 @@ def scenario_metrics(runs: list[dict[str, Any]], messages: list[dict[str, Any]] 
                       "avg_usefulness": round(statistics.mean(m.usefulness for m in records), 2) if records else None}
     return {
         "tasks": n,
-        "goal_completion_rate": _pct(sum(bool(r.get("success")) for r in tasks), n),
-        "goals_succeeded": sum(bool(r.get("success")) for r in tasks),
+        "goal_completion_rate": _pct(sum(bool(r.get("success")) and not bool(r.get("crashed")) for r in tasks), n),
+        "goals_succeeded": sum(bool(r.get("success")) and not bool(r.get("crashed")) for r in tasks),
         "subtask_completion_rate": _pct(sub_ok, sub_total),
         "subtasks": f"{sub_ok}/{sub_total}",
         "crash_rate": _pct(sum(bool(r.get("crashed")) for r in tasks), n),

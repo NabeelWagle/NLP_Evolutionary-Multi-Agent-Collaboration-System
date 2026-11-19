@@ -15,6 +15,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from .artifacts import snapshot, diff
+from .formats import unsupported_document_extension
 
 
 def clean_env(extra: dict[str, str] | None = None) -> dict[str, str]:
@@ -91,7 +92,8 @@ class SandboxManager:
         for path in sorted(ws.rglob("*")):
             rel = path.relative_to(ws)
             if (path.is_symlink() or not path.is_file() or rel.parts[0] in ("inbox", "_scratch")
-                    or any(p.startswith(".") or p == "__pycache__" for p in rel.parts)):
+                    or any(p.startswith(".") or p == "__pycache__" for p in rel.parts)
+                    or unsupported_document_extension(path)):
                 continue
             out.append((rel.as_posix(), path.stat().st_size))
         return out
@@ -105,6 +107,8 @@ class SandboxManager:
         src = self.resolve(from_agent, rel_path)
         if not src.is_file():
             raise FileNotFoundError(f"'{rel_path}' is not a file in {from_agent}'s workspace.")
+        if extension := unsupported_document_extension(src):
+            raise ValueError(f"Cannot share unsupported document format '{extension}'. Use .md or .txt.")
         rel = src.relative_to(self.workspace(from_agent).resolve()).as_posix()
         dst = self.resolve(to_agent, f"inbox/{from_agent}/{rel}")
         dst.parent.mkdir(parents=True, exist_ok=True)

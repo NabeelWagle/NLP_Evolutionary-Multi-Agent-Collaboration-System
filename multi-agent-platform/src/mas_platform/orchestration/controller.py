@@ -32,6 +32,7 @@ class RunReport(BaseModel):
     run_id: str
     goal: str
     success: bool
+    crashed: bool = False
     final_answer: str
     subtasks_total: int
     subtasks_succeeded: int
@@ -93,6 +94,7 @@ class Controller:
         self.bus.post(channel, "human", goal, kind=MessageKind.TASK_ASSIGN, task_id=root.id)
         plan: Plan | None = None
         replanned = False
+        crashed = False
         final = ""
 
         try:
@@ -139,7 +141,8 @@ class Controller:
             final = self._synthesize(goal, subtasks)
             root.status = TaskStatus.FAILED if unresolved else TaskStatus.SUCCEEDED
             root.result = final
-        except Exception as e:  # anything unexpected -> failed run, never a crash
+        except Exception as e:  # an unexpected workflow error is a fatal run crash
+            crashed = True
             root.status, root.error = TaskStatus.FAILED, f"{type(e).__name__}: {e}"
 
         subtasks = store.children(root.id)
@@ -152,9 +155,9 @@ class Controller:
         append_run(self.runs_file, {
             "run_id": run_id, "kind": "team", "goal": goal[:500], "success": root.status == TaskStatus.SUCCEEDED,
             "subtasks_total": len(subtasks), "subtasks_succeeded": len(ok), "retries": retries,
-            "replanned": replanned, "error": root.error, "crashed": False, **stop_clock(clock, self.human, self.llm)})
+            "replanned": replanned, "error": root.error, "crashed": crashed, **stop_clock(clock, self.human, self.llm)})
         return RunReport(
-            run_id=run_id, goal=goal, success=root.status == TaskStatus.SUCCEEDED, final_answer=final,
+            run_id=run_id, goal=goal, success=root.status == TaskStatus.SUCCEEDED, crashed=crashed, final_answer=final,
             subtasks_total=len(subtasks), subtasks_succeeded=len(ok), duration_s=root.finished_at - t0,
             tasks=[t.model_dump(mode="json") for t in store.tasks.values()],
             plan=plan.model_dump() if plan else None, error=root.error,

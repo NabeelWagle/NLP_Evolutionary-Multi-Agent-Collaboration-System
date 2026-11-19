@@ -39,10 +39,11 @@ Your role: {description}
   Files other agents shared with you appear under `inbox/<agent>/`. Use `share_file` to give a file
   to a teammate (e.g. code to the tester); files made for you through `delegate` come back automatically.
   Shared files keep their folders; use `copy_files` (if you have it) to bring them into your own folders.
-- Write documents as Markdown (.md) or .txt; web pages, slides and browser apps as self-contained .html
-  (CSS/JS inline, no build step); code as .py. Never produce PDF/DOCX/PPT/XLSX.
-- Deliverables must run on the human's computer without installing anything extra: Python standard
-  library only, or a single .html file that opens in a browser. Say exactly how to open or run them.
+- Write document deliverables only as Markdown (.md) or plain text (.txt); code may use its normal source
+  format, such as .py. Do not create or share HTML, PDF, Word, PowerPoint, or spreadsheet documents.
+  For requests for slides or web-page documents, provide a Markdown or plain-text alternative.
+- Deliverables must run on the human's computer without installing anything extra. Say exactly how to
+  open or run them.
 - Available tools: {tools}
 
 ## Lessons from your past tasks (use them!)
@@ -138,7 +139,12 @@ class Agent:
     def _build_prompt(self, goal: str) -> tuple[str, list]:
         """Returns (system prompt, memory records that were injected)."""
         if self.spec.system_prompt:
-            return self.spec.system_prompt, []
+            policy = (
+                "Platform output constraint: document deliverables must use Markdown (.md) or plain text "
+                "(.txt). Do not create or share HTML, PDF, Word, PowerPoint, or spreadsheet documents. "
+                "For slide or web-page document requests, provide a Markdown or plain-text alternative."
+            )
+            return f"{self.spec.system_prompt.rstrip()}\n\n{policy}", []
         team = "\n".join(f"- {a.id} ({a.role}): {a.description}" for a in self.team.values() if a.id != self.id)
         used = retrieve(self.memory, goal, k=self.settings.memory.top_k) if self.settings.memory.enabled else []
         prompt = SYSTEM_TEMPLATE.format(

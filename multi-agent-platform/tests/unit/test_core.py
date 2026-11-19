@@ -38,6 +38,15 @@ def test_agent_writes_file_and_learns(settings):
     assert writer.memory.all()[0].lesson == "keep it short"
 
 
+def test_custom_role_prompt_includes_plain_text_output_constraint(settings):
+    settings.agents[0].system_prompt = "Follow the specialist role instructions."
+    p = build_platform(settings=settings, llm=MockLLMClient([]), human_mode="auto_approve")
+    prompt = p.registry.get(settings.agents[0].id).system_prompt("prepare a presentation")
+    assert prompt.startswith("Follow the specialist role instructions.")
+    assert "Markdown (.md)" in prompt and "plain text (.txt)" in prompt
+    assert "Do not create or share HTML" in prompt
+
+
 def test_permission_denied_for_unlisted_tool(settings):
     def script(messages, tools):
         if tools is None:

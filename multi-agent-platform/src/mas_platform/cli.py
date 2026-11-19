@@ -85,8 +85,10 @@ def cmd_run(args) -> None:
 
 
 def cmd_agents(args) -> None:
-    p = build_platform(human_mode="auto_approve", team=args.team)
-    print(p.registry.roster_text())
+    settings = load_settings(team=args.team)
+    if not settings.agents:
+        raise ValueError("No agents configured for this team")
+    print("\n".join(f"- {a.id} ({a.role}): {a.description}" for a in settings.agents))
 
 
 def cmd_eval(args) -> None:

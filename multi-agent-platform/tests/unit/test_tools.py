@@ -74,8 +74,20 @@ def test_file_lifecycle_and_explicit_share(ctx):
     ("write_file", {"content": "x"}), ("append_file", {"content": "x"}),
     ("update_file", {"old": "x", "new": "y"}), ("read_file", {}),
 ])
-def test_document_formats_rejected(ctx, name, args):
-    assert not dispatch(ctx, name, path="report.PDF", **args).ok
+@pytest.mark.parametrize("path", ["report.PDF", "slides.html", "page.HTM"])
+def test_document_formats_rejected(ctx, name, args, path):
+    assert not dispatch(ctx, name, path=path, **args).ok
+
+
+def test_unsupported_documents_cannot_be_copied_shared_or_exported(ctx):
+    (ctx.workspace / "notes.md").write_text("# notes")
+    (ctx.workspace / "slides.html").write_text("<html>slides</html>")
+    assert "slides.html" not in dispatch(ctx, "list_files").output
+    assert not dispatch(ctx, "copy_files", source="slides.html", destination="copy.html").ok
+    assert not dispatch(ctx, "copy_files", source="notes.md", destination="copy.html").ok
+    with pytest.raises(ValueError, match="unsupported document format"):
+        ctx.sandbox.share("coder", "slides.html", "writer")
+    assert "slides.html" not in dict(ctx.sandbox.list_outputs("coder"))
 
 
 def test_size_limits_cover_all_mutations(ctx):
@@ -145,7 +157,7 @@ def http_fixture(monkeypatch, handler):
     monkeypatch.setattr(search.httpx, "stream", stream)
 
 
-def test_search_parsing_and_fallback(ctx, monkeypatch):
+def test_search_parsing_and_bing_fallback(ctx, monkeypatch):
     def ddg(req):
         return httpx.Response(200, text='<a class="result__a" href="//duckduckgo.com/l/?uddg=https%3A%2F%2Fexample.com%2Fa">Python</a><a class="result__snippet">A <b>language</b></a>')
     http_fixture(monkeypatch, ddg)
@@ -156,11 +168,29 @@ def test_search_parsing_and_fallback(ctx, monkeypatch):
         calls.append(req.url.host)
         if req.url.host == "html.duckduckgo.com":
             raise httpx.ConnectError("offline")
+        return httpx.Response(200, text=(
+            '<li class="b_algo"><h2><a href="https://www.bing.com/ck/a?u='
+            'a1aHR0cHM6Ly9leGFtcGxlLmNvbS8">Example &amp; result</a></h2>'
+            '<p>A <b>useful</b> snippet</p></li>'
+        ))
+    http_fixture(monkeypatch, fallback)
+    result = dispatch(ctx, "web_search", query="Python")
+    assert result.ok and "Example & result | https://example.com/ | A useful snippet" in result.output
+    assert calls == ["html.duckduckgo.com", "www.bing.com"]
+    assert not dispatch(ctx, "web_search", query=" ").ok
+
+
+def test_search_falls_back_to_wikipedia_after_bing(ctx, monkeypatch):
+    calls = []
+    def fallback(req):
+        calls.append(req.url.host)
+        if req.url.host != "en.wikipedia.org":
+            raise httpx.ConnectError("offline")
         return httpx.Response(200, json={"query": {"search": [{"title": "Python language", "snippet": "<b>Code</b>"}]}})
     http_fixture(monkeypatch, fallback)
-    assert "Python_language" in dispatch(ctx, "web_search", query="Python").output
-    assert calls == ["html.duckduckgo.com", "en.wikipedia.org"]
-    assert not dispatch(ctx, "web_search", query=" ").ok
+    result = dispatch(ctx, "web_search", query="Python")
+    assert result.ok and "Python_language" in result.output
+    assert calls == ["html.duckduckgo.com", "www.bing.com", "en.wikipedia.org"]
 
 
 def test_search_no_results(ctx, monkeypatch):

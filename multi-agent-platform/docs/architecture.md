@@ -19,7 +19,7 @@ Code lives in `multi-agent-platform/src/mas_platform/`; contracts between module
 | 2.2 Per-agent memory and evolution | `memory.jsonl` per agent, reflection after every task, TF-IDF recall, usefulness scores, playbook (§7) |
 | 2.2 Isolated environments | Private workspace per agent, explicit sharing only, workspace guard for local runs, optional Docker (§8) |
 | 2.3 Tools: search, file CRUD, code + tests, git | Tool gateway with 13 tools (§9) |
-| 2.4 Plain-text formats | `.md` / `.txt` documents; PDF/DOCX/PPT/XLSX refused; self-contained `.html` only when a task asks for a web page or slides (§9) |
+| 2.4 Plain-text formats | Document deliverables use `.md` / `.txt`; HTML and proprietary document formats are refused or omitted from shared/exported outputs (§9) |
 | 2.5 Minimal UI | Gradio page + CLI (§11) |
 | 2.6 DeepSeek / HKGAI only | Own httpx client for the OpenAI-compatible API, no OpenAI/Anthropic SDKs (§12) |
 | 3 Metrics: completion rate, execution time | `mas eval` harness and per-run log for test-case runs → `metrics.md` (§10) |
@@ -223,9 +223,9 @@ All of them record how long the human took (`wait_s`), so it can be left out of 
 
 | Tool | What it does | Notes |
 |---|---|---|
-| `web_search`, `fetch_url` | DuckDuckGo HTML search (Wikipedia fallback), fetch a page as text | no API key needed; output truncated |
-| `read_file`, `write_file`, `append_file`, `update_file`, `list_files`, `search_files` | file operations inside the workspace | size limit `max_file_kb`; PDF/DOCX/PPT/XLSX refused; emptying a file needs approval |
-| `copy_files` | copy a file or folder inside the workspace, keeping its layout (e.g. a shared project out of `inbox/` so it can be committed) | same path checks; refuses to empty a non-empty file |
+| `web_search`, `fetch_url` | DuckDuckGo search with Bing and Wikipedia fallbacks; fetch a page as text | no API key needed; output truncated |
+| `read_file`, `write_file`, `append_file`, `update_file`, `list_files`, `search_files` | file operations inside the workspace | size limit `max_file_kb`; HTML and proprietary document formats refused; emptying a file needs approval |
+| `copy_files` | copy a file or folder inside the workspace, keeping its layout (e.g. a shared project out of `inbox/` so it can be committed) | same path checks; refuses unsupported document formats or emptying a non-empty file |
 | `delete_file` | delete a file | critical: always asks the human |
 | `run_python`, `run_tests` | run a script / pytest in the sandbox | file changes reported; deletes by code need approval |
 | `git_commit`, `git_push` | commit in the workspace repo, push a branch (and optionally a tag) to GitHub | push is critical; token from `GITHUB_TOKEN`, scrubbed from all output and logs; a rejected push tells the agent to pull first |
@@ -235,6 +235,11 @@ All of them record how long the human took (`wait_s`), so it can be left out of 
 Every tool call goes through `ToolGateway.dispatch`: unknown tools and tools the agent isn't allowed to use
 are refused, arguments are checked, approvals are requested, exceptions become `ToolResult(ok=False)`, and the
 call is logged. Agents only see the tools listed for them in their team file.
+
+Document outputs are restricted to Markdown and plain text. File tools reject unsupported document
+extensions, copying and inter-agent sharing reject them, and review/export omits them even if custom code
+created one. Search and page retrieval may still read HTML web pages as external source content; that does
+not make HTML an allowed deliverable.
 
 ## 10. Evaluation and metrics (GU Tianyang; scenario metrics by Nabeel Wagle)
 
@@ -261,8 +266,8 @@ call is logged. Agents only see the tools listed for them in their team file.
 `./start.sh [ui|cli|setup|test] [team]` checks Python, the virtual environment, packages, the API key and
 (only for the Docker backend) Docker, then starts. The Gradio page (`ui/web.py`, `mas ui`) has a team picker
 and "Import a team", the group chat and one DM per agent, a status tag (ready / working / waiting for you),
-a question/permission card, a **Files** tab (preview any produced file, open HTML apps and slides in the
-browser, download, export, start fresh) and a **Results and memory** tab. Agents run in a background thread;
+a question/permission card, a **Files** tab (preview and download supported files, export, start fresh) and a
+**Results and memory** tab. Agents run in a background thread;
 the page polls the bus once per second. The CLI (`mas chat`, `mas chat --dm <agent>`, `mas run`) offers the
 same chats in a terminal.
 
@@ -273,7 +278,8 @@ same chats in a terminal.
 backoff, timeouts and token/latency accounting (`llm.usage`). HKGAI's model reasons before answering, so every
 structured call gets enough output tokens (clarify/route 800, bids 2000, reflection 1500); with smaller limits
 the JSON was cut off and the step silently skipped, which was found and fixed during testing.
-`MockLLMClient` replays scripted responses for the offline unit tests (103 tests, no API key needed).
+Configuration accepts only HKGAI and DeepSeek official HTTPS hosts (plus the mock client for tests);
+`MockLLMClient` replays scripted responses for the offline unit tests (no API key needed).
 
 ## 13. Runtime layout
 
@@ -290,7 +296,8 @@ multi-agent-platform/runtime/                 (gitignored)
 
 - The local workspace guard is an application-level boundary (Python audit hook); Docker is the stronger
   option when it is available.
-- Web search depends on DuckDuckGo's HTML page; if it changes or rate-limits, agents fall back to Wikipedia.
+- Web search tries DuckDuckGo, Bing and Wikipedia in order; provider markup changes or network rate limits
+  can still make search unavailable.
 - `git_push` needs a `GITHUB_TOKEN`; it is unit-tested with fake remotes.
 - Long scenario steps can reach the step limit; the controller's retry recovers them but costs time.
 - Execution time depends on the HKGAI API's latency, which varies during the day.

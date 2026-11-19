@@ -3,7 +3,7 @@
 - Team picker: the general team or a team imported from a test's role file; each has its own
   chat history, private agent folders and memory.
 - Channel picker: the multi-agent + human group chat, or a private DM with one agent.
-- Files tab: preview / download what agents produced, open HTML apps and slides; export for grading.
+- Files tab: preview / download what agents produced; export for grading.
 - Results and memory tab: completion rate + execution time, each agent's lessons, its private folder.
 - Sidebar: import a team from a test's role file; Files tab: export for grading, start fresh.
 - The chat refreshes every second, so you watch agents plan, bid, work and reply live.
@@ -22,6 +22,7 @@ from typing import Any
 
 from ..core.events import DEFAULT_GROUP, MessageBus
 from ..core.schemas import MessageKind
+from ..sandbox.formats import unsupported_document_extension
 
 class WebHuman:
     """HumanInterface for the web UI: an agent's ask()/approve() blocks until the human answers in
@@ -85,7 +86,7 @@ PALETTE = ["83,74,183", "29,158,117", "55,138,221", "212,83,126", "216,90,48", "
 GROUP_LABEL = "Group chat"
 _LEADING_EMOJI = re.compile(r"^[\U0001F000-\U0001FAFF←-⇿⌀-➿⬀-⯿️‍\s]+")
 _STATUS_MARKS = ("🙋", "🏁")   # bids and winners: shown as small status lines
-_CODE_LANG = {".py": "python", ".html": "html", ".htm": "html", ".md": "markdown", ".js": "javascript",
+_CODE_LANG = {".py": "python", ".md": "markdown", ".js": "javascript",
               ".css": "css", ".json": "json", ".sql": "sql", ".yaml": "yaml", ".yml": "yaml", ".sh": "shell"}
 
 CSS = """
@@ -297,6 +298,8 @@ def build_ui(sessions: TeamSessions, start_team: str = "general"):
         if not choice or "/" not in choice:
             return None
         agent, rel = choice.split("/", 1)
+        if unsupported_document_extension(rel):
+            return None
         try:
             path = p.sandbox.resolve(agent, rel)
         except Exception:
@@ -316,14 +319,10 @@ def build_ui(sessions: TeamSessions, start_team: str = "general"):
             text = path.read_text(encoding="utf-8")[:200_000]
         except UnicodeDecodeError:
             text = "(binary file: use Download)"
-        link = ""
-        if path.suffix.lower() in (".html", ".htm"):
-            link = (f"<a href='/gradio_api/file={html.escape(str(path))}' target='_blank'>"
-                    f"Open {html.escape(path.name)} in a new browser tab</a>")
         size = path.stat().st_size
         info = f"<span class='note'>{html.escape(str(path))} · {max(1, round(size / 1024))} KB</span>"
         return (gr.update(value=text, language=_CODE_LANG.get(path.suffix.lower())),
-                f"{link}<br>{info}" if link else info, gr.update(value=str(path), visible=True))
+                info, gr.update(value=str(path), visible=True))
 
     def do_export(title: str):
         from ..export import export_team
@@ -368,8 +367,7 @@ def build_ui(sessions: TeamSessions, start_team: str = "general"):
                                              scale=6, container=False)
                             send_btn = gr.Button("Send", variant="primary", scale=1, min_width=90)
                     with gr.Tab("Files") as files_tab:
-                        gr.HTML("<span class='note'>Everything the agents produced, by agent. HTML pages and "
-                                "apps open in a new browser tab.</span>")
+                        gr.HTML("<span class='note'>Supported agent deliverables are listed by agent.</span>")
                         with gr.Row():
                             file_pick = gr.Dropdown([], label="File", scale=5, interactive=True)
                             refresh_files = gr.Button("Refresh", scale=1, min_width=90)
@@ -467,4 +465,4 @@ def launch(port: int = 7860, share: bool = False, team: str | None = None) -> No
     runtime = load_settings().runtime_path          # every team's folders live under runtime/
     build_ui(sessions, start_team=team or "general").launch(
         server_name="127.0.0.1", server_port=port, share=share, inbrowser=True, show_api=False,
-        allowed_paths=[str(runtime)])                # lets the Files tab open agents' HTML in the browser
+        allowed_paths=[str(runtime)])                # lets the Files tab download agent outputs

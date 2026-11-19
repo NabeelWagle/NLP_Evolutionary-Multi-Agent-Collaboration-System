@@ -31,6 +31,8 @@ Rules we follow so runs are comparable:
 - Approve plans that are reasonable; if a plan is denied, say why (this is part of the dialogue).
 - Don't restart the server in the middle of a scenario; one scenario at a time.
 - Keep the default settings (`configs/system.yaml` + the team file); note any change in the report.
+- If a task requests an unsupported document format, follow the platform boundary and provide the
+  deliverable as Markdown (`.md`) or plain text (`.txt`); do not change the supplied task text.
 
 ### What is recorded
 Every request is a line in `runtime/teams/<team>/logs/runs.jsonl`:
@@ -39,6 +41,7 @@ Every request is a line in `runtime/teams/<team>/logs/runs.jsonl`:
 |---|---|
 | `kind` | `team` (planned by the team), `direct` (`@agent`), `dm` (private chat), `crash` |
 | `success` | team: every sub-task succeeded (possibly after a retry, or replaced by a successful re-plan); direct/DM: the agent finished with success |
+| `crashed` | an unexpected error escaped the request workflow; handled sub-task failures are not fatal crashes |
 | `subtasks_total`, `subtasks_succeeded` | sub-tasks in the final plan and how many succeeded |
 | `duration_s` | wall clock from the request to the final answer |
 | `human_wait_s` | time the agents were waiting for the human's answers / approvals |

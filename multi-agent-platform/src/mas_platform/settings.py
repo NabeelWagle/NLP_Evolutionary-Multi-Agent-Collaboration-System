@@ -4,9 +4,10 @@ from __future__ import annotations
 import os
 from pathlib import Path
 from typing import Any, Literal
+from urllib.parse import urlsplit
 
 import yaml
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
 
 # multi-agent-platform/ (the folder that holds configs/, src/, runtime/)
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
@@ -14,7 +15,7 @@ DEFAULT_TEAM = "general"   # configs/agents.yaml; other teams live in configs/te
 
 
 class LLMSettings(BaseModel):
-    provider: str = "deepseek"
+    provider: Literal["hkgai", "deepseek", "mock"] = "deepseek"
     base_url: str = "https://api.deepseek.com"
     api_key: str = ""
     model: str = "deepseek-chat"
@@ -22,6 +23,22 @@ class LLMSettings(BaseModel):
     max_tokens: int = 4096
     timeout_s: float = 120
     max_retries: int = 3
+
+    @model_validator(mode="after")
+    def validate_backbone(self) -> LLMSettings:
+        if self.provider == "mock":
+            return self
+        url = urlsplit(self.base_url)
+        hostname = (url.hostname or "").lower()
+        if url.scheme != "https" or url.username or url.password:
+            raise ValueError("The LLM API must use HTTPS and must not include URL credentials.")
+        if self.provider == "hkgai":
+            allowed = hostname == "hkgai.net" or hostname.endswith(".hkgai.net")
+        else:
+            allowed = hostname == "api.deepseek.com"
+        if not allowed:
+            raise ValueError(f"LLM provider '{self.provider}' must use its official API host.")
+        return self
 
 
 class RuntimeSettings(BaseModel):

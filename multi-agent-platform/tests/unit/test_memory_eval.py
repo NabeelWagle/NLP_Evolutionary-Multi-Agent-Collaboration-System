@@ -3,6 +3,7 @@ import json
 
 from conftest import call
 from mas_platform.app import build_platform
+from mas_platform.core.runlog import read_runs
 from mas_platform.evaluation.metrics import compute_metrics
 from mas_platform.evaluation import runner
 from mas_platform.evaluation.runner import run_suite
@@ -51,8 +52,9 @@ def test_metrics():
     m = compute_metrics([
         {"id": "a", "passed": True, "duration_s": 2, "subtasks_total": 2, "subtasks_succeeded": 2, "checks": []},
         {"id": "b", "passed": False, "crashed": True, "duration_s": 4, "subtasks_total": 1, "subtasks_succeeded": 0, "checks": []},
+        {"id": "c", "passed": True, "crashed": True, "duration_s": 3, "checks": []},
     ])
-    assert m["goal_completion_rate"] == 50.0 and m["crash_rate"] == 50.0 and m["time_mean_s"] == 3.0
+    assert m["goal_completion_rate"] == 33.3 and m["crash_rate"] == 66.7 and m["time_mean_s"] == 3.0
 
 
 def test_run_suite_end_to_end(settings, tmp_path):
@@ -86,3 +88,22 @@ def test_run_suite_records_workspace_cleanup_failure(settings, tmp_path, monkeyp
     assert out["metrics"]["crash_rate"] == 100.0
     assert result["crashed"] is True
     assert "cannot remove workspace" in result["error"]
+
+
+def test_run_suite_records_controller_crash(settings, tmp_path, monkeypatch):
+    tasks = tmp_path / "t.jsonl"
+    tasks.write_text(json.dumps({"id": "t1", "goal": "finish the task"}) + "\n")
+    platform = build_platform(settings=settings, llm=MockLLMClient(), human_mode="auto_approve")
+
+    def fail_planning(*args, **kwargs):
+        raise RuntimeError("planner failed")
+
+    monkeypatch.setattr(platform.controller.planner, "plan", fail_planning)
+    monkeypatch.setattr(runner, "build_platform", lambda **kwargs: platform)
+    out = run_suite(tasks, settings=settings, out_dir=tmp_path / "res", verbose=False)
+    result = json.loads((tmp_path / "res" / "results.json").read_text())["results"][0]
+
+    assert result["crashed"] is True
+    assert read_runs(platform.controller.runs_file)[-1]["crashed"] is True
+    assert out["metrics"]["goal_completion_rate"] == 0.0
+    assert out["metrics"]["crash_rate"] == 100.0

@@ -90,6 +90,9 @@ class UsageTracker:
 
 class LLMClient:
     def __init__(self, cfg: LLMSettings):
+        cfg = LLMSettings.model_validate(cfg.model_dump())
+        if cfg.provider == "mock":
+            raise LLMError("Use MockLLMClient for the mock provider.")
         if not cfg.api_key:
             raise LLMError("LLM_API_KEY is not set. Put it in .env (see .env.example) or use LLM_PROVIDER=mock.")
         self.cfg = cfg

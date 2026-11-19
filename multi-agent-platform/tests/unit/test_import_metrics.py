@@ -2,11 +2,13 @@
 from __future__ import annotations
 
 import json
+from types import SimpleNamespace
 
 import pytest
 import yaml
 
 from mas_platform.app import build_platform
+from mas_platform import cli
 from mas_platform.core.runlog import read_runs, runs_path
 from mas_platform.evaluation.metrics import scenario_metrics, scenario_report_markdown
 from mas_platform.export import export_team, reset_team, team_metrics
@@ -63,6 +65,16 @@ def test_build_team_picks_coordinator_tools_and_limits():
     assert team["runtime"]["max_agent_steps"] == 40
 
 
+def test_agents_command_does_not_require_llm(settings, monkeypatch, capsys):
+    monkeypatch.setattr(cli, "load_settings", lambda team=None: settings)
+    monkeypatch.setattr(cli, "build_platform", lambda **kwargs: pytest.fail("must not initialize the LLM"))
+
+    cli.cmd_agents(SimpleNamespace(team="fund"))
+
+    first_agent = settings.agents[0]
+    assert f"- {first_agent.id} ({first_agent.role}):" in capsys.readouterr().out
+
+
 @pytest.mark.parametrize("role,prompt,has,lacks", [
     ("Software Developer", "You build software.", ["run_tests", "delete_file"], ["git_push"]),
     ("Release Manager", "You manage versions and releases.", ["git_commit", "git_push"], ["delete_file"]),
@@ -107,6 +119,8 @@ def test_scenario_metrics_rates_and_agent_time():
     assert m["time_wall_s"]["total"] == 400 and m["time_agent_s"]["total"] == 340 and m["human_wait_s"] == 60
     assert m["questions_to_human"] == 1 and m["approvals_requested"] == 2 and m["dms"] == 1
     assert "**50.0%** (1/2)" in scenario_report_markdown("T", m, runs)
+    crashed_success = scenario_metrics([{"kind": "team", "success": True, "crashed": True}])
+    assert crashed_success["goal_completion_rate"] == 0.0
 
 
 def _settings(tmp_path, cfg):

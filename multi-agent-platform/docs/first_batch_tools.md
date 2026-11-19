@@ -24,9 +24,9 @@ sequence. It does not connect to an external service or perform a real push.
 
 ## Capabilities
 
-- `web_search(query, max_results=5)`: DuckDuckGo HTML, with Wikipedia fallback for
+- `web_search(query, max_results=5)`: DuckDuckGo HTML, then Bing, then Wikipedia on
   errors or empty results; 1–10 results as title, URL and snippet. These public
-  endpoints may rate-limit or change their HTML. Both failures are reported to the caller.
+  endpoints may rate-limit or change their HTML; all failures are reported to the caller.
 - `fetch_url(url, max_chars=8000)`: HTTP(S) text/HTML/JSON only, title/body extraction,
   script/navigation filtering, 25-second HTTP timeout, 2 MB decoded download limit,
   and 500–20,000-character body output limit. JavaScript is not executed.

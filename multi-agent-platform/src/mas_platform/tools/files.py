@@ -1,24 +1,20 @@
-"""Sandbox file operations on plain-text files (.md / .txt / code). CRUD + append + search.
-
-Rules: paths are resolved inside the agent workspace; complex proprietary formats
-(.pdf/.docx/.pptx/...) are refused (project constraint); files above sandbox.max_file_kb are refused.
-"""
+"""Sandbox file operations on plain-text files (.md / .txt / code). CRUD + append + search."""
 from __future__ import annotations
 
 import re
 from pathlib import Path
 from ..sandbox.manager import SandboxViolation
+from ..sandbox.formats import unsupported_document_extension
 
 from ..core.schemas import ToolResult
 from .gateway import Tool, ToolContext
 
 _PATH = {"type": "string", "description": "Path relative to your workspace, e.g. 'notes/plan.md'."}
-FORBIDDEN_EXT = {".pdf", ".docx", ".doc", ".pptx", ".ppt", ".xlsx", ".xls", ".odt"}
 
 
 def _check_ext(path: str) -> str | None:
-    if Path(path).suffix.lower() in FORBIDDEN_EXT:
-        return f"'{Path(path).suffix}' files are not supported. Use Markdown (.md) or plain text (.txt)."
+    if ext := unsupported_document_extension(path):
+        return f"'{ext}' files are not supported. Use Markdown (.md) or plain text (.txt) for documents."
     return None
 
 
@@ -159,6 +155,8 @@ class ListFiles(Tool):
         ws = ctx.workspace.resolve()
         rows = []
         for p in _files(ctx, root):
+            if _check_ext(str(p)):
+                continue
             rows.append(f"{p.relative_to(ws)}  ({p.stat().st_size} B)")
             if len(rows) >= 300:
                 break
@@ -234,8 +232,12 @@ class CopyFiles(Tool):
             return ToolResult(ok=False, error=f"Too many files ({len(files)}); copy a smaller folder.")
         pairs = []
         for f in files:
+            if err := _check_ext(str(f)):
+                return ToolResult(ok=False, error=f"Cannot copy unsupported document format: {err}")
             target = dst if src.is_file() else dst / f.relative_to(src)
             target = ctx.sandbox.resolve(ctx.agent_id, str(target.relative_to(ws)))  # re-check every target
+            if err := _check_ext(str(target)):
+                return ToolResult(ok=False, error=f"Cannot copy to unsupported document format: {err}")
             if target.exists() and not target.is_file():
                 return ToolResult(ok=False, error=f"A folder is in the way: {target.relative_to(ws).as_posix()}")
             if target.is_file() and target.read_bytes().strip() and not f.read_bytes().strip():

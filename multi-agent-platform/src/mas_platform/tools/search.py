@@ -1,13 +1,16 @@
 """Internet search / data-retrieval tools (no API key needed).
 
-  web_search: DuckDuckGo HTML results; falls back to Wikipedia search if DDG returns nothing.
+  web_search: DuckDuckGo HTML results, with Bing and Wikipedia fallbacks.
   fetch_url:  download a page and convert the HTML to readable plain text.
 """
 from __future__ import annotations
 
+import base64
+import binascii
 import html
 import re
 from html.parser import HTMLParser
+from typing import Any
 from urllib.parse import parse_qs, quote, urlparse
 
 import httpx
@@ -53,6 +56,85 @@ def wiki_search(query: str, k: int) -> list[tuple[str, str, str]]:
             for h in r.json().get("query", {}).get("search", [])]
 
 
+def _bing_url(href: str) -> str:
+    """Decode Bing's base64url-wrapped destination links when present."""
+    encoded = parse_qs(urlparse(href).query).get("u", [""])[0]
+    if encoded.startswith("a1"):
+        payload = encoded[2:]
+        try:
+            decoded = base64.urlsafe_b64decode(payload + "=" * (-len(payload) % 4)).decode("utf-8")
+        except (binascii.Error, UnicodeDecodeError, ValueError):
+            return href
+        if decoded.startswith(("http://", "https://")):
+            return decoded
+    return href
+
+
+class _BingResultParser(HTMLParser):
+    def __init__(self):
+        super().__init__()
+        self.results: list[tuple[str, str, str]] = []
+        self._current: dict[str, Any] | None = None
+        self._depth = 0
+        self._in_title = False
+        self._in_link = False
+        self._in_snippet = False
+
+    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        attributes = dict(attrs)
+        if tag == "li" and "b_algo" in (attributes.get("class") or "").split():
+            self._current = {"title": [], "url": "", "snippet": []}
+            self._depth = 1
+            return
+        if self._current is None:
+            return
+        if tag == "li":
+            self._depth += 1
+        elif tag == "h2":
+            self._in_title = True
+        elif tag == "a" and self._in_title:
+            self._in_link = True
+            self._current["url"] = _bing_url(attributes.get("href") or "")
+        elif tag == "p" and not self._in_snippet:
+            self._in_snippet = True
+
+    def handle_endtag(self, tag: str) -> None:
+        if self._current is None:
+            return
+        if tag == "a":
+            self._in_link = False
+        elif tag == "h2":
+            self._in_title = False
+        elif tag == "p":
+            self._in_snippet = False
+        elif tag == "li":
+            self._depth -= 1
+            if self._depth == 0:
+                title = "".join(self._current["title"]).strip()
+                url = self._current["url"]
+                snippet = "".join(self._current["snippet"]).strip()
+                if title and url:
+                    self.results.append((title, url, snippet))
+                self._current = None
+
+    def handle_data(self, data: str) -> None:
+        if self._current is None:
+            return
+        if self._in_link:
+            self._current["title"].append(data)
+        elif self._in_snippet:
+            self._current["snippet"].append(data)
+
+
+def bing_search(query: str, k: int) -> list[tuple[str, str, str]]:
+    r = httpx.get("https://www.bing.com/search", params={"q": query}, headers=UA, timeout=20,
+                  follow_redirects=True)
+    r.raise_for_status()
+    parser = _BingResultParser()
+    parser.feed(r.text)
+    return parser.results[:k]
+
+
 class WebSearch(Tool):
     name = "web_search"
     description = "Search the internet. Returns a list of results (title | url | snippet). Use fetch_url to read one."
@@ -70,7 +152,7 @@ class WebSearch(Tool):
             return ToolResult(ok=False, error="Search query must not be empty.")
         k = max(1, min(int(max_results or 5), 10))
         results, errors = [], []
-        for backend in (ddg_search, wiki_search):
+        for backend in (ddg_search, bing_search, wiki_search):
             try:
                 results = backend(query, k)
             except Exception as e:
