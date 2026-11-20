@@ -44,7 +44,7 @@ def test_custom_role_prompt_includes_plain_text_output_constraint(settings):
     prompt = p.registry.get(settings.agents[0].id).system_prompt("prepare a presentation")
     assert prompt.startswith("Follow the specialist role instructions.")
     assert "Markdown (.md)" in prompt and "plain text (.txt)" in prompt
-    assert "Do not create or share HTML" in prompt
+    assert "only if the human asked for it" in prompt and "Never PDF, Word, PowerPoint or Excel" in prompt
 
 
 def test_permission_denied_for_unlisted_tool(settings):

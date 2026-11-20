@@ -10,6 +10,7 @@ from pathlib import Path
 
 from ..core.schemas import ToolResult
 from ..sandbox.artifacts import EXCLUDED
+from ..sandbox.formats import on_request_extension
 from .gateway import Tool, ToolContext
 
 BACKUP_LIMIT_BYTES = 50 * 1024 * 1024   # bigger workspaces are not backed up (deletes are still reported)
@@ -35,6 +36,25 @@ def _backup(workspace: Path, dest: Path) -> bool:
     return True
 
 
+def _unasked_formats(ctx: ToolContext, ws: Path, created: list[str]) -> str | None:
+    """Code created HTML the human didn't ask for: ask now; if declined, remove those files."""
+    allowed = getattr(ctx.sandbox, "allowed_formats", None)
+    if allowed is None:
+        return None
+    new = [rel for rel in created if (ext := on_request_extension(rel)) and ext not in allowed]
+    if not new:
+        return None
+    if ctx.human is not None and ctx.human.approve(
+            ctx.agent_id, f"Code created HTML file(s) {', '.join(sorted(new))} (not Markdown/text). "
+                          "Allow HTML for this task?"):
+        ctx.sandbox.allow_format(".html")
+        return None
+    for rel in new:
+        (ws / rel).unlink(missing_ok=True)
+    return ("The human did not ask for HTML and declined it, so these files were removed: "
+            + ", ".join(sorted(new)) + ". Deliver Markdown (.md) or plain text (.txt) instead.")
+
+
 def _guarded_run(ctx: ToolContext, argv: list[str], timeout: int):
     """Run code; if it deleted or emptied existing files, ask the human. On deny, restore them.
     Returns (CommandResult, error message or None)."""
@@ -42,6 +62,8 @@ def _guarded_run(ctx: ToolContext, argv: list[str], timeout: int):
     with tempfile.TemporaryDirectory(prefix="mas-backup-") as tmp:
         backed_up = _backup(ws, Path(tmp))
         res = ctx.sandbox.run_command(ctx.agent_id, argv, timeout=timeout)
+        if err := _unasked_formats(ctx, ws, res.file_changes.get("created", [])):
+            return res, err
         lost = list(res.file_changes.get("deleted", []))
         for rel in res.file_changes.get("modified", []):
             f, old = ws / rel, Path(tmp) / rel

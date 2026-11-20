@@ -86,7 +86,7 @@ PALETTE = ["83,74,183", "29,158,117", "55,138,221", "212,83,126", "216,90,48", "
 GROUP_LABEL = "Group chat"
 _LEADING_EMOJI = re.compile(r"^[\U0001F000-\U0001FAFF←-⇿⌀-➿⬀-⯿️‍\s]+")
 _STATUS_MARKS = ("🙋", "🏁")   # bids and winners: shown as small status lines
-_CODE_LANG = {".py": "python", ".md": "markdown", ".js": "javascript",
+_CODE_LANG = {".py": "python", ".html": "html", ".htm": "html", ".md": "markdown", ".js": "javascript",
               ".css": "css", ".json": "json", ".sql": "sql", ".yaml": "yaml", ".yml": "yaml", ".sh": "shell"}
 
 CSS = """
@@ -321,6 +321,9 @@ def build_ui(sessions: TeamSessions, start_team: str = "general"):
             text = "(binary file: use Download)"
         size = path.stat().st_size
         info = f"<span class='note'>{html.escape(str(path))} · {max(1, round(size / 1024))} KB</span>"
+        if path.suffix.lower() in (".html", ".htm"):   # HTML the human asked for / approved: open it
+            info = (f"<a href='/gradio_api/file={html.escape(str(path))}' target='_blank'>"
+                    f"Open {html.escape(path.name)} in a new browser tab</a><br>{info}")
         return (gr.update(value=text, language=_CODE_LANG.get(path.suffix.lower())),
                 info, gr.update(value=str(path), visible=True))
 
@@ -367,7 +370,8 @@ def build_ui(sessions: TeamSessions, start_team: str = "general"):
                                              scale=6, container=False)
                             send_btn = gr.Button("Send", variant="primary", scale=1, min_width=90)
                     with gr.Tab("Files") as files_tab:
-                        gr.HTML("<span class='note'>Supported agent deliverables are listed by agent.</span>")
+                        gr.HTML("<span class='note'>Everything the agents produced, by agent. HTML pages and "
+                                "apps open in a new browser tab.</span>")
                         with gr.Row():
                             file_pick = gr.Dropdown([], label="File", scale=5, interactive=True)
                             refresh_files = gr.Button("Refresh", scale=1, min_width=90)
@@ -465,4 +469,4 @@ def launch(port: int = 7860, share: bool = False, team: str | None = None) -> No
     runtime = load_settings().runtime_path          # every team's folders live under runtime/
     build_ui(sessions, start_team=team or "general").launch(
         server_name="127.0.0.1", server_port=port, share=share, inbrowser=True, show_api=False,
-        allowed_paths=[str(runtime)])                # lets the Files tab download agent outputs
+        allowed_paths=[str(runtime)])                # lets the Files tab download outputs and open HTML

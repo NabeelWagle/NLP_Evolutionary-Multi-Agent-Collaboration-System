@@ -100,12 +100,14 @@ class Controller:
         final = ""
 
         try:
+            self.sandbox.note_human_text(goal)   # e.g. "deliver it as HTML slides"
             extra = f"Recent conversation:\n{context}" if context else ""
             qa = ""   # the human's answers before planning: every sub-task and the final answer must see them
             plan = self.planner.plan(goal, extra_context=extra)
             if plan.needs_clarification and self.human is not None:
                 answer = self.human.ask(self.manager_id, plan.needs_clarification, channel)
                 qa = f"Q ({self.manager_id}): {plan.needs_clarification}\nA (human): {answer}"
+                self.sandbox.note_human_text(answer)
                 extra += "\n" + qa
                 plan = self.planner.plan(goal, extra_context=extra)
             if self.negotiate:
@@ -117,6 +119,7 @@ class Controller:
                     feedback = self.human.ask(self.manager_id, "What should I change in the plan?", channel)
                     extra += f"\nThe human rejected the previous plan. Feedback: {feedback}"
                     qa += f"\nThe human's feedback on the plan: {feedback}"
+                    self.sandbox.note_human_text(feedback)
                     plan = self.planner.plan(goal, extra_context=extra)
             self.bus.post(channel, self.manager_id, self._plan_text(plan), kind=MessageKind.SYSTEM, task_id=root.id)
             self._context = "\n\n".join(p for p in (context, qa.strip()) if p)

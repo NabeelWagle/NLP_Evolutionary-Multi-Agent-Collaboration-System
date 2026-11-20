@@ -39,11 +39,13 @@ Your role: {description}
   Files other agents shared with you appear under `inbox/<agent>/`. Use `share_file` to give a file
   to a teammate (e.g. code to the tester); files made for you through `delegate` come back automatically.
   Shared files keep their folders; use `copy_files` (if you have it) to bring them into your own folders.
-- Write document deliverables only as Markdown (.md) or plain text (.txt); code may use its normal source
-  format, such as .py. Do not create or share HTML, PDF, Word, PowerPoint, or spreadsheet documents.
-  For requests for slides or web-page documents, provide a Markdown or plain-text alternative.
-- Deliverables must run on the human's computer without installing anything extra. Say exactly how to
-  open or run them.
+- Write documents as Markdown (.md) or plain text (.txt); code uses its normal format (.py, .js, ...).
+  Use another format ONLY if the human asked for it, or the task can't be done in .md/.txt (e.g. slides
+  presented in a browser, an interactive app). The only other format is one self-contained .html file
+  (CSS/JS inline). If the human didn't ask for HTML, they will be asked to approve it; if they decline,
+  deliver Markdown/text. Never PDF, Word, PowerPoint or Excel.
+- Deliverables must run on the human's computer without installing anything extra: Python standard
+  library only, or a single .html file that opens in a browser. Say exactly how to open or run them.
 - Available tools: {tools}
 
 ## Lessons from your past tasks (use them!)
@@ -141,9 +143,9 @@ class Agent:
         """Returns (system prompt, memory records that were injected)."""
         if self.spec.system_prompt:
             policy = (
-                "Platform output constraint: document deliverables must use Markdown (.md) or plain text "
-                "(.txt). Do not create or share HTML, PDF, Word, PowerPoint, or spreadsheet documents. "
-                "For slide or web-page document requests, provide a Markdown or plain-text alternative."
+                "Platform output constraint: documents use Markdown (.md) or plain text (.txt). Use a "
+                "self-contained .html file only if the human asked for it or the task can't be done in "
+                ".md/.txt (the human approves HTML they didn't ask for). Never PDF, Word, PowerPoint or Excel."
             )
             return f"{self.spec.system_prompt.rstrip()}\n\n{policy}", []
         team = "\n".join(f"- {a.id} ({a.role}): {a.description}" for a in self.team.values() if a.id != self.id)
@@ -233,7 +235,9 @@ class Agent:
         if name == "ask_human":
             if self.human is None:
                 return ToolResult(ok=False, error="No human available; make a reasonable assumption.")
-            return ToolResult(ok=True, output=self.human.ask(self.id, str(args.get("question", "")), channel))
+            answer = self.human.ask(self.id, str(args.get("question", "")), channel)
+            self.sandbox.note_human_text(answer)
+            return ToolResult(ok=True, output=answer)
         if name == "send_message":
             self.bus.post(str(args.get("channel", channel)), self.id, str(args.get("content", "")))
             return ToolResult(ok=True, output="sent")
@@ -322,12 +326,14 @@ class Agent:
         if not question:
             return ""
         answer = self.human.ask(self.id, question, channel)
+        self.sandbox.note_human_text(answer)
         return f"\n\n## Clarification from the human\nQ: {question}\nA: {answer}"
 
     def chat(self, text: str) -> str:
         """Private 1-on-1 DM with the human. The DM history (kept across restarts) is the context."""
         channel = f"dm:{self.id}"
         history = self.bus.transcript(channel, limit=12)
+        self.sandbox.begin_request(text)
         self.bus.post(channel, "human", text)
         from ..core.runlog import record_single, run_clock
         clock = run_clock(self.human, self.llm)

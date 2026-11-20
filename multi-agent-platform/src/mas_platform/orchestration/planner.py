@@ -23,8 +23,9 @@ PLAN_PROMPT = """You are the planner of a multi-agent team. Break the user's goa
 - Use `depends_on` to list ids of sub-tasks whose results are needed first. Sub-tasks without
   dependencies run in parallel.
 - Simple goals should have just 1 sub-task. Don't invent work.
-- Document deliverables must use Markdown (.md) or plain text (.txt). Do not plan HTML or proprietary
-  document outputs; for slide or web-page document requests, plan a Markdown or plain-text alternative.
+- Documents are Markdown (.md) or plain text (.txt). Plan a self-contained .html file only if the human
+  asked for it or the task can't be done in .md/.txt (e.g. browser slides, an interactive app). Never plan
+  PDF, Word, PowerPoint or Excel outputs.
 - Human-in-the-loop (decide this FIRST): set "needs_clarification" to ONE message with 1-3 short
   numbered questions when
     (a) the human invites questions or discussion ("you can ask me", "discuss ... with me"), or

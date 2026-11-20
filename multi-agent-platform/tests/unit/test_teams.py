@@ -70,7 +70,9 @@ def test_share_file_tool_and_team_files_note(tmp_path, team_cfg):
     assert ok.ok and (p.sandbox.workspace("qa") / "inbox" / "dev" / "app.py").read_text() == "print('hi')"
     assert not dev._share("app.py", "nobody").ok
     (dev.workspace / "slides.html").write_text("<html>slides</html>")
-    assert not dev._share("slides.html", "qa").ok
+    assert dev._share("slides.html", "qa").ok                  # HTML that exists was asked for / approved
+    (dev.workspace / "report.pdf").write_text("%PDF")
+    assert not dev._share("report.pdf", "qa").ok              # PDF/Word/PPT never
     note = p.team_files()
     assert "dev: app.py" in note and "inbox" not in note.split("\n", 3)[-1].split(":", 1)[0]
 
@@ -81,10 +83,12 @@ def test_export_writes_transcript_outputs_memory_and_zip(tmp_path, team_cfg):
     p.bus.post("group:main", "human", "Invest HKD 1M for me")
     (p.sandbox.workspace("research") / "notes.md").write_text("# notes")
     (p.sandbox.workspace("research") / "slides.html").write_text("<html>slides</html>")
+    (p.sandbox.workspace("research") / "report.pdf").write_text("%PDF")
     folder, zip_path = export_team(s)
     assert "Invest HKD 1M for me" in (folder / "transcript.md").read_text()
     assert (folder / "outputs" / "research" / "notes.md").exists()
-    assert not (folder / "outputs" / "research" / "slides.html").exists()
+    assert (folder / "outputs" / "research" / "slides.html").exists()
+    assert not (folder / "outputs" / "research" / "report.pdf").exists()
     assert (folder / "memory" / "risk.md").exists() and "fund_manager" in (folder / "team.md").read_text()
     assert zip_path.exists() and zip_path.suffix == ".zip"
 

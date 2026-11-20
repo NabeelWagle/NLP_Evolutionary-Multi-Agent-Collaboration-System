@@ -15,7 +15,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from .artifacts import snapshot, diff
-from .formats import unsupported_document_extension
+from .formats import on_request_extension, requested_formats, unsupported_document_extension
 
 
 def clean_env(extra: dict[str, str] | None = None) -> dict[str, str]:
@@ -51,6 +51,31 @@ class SandboxManager:
         self.settings = settings
         self._locks: dict[str, threading.RLock] = {}
         self._locks_guard = threading.Lock()
+        self.allowed_formats: set[str] = set()   # on-request formats (HTML) allowed for the current request
+
+    # ---- formats the human asked for / approved in the current request -------------------------------
+    def begin_request(self, text: str) -> None:
+        """New human request: forget earlier approvals, allow what this request names (e.g. 'HTML slides')."""
+        self.allowed_formats = requested_formats(text)
+
+    def note_human_text(self, text: str) -> None:
+        """The human answered a question: formats named in the answer count as asked for."""
+        self.allowed_formats |= requested_formats(text)
+
+    def allow_format(self, ext: str) -> None:
+        self.allowed_formats |= {ext.lower()} | ({".html", ".htm"} if ext.lower() in (".html", ".htm") else set())
+
+    def needs_format_approval(self, agent_id: str, rel_path: str) -> str | None:
+        """The extension if creating this NEW file needs the human's approval (HTML not asked for), else None."""
+        ext = on_request_extension(rel_path)
+        if not ext or ext in self.allowed_formats:
+            return None
+        try:
+            if self.resolve(agent_id, rel_path).exists():
+                return None   # editing an HTML file that already exists is fine
+        except Exception:
+            return None
+        return ext
 
     def agent_dir(self, agent_id: str) -> Path:
         if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_-]{0,63}", agent_id):

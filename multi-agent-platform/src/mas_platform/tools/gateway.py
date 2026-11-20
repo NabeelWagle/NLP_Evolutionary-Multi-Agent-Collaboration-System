@@ -105,7 +105,16 @@ class ToolGateway:
         if not critical and _wipes_file(ctx, name, args):   # emptying a file is as bad as deleting it
             critical = True
             description = f"EMPTY file '{args.get('path')}' (all its content would be removed)"
+        new_format = _new_format_file(ctx, name, args)       # HTML the human didn't ask for -> ask first
         try:
+            if new_format:
+                path, ext = new_format
+                if ctx.human is None or not ctx.human.approve(
+                        ctx.agent_id, f"Create {ext[1:].upper()} file '{path}' (not Markdown/text). "
+                                      f"Allow {ext[1:].upper()} for this task?"):
+                    return ToolResult(ok=False, error=f"The human did not ask for {ext} and declined it: deliver "
+                                                      "it as Markdown (.md) or plain text (.txt) instead.")
+                ctx.sandbox.allow_format(ext)
             if critical:
                 if ctx.human is None:
                     return ToolResult(ok=False, error="Human approval is required but no approval interface is available.")
@@ -116,6 +125,17 @@ class ToolGateway:
             return ToolResult(ok=False, error=f"Bad arguments for {name}: {e}")
         except Exception as e:  # never let a tool crash the agent
             return ToolResult(ok=False, error=f"{type(e).__name__}: {e}")
+
+
+def _new_format_file(ctx: ToolContext, name: str, args: dict[str, Any]) -> tuple[str, str] | None:
+    """(path, ext) if this call would create a new file in a format the human must ask for or approve."""
+    key = {"write_file": "path", "append_file": "path", "copy_files": "destination"}.get(name)
+    path = args.get(key) if key else None
+    check = getattr(getattr(ctx, "sandbox", None), "needs_format_approval", None)
+    if not isinstance(path, str) or check is None:
+        return None
+    ext = check(ctx.agent_id, path)
+    return (path, ext) if ext else None
 
 
 def _wipes_file(ctx: ToolContext, name: str, args: dict[str, Any]) -> bool:

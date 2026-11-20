@@ -19,7 +19,7 @@ Code lives in `multi-agent-platform/src/mas_platform/`; contracts between module
 | 2.2 Per-agent memory and evolution | `memory.jsonl` per agent, reflection after every task, TF-IDF recall, usefulness scores, playbook (§7) |
 | 2.2 Isolated environments | Private workspace per agent, explicit sharing only, workspace guard for local runs, optional Docker (§8) |
 | 2.3 Tools: search, file CRUD, code + tests, git | Tool gateway with 13 tools (§9) |
-| 2.4 Plain-text formats | Document deliverables use `.md` / `.txt`; HTML and proprietary document formats are refused or omitted from shared/exported outputs (§9) |
+| 2.4 Plain-text formats | Documents are `.md` / `.txt`; HTML only when the human asks for it or approves it; PDF/Word/PPT/Excel always refused (§9) |
 | 2.5 Minimal UI | Gradio page + CLI (§11) |
 | 2.6 DeepSeek / HKGAI only | Own httpx client for the OpenAI-compatible API, no OpenAI/Anthropic SDKs (§12) |
 | 3 Metrics: completion rate, execution time | `mas eval` harness and per-run log for test-case runs → `metrics.md` (§10) |
@@ -236,7 +236,7 @@ All of them record how long the human took (`wait_s`), so it can be left out of 
 | Tool | What it does | Notes |
 |---|---|---|
 | `web_search`, `fetch_url` | DuckDuckGo search with Bing and Wikipedia fallbacks; fetch a page as text | no API key needed; output truncated |
-| `read_file`, `write_file`, `append_file`, `update_file`, `list_files`, `search_files` | file operations inside the workspace | size limit `max_file_kb`; HTML and proprietary document formats refused; emptying a file needs approval |
+| `read_file`, `write_file`, `append_file`, `update_file`, `list_files`, `search_files` | file operations inside the workspace | size limit `max_file_kb`; PDF/Word/PPT/Excel refused; a new `.html` file needs the human's request or approval; emptying a file needs approval |
 | `copy_files` | copy a file or folder inside the workspace, keeping its layout (e.g. a shared project out of `inbox/` so it can be committed) | same path checks; refuses unsupported document formats or emptying a non-empty file |
 | `delete_file` | delete a file | critical: always asks the human |
 | `run_python`, `run_tests` | run a script / pytest in the sandbox | file changes reported; deletes by code need approval |
@@ -248,10 +248,13 @@ Every tool call goes through `ToolGateway.dispatch`: unknown tools and tools the
 are refused, arguments are checked, approvals are requested, exceptions become `ToolResult(ok=False)`, and the
 call is logged. Agents only see the tools listed for them in their team file.
 
-Document outputs are restricted to Markdown and plain text. File tools reject unsupported document
-extensions, copying and inter-agent sharing reject them, and review/export omits them even if custom code
-created one. Search and page retrieval may still read HTML web pages as external source content; that does
-not make HTML an allowed deliverable.
+Documents are Markdown or plain text (`sandbox/formats.py`). PDF, Word, PowerPoint and Excel are always
+refused by the file tools, copying and sharing, and omitted from review/export. HTML is allowed only per
+request: if the human's message (or an answer to an agent's question) names it ("HTML slides", "a web page",
+"in a browser"), creating `.html` is allowed for that request; otherwise the first new `.html` file, whether
+written by a file tool or created by code, asks the human "Allow HTML for this task?". Approval lasts for
+the rest of the request; a denial removes the file and tells the agent to deliver Markdown/text. Editing an
+existing `.html` file needs no new approval, so a follow-up task can extend an app it already made.
 
 ## 10. Evaluation and metrics (GU Tianyang; scenario metrics by Nabeel Wagle)
 

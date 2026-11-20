@@ -23,9 +23,9 @@ work is in the orchestration backend.
 | **Any team** | The general team ships with the project. Any other team is created by importing a test's role file (roles, prompts, tools) in one step. |
 | **Metrics** | Every request is logged with task completion rate and execution time, and the export includes the full transcript, outputs, memory and metrics. |
 
-Document deliverables use plain text only (`.md` / `.txt`). HTML and proprietary document formats such as
-PDF, Word and PowerPoint are not generated; slide or web-page document requests receive a Markdown or text
-alternative.
+Documents are plain text (`.md` / `.txt`). A self-contained `.html` file is made only when you ask for it
+(e.g. "HTML slides") or when the task can't be done in text (e.g. an interactive app); in that case the agent
+asks you first. PDF, Word, PowerPoint and Excel are never generated.
 
 ---
 
@@ -127,7 +127,8 @@ If you get `permission denied`, run `chmod +x start.sh` once.
 3. **Private chat:** pick an agent under the channels for a 1-on-1 DM.
 4. **Answer the agents:** when an agent asks a question or needs permission, a yellow card appears with an
    answer box or **Approve / Deny**. The status tag shows *Ready*, *Agents working…* or *Waiting for you*.
-5. **Files tab:** preview and download supported agent deliverables, **Export for grading**, or **Start fresh**.
+5. **Files tab:** preview anything the agents produced, open HTML pages and slides in a new browser tab,
+   download files, **Export for grading**, or **Start fresh**.
 6. **Results and memory tab:** completion rate and execution time, each agent's lessons, and its private folder.
 7. **Import a team** (sidebar): upload a role file to create a new team.
 

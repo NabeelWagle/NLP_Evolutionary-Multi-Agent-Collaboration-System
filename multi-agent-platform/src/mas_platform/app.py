@@ -38,6 +38,7 @@ class Platform:
         '@agent msg' or a small request -> one agent; a bigger goal -> team plan.
         The recent group conversation is passed along so follow-ups work."""
         from .core.schemas import Task
+        self.sandbox.begin_request(text)   # HTML only if this request asks for it (or the human approves it)
         history = self.bus.transcript(DEFAULT_GROUP, limit=16, max_chars=600)
         files = self.team_files()
         agent_id, msg = self.router.route(text, history=history)

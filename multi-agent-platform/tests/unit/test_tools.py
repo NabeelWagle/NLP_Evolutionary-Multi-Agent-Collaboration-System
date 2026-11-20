@@ -74,20 +74,24 @@ def test_file_lifecycle_and_explicit_share(ctx):
     ("write_file", {"content": "x"}), ("append_file", {"content": "x"}),
     ("update_file", {"old": "x", "new": "y"}), ("read_file", {}),
 ])
-@pytest.mark.parametrize("path", ["report.PDF", "slides.html", "page.HTM"])
+@pytest.mark.parametrize("path", ["report.PDF", "brief.docx", "deck.PPTX"])
 def test_document_formats_rejected(ctx, name, args, path):
     assert not dispatch(ctx, name, path=path, **args).ok
 
 
 def test_unsupported_documents_cannot_be_copied_shared_or_exported(ctx):
     (ctx.workspace / "notes.md").write_text("# notes")
-    (ctx.workspace / "slides.html").write_text("<html>slides</html>")
-    assert "slides.html" not in dispatch(ctx, "list_files").output
-    assert not dispatch(ctx, "copy_files", source="slides.html", destination="copy.html").ok
-    assert not dispatch(ctx, "copy_files", source="notes.md", destination="copy.html").ok
+    (ctx.workspace / "report.pdf").write_text("%PDF-fake")
+    assert "report.pdf" not in dispatch(ctx, "list_files").output
+    assert not dispatch(ctx, "copy_files", source="report.pdf", destination="copy.pdf").ok
+    assert not dispatch(ctx, "copy_files", source="notes.md", destination="copy.docx").ok
     with pytest.raises(ValueError, match="unsupported document format"):
-        ctx.sandbox.share("coder", "slides.html", "writer")
-    assert "slides.html" not in dict(ctx.sandbox.list_outputs("coder"))
+        ctx.sandbox.share("coder", "report.pdf", "writer")
+    assert "report.pdf" not in dict(ctx.sandbox.list_outputs("coder"))
+    # an HTML file that exists (asked for / approved) is listed, shared and exported like any output
+    (ctx.workspace / "slides.html").write_text("<html>slides</html>")
+    assert "slides.html" in dict(ctx.sandbox.list_outputs("coder"))
+    assert ctx.sandbox.share("coder", "slides.html", "writer").is_file()
 
 
 def test_size_limits_cover_all_mutations(ctx):
