@@ -26,3 +26,6 @@ Team change log for design decisions, experiments, and milestone work.
 | 2026-11-16 | LIU Jiayu | share_file and dependency hand-off keep folder paths in the inbox | Software-team test: same-name files overwrote each other and project layout was lost |
 | 2026-11-16 | LIU Jiayu | copy_files tool; git_commit hints when the work is still in inbox/ | Release manager could not commit the project the developer shared |
 | 2026-11-16 | LIU Jiayu | git_tag, git_pull, tag support in git_push | Release manager needs versions and must be able to sync before pushing |
+| 2026-11-19 | Nabeel Wagle | Step-budget warning and progress note; retry continues instead of restarting | Newsroom test: fact_checker and editor hit the 40-step limit and the retry redid all the work |
+| 2026-11-20 | Nabeel Wagle | API outage shown clearly; save-early rule, stronger step warning, fallback progress note; every agent gets run_python | Full test run: course reviewer ran out of steps, an empty progress note, budget role without Python |
+| 2026-11-20 | Nabeel Wagle | Human's answers reach every sub-task and the final answer; planner keeps a question asked before any steps | Second full test run: analytics lead said it had no context; course summary said no questions were asked |

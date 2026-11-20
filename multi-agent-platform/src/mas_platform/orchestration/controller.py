@@ -11,6 +11,7 @@ Pipeline:
 """
 from __future__ import annotations
 
+import sys
 import time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -22,6 +23,7 @@ from ..agents.registry import AgentRegistry
 from ..core.runlog import append_run, run_clock, runs_path, stop_clock
 from ..core.events import DEFAULT_GROUP, MessageBus
 from ..core.schemas import AgentOutcome, MessageKind, Plan, SubtaskPlan, Task, TaskStatus, new_id
+from ..llm import LLMError
 from ..sandbox.manager import SandboxManager
 from .planner import Planner
 from .task_store import TaskStore
@@ -99,10 +101,12 @@ class Controller:
 
         try:
             extra = f"Recent conversation:\n{context}" if context else ""
+            qa = ""   # the human's answers before planning: every sub-task and the final answer must see them
             plan = self.planner.plan(goal, extra_context=extra)
             if plan.needs_clarification and self.human is not None:
                 answer = self.human.ask(self.manager_id, plan.needs_clarification, channel)
-                extra += f"\nQ: {plan.needs_clarification}\nA: {answer}"
+                qa = f"Q ({self.manager_id}): {plan.needs_clarification}\nA (human): {answer}"
+                extra += "\n" + qa
                 plan = self.planner.plan(goal, extra_context=extra)
             if self.negotiate:
                 specs = {a.id: a.spec for a in self.registry.all()}
@@ -112,9 +116,10 @@ class Controller:
                 if not self.human.approve(self.manager_id, "start this plan?\n" + self._plan_text(plan), channel):
                     feedback = self.human.ask(self.manager_id, "What should I change in the plan?", channel)
                     extra += f"\nThe human rejected the previous plan. Feedback: {feedback}"
+                    qa += f"\nThe human's feedback on the plan: {feedback}"
                     plan = self.planner.plan(goal, extra_context=extra)
             self.bus.post(channel, self.manager_id, self._plan_text(plan), kind=MessageKind.SYSTEM, task_id=root.id)
-            self._context = context
+            self._context = "\n\n".join(p for p in (context, qa.strip()) if p)
 
             self._execute(self._create_tasks(plan.subtasks, root, store), store, channel)
 
@@ -138,12 +143,15 @@ class Controller:
 
             subtasks = store.children(root.id)
             unresolved = [t for t in subtasks if t.status != TaskStatus.SUCCEEDED and not t.metadata.get("superseded")]
-            final = self._synthesize(goal, subtasks)
+            final = self._synthesize(goal, subtasks, self._context)
             root.status = TaskStatus.FAILED if unresolved else TaskStatus.SUCCEEDED
             root.result = final
         except Exception as e:  # an unexpected workflow error is a fatal run crash
             crashed = True
             root.status, root.error = TaskStatus.FAILED, f"{type(e).__name__}: {e}"
+            if isinstance(e, LLMError):
+                root.error = f"the AI service is not responding ({e}). Please try again in a few minutes."
+            print(f"[{self.manager_id}] run failed: {root.error}", file=sys.stderr, flush=True)
 
         subtasks = store.children(root.id)
         ok = [t for t in subtasks if t.status == TaskStatus.SUCCEEDED]
@@ -216,8 +224,13 @@ class Controller:
                 attempts = attempt + 1
                 ctx = context
                 if out is not None:  # retry with the previous failure as context
-                    ctx += (f"\n\n## Your previous attempt FAILED\nError: {out.error}\nAnswer: {out.answer}\n"
-                            "Try a different approach.")
+                    if out.answer and "Step limit" in (out.error or ""):
+                        ctx += (f"\n\n## Your previous attempt ran out of steps. Progress so far:\n{out.answer}\n"
+                                "Continue from this progress (files you saved are still in your workspace); "
+                                "don't redo finished work.")
+                    else:
+                        ctx += (f"\n\n## Your previous attempt FAILED\nError: {out.error}\nAnswer: {out.answer}\n"
+                                "Try a different approach.")
                     self.bus.post(channel, self.manager_id, f"Retrying {task.id} (attempt {attempts})",
                                   kind=MessageKind.SYSTEM, task_id=task.id)
                 out = agent.run_task(task, context=ctx, channel=channel)
@@ -270,13 +283,16 @@ class Controller:
         return Path(path).resolve().relative_to(self.sandbox.workspace(agent_id).resolve())
 
     # ------------------------------------------------------------------ helpers
-    def _synthesize(self, goal: str, subtasks: list[Task]) -> str:
+    def _synthesize(self, goal: str, subtasks: list[Task], conversation: str = "") -> str:
         if len(subtasks) == 1 and subtasks[0].result:
             return subtasks[0].result
         results = "\n\n".join(
             f"### [{t.status.value}] {t.assignee}: {t.goal}\n{t.result or t.error}" for t in subtasks)
+        prompt = SYNTH_PROMPT.format(goal=goal, results=results)
+        if conversation:
+            prompt += f"\n\n## Conversation with the human (already happened)\n{conversation[-4000:]}"
         try:
-            return self.llm.chat([{"role": "user", "content": SYNTH_PROMPT.format(goal=goal, results=results)}]).content
+            return self.llm.chat([{"role": "user", "content": prompt}]).content
         except Exception:
             return results
 

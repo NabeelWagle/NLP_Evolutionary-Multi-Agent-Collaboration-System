@@ -98,3 +98,95 @@ def test_critical_tool_from_config_needs_approval(settings):
     from mas_platform.core.schemas import Task
     out = p.registry.get("writer").run_task(Task(goal="write"))
     assert "denied" in out.answer and human_denies.decisions[0]["approved"] is False
+
+
+def test_step_limit_warns_then_retry_continues_from_progress(settings):
+    """5 steps before the limit the agent is warned; at the limit it writes a progress note, and the
+    retry gets that note instead of starting over."""
+    settings.runtime.max_agent_steps = 8
+    seen = {"warned_at": None, "retry_ctx": ""}
+
+    def script(messages, tools):
+        first, last = messages[0]["content"], messages[-1]["content"] or ""
+        if tools is None:
+            if "planner" in first:
+                return LLMResponse(content='{"subtasks":[{"id":"s1","goal":"X","assignee":"coder"}]}')
+            if "ran out of steps" in last:
+                return LLMResponse(content="- found A\n- saved notes.md\n- left: B")
+            return LLMResponse(content='{"summary":"","lesson":"save progress early","tags":[]}')
+        if "ran out of steps" in messages[1]["content"]:          # the retry
+            seen["retry_ctx"] = messages[1]["content"]
+            return call("finish", answer="done B", success=True)
+        if "steps left" in last and seen["warned_at"] is None:
+            seen["warned_at"] = sum(1 for m in messages if m["role"] == "assistant") + 1
+        return call("list_files")                                  # never finishes on the first attempt
+
+    p = build_platform(settings=settings, llm=MockLLMClient(script), human_mode="auto_approve")
+    report = p.controller.run_goal("x")
+    assert seen["warned_at"] == 4                                  # step 4 of 8: 5 steps left
+    assert "found A" in seen["retry_ctx"] and "don't redo" in seen["retry_ctx"]
+    assert report.success and report.retries == 1
+    texts = [m.content for m in p.bus.history("group:main")]
+    assert any("FAILED: Step limit (8)" in t and "found A" in t for t in texts)
+
+
+def test_api_outage_is_reported_not_hidden_behind_a_one_step_plan(settings):
+    """If the AI service is down, the run fails with a clear message instead of a fake one-step plan."""
+    from mas_platform.llm import LLMError
+
+    def script(messages, tools):
+        raise LLMError("LLM call failed after 3 attempts: HTTP 502")
+
+    p = build_platform(settings=settings, llm=MockLLMClient(script), human_mode="auto_approve")
+    report = p.controller.run_goal("build something")
+    assert not report.success and report.subtasks_total == 0
+    assert "not responding" in report.error and "502" in report.error
+    assert not any("start this plan" in m.content for m in p.bus.history("group:main"))
+
+
+def test_empty_progress_note_falls_back_to_files_and_last_actions(settings):
+    """If the model returns nothing for the progress note, the retry still gets files + last actions."""
+    settings.runtime.max_agent_steps = 6
+    from mas_platform.core.schemas import Task
+
+    def script(messages, tools):
+        if tools is None:
+            if "ran out of steps" in (messages[-1]["content"] or ""):
+                return LLMResponse(content="")                       # empty note (thinking used the budget)
+            return LLMResponse(content='{"summary":"","lesson":"l","tags":[]}')
+        return call("write_file", path="draft.md", content="first version")
+
+    p = build_platform(settings=settings, llm=MockLLMClient(script), human_mode="auto_approve")
+    out = p.registry.get("writer").run_task(Task(goal="write a long report"))
+    assert not out.success and "Step limit (6)" in out.error
+    assert "draft.md" in out.answer and "write_file" in out.answer
+
+
+def test_answers_to_planner_questions_reach_every_subtask_and_the_final_answer(settings):
+    """The human's answers before planning are given to the agents doing the work, not only the planner."""
+    from mas_platform.human.approvals import AutoHuman
+    seen = {"subtask": "", "synth": ""}
+    first_plan = {"done": False}
+
+    def script(messages, tools):
+        first = messages[0]["content"]
+        if tools is None:
+            if "planner" in first:
+                if not first_plan["done"]:
+                    first_plan["done"] = True
+                    return LLMResponse(content='{"needs_clarification": "Which branches?", "subtasks": []}')
+                return LLMResponse(content='{"subtasks":[{"id":"s1","goal":"make data","assignee":"coder"},'
+                                           '{"id":"s2","goal":"write report","assignee":"writer"}]}')
+            if "final answer for the human" in first:
+                seen["synth"] = first
+                return LLMResponse(content="FINAL")
+            return LLMResponse(content='{"summary":"","lesson":"l","tags":[]}')
+        seen["subtask"] = messages[1]["content"]
+        return call("finish", answer="ok", success=True)
+
+    settings.orchestration.negotiate = False
+    p = build_platform(settings=settings, llm=MockLLMClient(script), human=AutoHuman(default_answer="Mong Kok and Sha Tin"))
+    report = p.controller.run_goal("analyse my shop")
+    assert report.success
+    assert "Mong Kok and Sha Tin" in seen["subtask"] and "Which branches?" in seen["subtask"]
+    assert "Mong Kok and Sha Tin" in seen["synth"]

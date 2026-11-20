@@ -73,9 +73,10 @@ Code lives in `multi-agent-platform/src/mas_platform/`; contracts between module
   approval, runs the bidding and writes the final summary.
 - **Importing a team** (`teams.py`, `mas import-team`, UI "Import a team"): reads a test's role file
   (`# Scenario N: Title`, a table of `` `id` | Role ``, and one ```text prompt per role), keeps ids, roles and
-  prompts verbatim, and picks tools from each role's wording with whole-word rules:
-  everyone gets files + web search; developer/analyst/research/test/risk/data roles add `run_python` and
-  `run_tests`; developer roles add `delete_file`; release/version/deploy roles add `git_commit`/`git_push`.
+  prompts verbatim, and gives every agent files, web search, `run_python` and `run_tests` (code runs in the
+  agent's guarded sandbox), so a role no rule knows can still calculate and test. Only the risky tools depend on
+  the role's wording (whole-word rules): developer roles add `delete_file`; release/version/deploy roles add
+  `git_commit`/`git_tag`/`git_pull`/`git_push`. Both still ask the human before acting.
   If a file doesn't follow that format, one LLM call extracts the same fields. Existing teams are never
   overwritten without `--force`.
 
@@ -120,9 +121,15 @@ run in dependency waves; independent ones run in parallel (`max_workers`). Each 
 its dependencies as context, and the files they produced are copied into its `inbox/<agent>/`.
 
 ### 4.5 Recovery and synthesis
-A failed sub-task is retried (`max_retries`, default 1) with the previous error as context. If it still
-fails, the planner re-plans only the remaining work once. The coordinator then writes a short final answer
+A failed sub-task is retried (`max_retries`, default 1) with the previous error as context. When the
+failure was the step limit, the retry instead gets the agent's progress note and continues from it (files it
+saved stay in its workspace) rather than starting over. If it still fails, the planner re-plans only the remaining work once. The coordinator then writes a short final answer
 (outcome, key results, files, what failed) and a `RunReport` is produced and logged (§10).
+The human's answers to the coordinator's questions (and feedback on a denied plan) are passed to every
+sub-task and to the final answer, not only to the planner, so the agents doing the work see what the human
+said. If the planner asks a question before proposing any steps, the question is kept and asked. If the
+AI service itself fails during planning, the run stops with a clear "AI service is not responding" message
+instead of a made-up one-step plan.
 
 ### 4.6 Agent-to-agent work
 - `delegate(agent_id, task)`: any agent can hand a sub-task to a specialist at runtime (depth limit
@@ -134,7 +141,12 @@ fails, the planner re-plans only the remaining work once. The coordinator then w
 ## 5. The agent (Nabeel Wagle)
 
 - **Loop** (`agents/agent.py`): native function calling, up to `max_agent_steps` (15 general, 40 scenario
-  teams). If the model answers in plain text it is nudged once to call `finish`. Long histories are trimmed by
+  teams). If the model answers in plain text it is nudged once to call `finish`. Agents are told to save a
+  first version of a deliverable early. Five steps before the limit the agent is told to stop researching,
+  write its file and finish (with `success=false` and what is left if incomplete); it is never told to claim
+  success. If it still reaches the limit, one extra call without tools (up to 4000 tokens) writes a short
+  progress note (found, saved, still left) that becomes the failed attempt's answer; if that note is empty,
+  a note is built from the workspace files and the last tool calls. Long histories are trimmed by
   shortening old tool outputs (context guard).
 - **System prompt**: identity and role prompt, the team roster (for `delegate`), the environment (private
   workspace, inbox, file formats, deliverables must run without installing anything), the tools, the most
@@ -299,5 +311,6 @@ multi-agent-platform/runtime/                 (gitignored)
 - Web search tries DuckDuckGo, Bing and Wikipedia in order; provider markup changes or network rate limits
   can still make search unavailable.
 - `git_push` needs a `GITHUB_TOKEN`; it is unit-tested with fake remotes.
-- Long scenario steps can reach the step limit; the controller's retry recovers them but costs time.
+- Long scenario steps can reach the step limit; the step warning and the progress note keep the retry short,
+  but a retry still costs time.
 - Execution time depends on the HKGAI API's latency, which varies during the day.

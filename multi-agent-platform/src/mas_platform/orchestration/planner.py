@@ -10,6 +10,7 @@ from __future__ import annotations
 from typing import Any, Callable
 
 from ..core.schemas import Plan, SubtaskPlan
+from ..llm import LLMError
 
 PLAN_PROMPT = """You are the planner of a multi-agent team. Break the user's goal into a SMALL number
 (1-6) of concrete sub-tasks and assign each to the best agent.
@@ -89,9 +90,14 @@ class Planner:
             data = self.llm.chat_json([{"role": "user", "content": PLAN_PROMPT.format(
                 roster=self.roster_text, goal=goal, extra=extra)}], temperature=0.0)
             subtasks = self._parse_subtasks(data, goal)
+            if not subtasks and data.get("needs_clarification"):   # asking first: keep the question
+                return Plan(goal=goal, subtasks=[SubtaskPlan(id="s1", goal=goal, assignee=self.fallback_agent)],
+                            needs_clarification=data["needs_clarification"])
             if not subtasks:
                 raise ValueError("empty plan")
             return Plan(goal=goal, subtasks=subtasks, needs_clarification=data.get("needs_clarification") or None)
+        except LLMError:   # the AI service is down: say so instead of hiding it behind a one-step plan
+            raise
         except Exception:
             return Plan(goal=goal, subtasks=[SubtaskPlan(id="s1", goal=goal, assignee=self.fallback_agent)])
 

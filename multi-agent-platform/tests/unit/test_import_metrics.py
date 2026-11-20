@@ -79,7 +79,10 @@ def test_agents_command_does_not_require_llm(settings, monkeypatch, capsys):
     ("Software Developer", "You build software.", ["run_tests", "delete_file"], ["git_push"]),
     ("Release Manager", "You manage versions and releases.", ["git_commit", "git_push"], ["delete_file"]),
     ("Test Engineer", "You test the product.", ["run_tests"], ["delete_file"]),
-    ("Editor-in-Chief", "You own overall quality.", ["web_search"], ["run_python"]),
+    ("Editor-in-Chief", "You own overall quality.", ["web_search", "run_python"], ["delete_file", "git_push"]),
+    # any role, even one no rule knows, can calculate; risky tools stay rule-based
+    ("Budget Planner", "You estimate costs.", ["run_python", "run_tests"], ["delete_file", "git_push"]),
+    ("Wedding Planner", "You plan weddings.", ["run_python", "web_search"], ["delete_file", "git_commit"]),
 ])
 def test_tool_rules(role, prompt, has, lacks):
     tools = tools_for(role, prompt)

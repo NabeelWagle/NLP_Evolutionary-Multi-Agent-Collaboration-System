@@ -50,7 +50,8 @@ Your role: {description}
 {lessons}
 
 ## Rules
-1. Think step by step, then act with tools. Verify your work (e.g. run code you wrote).
+1. Think step by step, then act with tools. Verify your work (e.g. run code you wrote). If the task has a
+   deliverable file, save a first version early, then improve it, so work is never lost.
 2. If the task is ambiguous or missing information you cannot reasonably assume, call `ask_human`.
 3. Critical actions (deleting files, pushing code) will be shown to the human for approval automatically.
    Delete files only with `delete_file`, never from code. If the human denies an action, stop: don't try
@@ -176,6 +177,8 @@ class Agent:
         nudged = False
         try:
             for step in range(1, max_steps + 1):
+                if max_steps > STEP_WARNING and step == max_steps - STEP_WARNING + 1:
+                    messages.append({"role": "user", "content": STEP_WARNING_MSG.format(n=STEP_WARNING)})
                 _trim_context(messages)
                 resp = self.llm.chat(messages, tools=tools)
                 messages.append(resp.assistant_message())
@@ -204,15 +207,18 @@ class Agent:
                     messages.append({"role": "tool", "tool_call_id": tc.id, "content": result.to_llm()})
                 if outcome:
                     break
-            if outcome is None:
-                outcome = AgentOutcome(task_id=task.id, agent_id=self.id, success=False, answer="",
-                                       steps=step, tool_calls=calls,
+            if outcome is None:  # out of steps: keep a progress note so a retry can continue, not restart
+                outcome = AgentOutcome(task_id=task.id, agent_id=self.id, success=False,
+                                       answer=self._progress_note(messages), steps=step, tool_calls=calls,
                                        error=f"Step limit ({max_steps}) reached without finishing.")
         except Exception as e:  # LLM outage etc. -> a failed (not crashed) task
             outcome = AgentOutcome(task_id=task.id, agent_id=self.id, success=False, answer="",
                                    steps=step, tool_calls=calls, error=f"{type(e).__name__}: {e}")
 
-        self.bus.post(channel, self.id, outcome.answer or f"FAILED: {outcome.error}",
+        text = outcome.answer
+        if outcome.error:
+            text = f"FAILED: {outcome.error}" + (f"\nProgress so far:\n{outcome.answer}" if outcome.answer else "")
+        self.bus.post(channel, self.id, text,
                       kind=MessageKind.TASK_RESULT, task_id=task.id, metadata={"success": outcome.success})
         if learn and self.settings.memory.enabled:
             self.learn(task.goal, outcome)
@@ -276,6 +282,27 @@ class Agent:
         return ToolResult(ok=out.success, output=text, error=None if out.success else out.error)
 
     # ------------------------------------------------------------------ memory
+    def _progress_note(self, messages: list[dict[str, Any]]) -> str:
+        """One extra call without tools: what was done and what is left (empty if the call fails)."""
+        try:
+            _trim_context(messages)
+            resp = self.llm.chat(messages + [{"role": "user", "content": PROGRESS_PROMPT}], max_tokens=4000)
+            note = (resp.content or "").strip()
+        except Exception:
+            note = ""
+        return note or self._fallback_note(messages)
+
+    def _fallback_note(self, messages: list[dict[str, Any]]) -> str:
+        """Built without the LLM: files in the workspace and the last actions, so a retry never starts blind."""
+        files = [rel for rel, _ in self.sandbox.list_outputs(self.id)][:30]
+        actions = []
+        for m in messages[-12:]:
+            for tc in m.get("tool_calls") or []:
+                fn = tc.get("function", {})
+                actions.append(f"{fn.get('name')}({str(fn.get('arguments', ''))[:80]})")
+        return ("- Files in my workspace: " + (", ".join(files) or "none") +
+                "\n- Last actions: " + ("; ".join(actions[-6:]) or "none"))
+
     def learn(self, goal: str, outcome: AgentOutcome) -> None:
         if outcome.error and outcome.error.startswith(("LLMError", "LLMFatalError")):
             return  # infrastructure outage, not a lesson about the task
@@ -310,6 +337,14 @@ class Agent:
         out = self.run_task(task, context=context, channel=channel)
         record_single(self.sandbox.root.parent, "dm", self.id, text, out, clock, self.human, self.llm)
         return out.answer or f"(failed: {out.error})"
+
+
+STEP_WARNING = 5
+STEP_WARNING_MSG = ("Only {n} steps left. Stop researching. Write your deliverable file now with what you have, "
+                    "then call `finish`. If it is not complete, call `finish` with success=false and list what is "
+                    "done and what is still missing.")
+PROGRESS_PROMPT = ("You ran out of steps. In a few short bullet points: what you found or finished, which files "
+                   "you saved, and what is still left to do. Plain text only.")
 
 
 def _short(args: dict[str, Any], n: int = 300) -> dict[str, Any]:

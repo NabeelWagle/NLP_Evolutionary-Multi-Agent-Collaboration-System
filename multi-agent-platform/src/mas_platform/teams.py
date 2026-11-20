@@ -28,9 +28,8 @@ from .settings import DEFAULT_TEAM, PROJECT_ROOT
 TEAMS_DIR = PROJECT_ROOT / "configs" / "teams"
 FILE_TOOLS = ["read_file", "write_file", "update_file", "append_file", "list_files", "search_files", "copy_files"]
 WEB_TOOLS = ["web_search", "fetch_url"]
-# whole-word starts, e.g. "analy" matches analyst/analysis but "qa" doesn't match inside other words
-CODE_WORDS = re.compile(r"\b(develop|engineer|software|program|coding|code|tests?\b|testing|qa\b|data|analy|"
-                        r"quant|research|risk|scien|statistic|financ)", re.I)
+CODE_TOOLS = ["run_python", "run_tests"]   # every agent: code runs in its own guarded sandbox
+# only the risky tools depend on the role (whole-word starts)
 BUILDER_WORDS = re.compile(r"\b(developer|programmer|coder|software engineer)", re.I)
 GIT_WORDS = re.compile(r"\b(release|version|deploy|devops|repositor|git\b)", re.I)
 LIMITS = {"llm": {"max_tokens": 16000, "timeout_s": 300}, "runtime": {"max_agent_steps": 40},
@@ -50,12 +49,11 @@ def slug(text: str) -> str:
 
 
 def tools_for(role: str, prompt: str) -> list[str]:
-    """Pick tools from the role's words. Everyone can read/write files and search the web."""
+    """Every agent can use files, the web and Python (sandboxed), whatever its role is called. Only the risky
+    tools are rule-based: delete_file for builder roles, git for release roles (both still ask the human)."""
     words = f"{role} {prompt}"
-    tools = list(FILE_TOOLS) + list(WEB_TOOLS)
+    tools = list(FILE_TOOLS) + list(WEB_TOOLS) + list(CODE_TOOLS)
     is_git = bool(GIT_WORDS.search(words))
-    if is_git or CODE_WORDS.search(words):
-        tools += ["run_python", "run_tests"]
     if BUILDER_WORDS.search(role):
         tools.insert(4, "delete_file")
     if is_git:
