@@ -4,7 +4,8 @@
     mas chat --dm coder            # private 1-on-1 chat with one agent
     mas run "goal text"            # run one goal non-interactively and print the report
     mas agents                     # list agents
-    mas eval evaluation/dev_tasks/dev.jsonl [--limit 3] [--no-memory]   # run the evaluation harness
+    mas eval evaluation/dev_tasks/dev.jsonl [--limit 3] [--no-memory]   # run one JSONL evaluation suite
+    mas eval-test-cases ../test_cases [--no-memory]  # run the complete course dataset
     mas trace [run_id|last]        # Markdown timeline of a run (for reports)
     mas ui [--port 7860]           # minimal web UI (group chat, DMs, approvals)
     mas teams                      # list teams (general + the teams you imported)
@@ -98,6 +99,13 @@ def cmd_eval(args) -> None:
     print(json.dumps(summary, indent=2, ensure_ascii=False, default=str))
 
 
+def cmd_eval_test_cases(args) -> None:
+    from .evaluation.test_cases import run_test_cases
+    summary = run_test_cases(args.dataset, memory=not args.no_memory, verbose=not args.quiet,
+                             out_dir=args.out, only_scenario=args.only_scenario)
+    print(json.dumps(summary, indent=2, ensure_ascii=False, default=str))
+
+
 def cmd_trace(args) -> None:
     from .core.trace import export_trace
     from .settings import load_settings
@@ -185,6 +193,14 @@ def main(argv: list[str] | None = None) -> None:
     e.add_argument("--no-memory", action="store_true", help="disable agent memory (ablation)")
     e.add_argument("--quiet", action="store_true")
     e.set_defaults(fn=cmd_eval)
+
+    et = sub.add_parser("eval-test-cases", help="run the complete test_cases dataset and aggregate metrics")
+    et.add_argument("dataset", nargs="?", default="../test_cases", help="path to the test_cases folder")
+    et.add_argument("--only-scenario", default=None, help="run only one dataset folder")
+    et.add_argument("--no-memory", action="store_true", help="disable agent memory (ablation)")
+    et.add_argument("--out", default=None, help="output directory (default: evaluation/results/test_cases-<time>)")
+    et.add_argument("--quiet", action="store_true")
+    et.set_defaults(fn=cmd_eval_test_cases)
 
     t = sub.add_parser("trace", help="export a run as a Markdown timeline")
     t.add_argument("run_id", nargs="?", default="last")

@@ -61,6 +61,15 @@ Task format: `{"id", "category", "goal", "mode"?: "@agent", "answers"?: {...}, "
 `llm_judge`. A task passes when all its checks pass. Workspaces are wiped between tasks, memory is kept;
 every exception counts as a crash and the suite continues.
 
+To run the complete course dataset, including the ordered role-based scenarios, use:
+
+```bash
+.venv/bin/mas eval-test-cases ../test_cases
+```
+
+This produces one aggregate `results.json` and `report.md`. It excludes the duplicated
+`course_original` reference folder and preserves team state between Task 1 and Task 2.
+
 ## Metric definitions (both kinds)
 
 | Metric | Definition |

@@ -191,6 +191,7 @@ Run inside `multi-agent-platform/`. Every command takes `--team <name>` (default
 | `.venv/bin/mas export` | transcript, outputs, memory and metrics as a folder and zip |
 | `.venv/bin/mas reset` | archive chat, runs and files for a clean run (memory kept; `--wipe-memory` to clear it) |
 | `.venv/bin/mas eval evaluation/dev_tasks/dev.jsonl` | automatic evaluation harness (`--limit 3`, `--no-memory`) |
+| `.venv/bin/mas eval-test-cases ../test_cases` | run the complete course dataset and aggregate completion/time metrics |
 | `.venv/bin/mas trace last` | timeline of the last team run |
 | `.venv/bin/pytest -q` | unit tests (offline, mock LLM) |
 

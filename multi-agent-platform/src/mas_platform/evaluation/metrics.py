@@ -56,13 +56,16 @@ def report_markdown(title: str, metrics: dict[str, Any], results: list[dict[str,
                     memory_before: dict[str, Any], memory_after: dict[str, Any], config: dict[str, Any]) -> str:
     m = metrics
     goals_succeeded = sum(bool(r.get("passed")) and not bool(r.get("crashed")) for r in results)
+    subtask_counts = ""
+    if "subtasks_succeeded" in m and "subtasks_total" in m:
+        subtask_counts = f" ({m['subtasks_succeeded']}/{m['subtasks_total']})"
     lines = [
         f"# {title}", "",
         f"Config: {', '.join(f'{k}={v}' for k, v in config.items())}", "",
         "## Core metrics", "",
         "| Metric | Value |", "|---|---|",
         f"| Goal completion rate | **{m['goal_completion_rate']}%** ({goals_succeeded}/{m['tasks']}) |",
-        f"| Sub-task completion rate | {m['subtask_completion_rate']}% |",
+        f"| Sub-task completion rate | {m['subtask_completion_rate']}%{subtask_counts} |",
         f"| Check pass rate | {m['check_pass_rate']}% |",
         f"| Crash rate | {m['crash_rate']}% |",
         f"| Execution time total / mean / median / p90 | {m['time_total_s']}s / {m['time_mean_s']}s / {m['time_median_s']}s / {m['time_p90_s']}s |",
