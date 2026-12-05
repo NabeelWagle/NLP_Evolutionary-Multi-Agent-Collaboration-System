@@ -118,7 +118,8 @@ so a tech lead keeps its spec step but can't take specialists' work. Winners are
 ### 4.4 Plan approval and execution (`orchestration/controller.py`)
 The human approves the plan (or denies and says what to change, which triggers a new plan). Sub-tasks then
 run in dependency waves; independent ones run in parallel (`max_workers`). Each sub-task gets the results of
-its dependencies as context, and the files they produced are copied into its `inbox/<agent>/`.
+its direct dependencies as context. The files produced by every earlier step it builds on (directly or
+through other steps) are copied into its `inbox/<agent>/`, oldest first so a later version of a file wins.
 
 ### 4.5 Recovery and synthesis
 A failed sub-task is retried (`max_retries`, default 1) with the previous error as context. When the

@@ -190,3 +190,56 @@ def test_answers_to_planner_questions_reach_every_subtask_and_the_final_answer(s
     assert report.success
     assert "Mong Kok and Sha Tin" in seen["subtask"] and "Which branches?" in seen["subtask"]
     assert "Mong Kok and Sha Tin" in seen["synth"]
+
+
+def test_files_from_every_upstream_step_reach_the_last_step(settings):
+    """Software team, mid-test: build -> test -> fix -> release. The release step only depended on the
+    fix step, so it never received the code written in the build step."""
+    writes = {"build the app": [("app.py", "print('v1')"), ("notes.md", "draft")],
+              "test it": [("TEST_REPORT.md", "all pass")],
+              "fix defects": [("FIXES.md", "none"), ("notes.md", "final")],
+              "release it": []}
+    seen = {}
+
+    def script(messages, tools):
+        first = messages[0]["content"]
+        if tools is None:
+            if "planner" in first:
+                return LLMResponse(content=json.dumps({"subtasks": [
+                    {"id": "s1", "goal": "build the app", "assignee": "coder"},
+                    {"id": "s2", "goal": "test it", "assignee": "researcher", "depends_on": ["s1"]},
+                    {"id": "s3", "goal": "fix defects", "assignee": "coder", "depends_on": ["s2"]},
+                    {"id": "s4", "goal": "release it", "assignee": "writer", "depends_on": ["s3"]}]}))
+            if "final answer for the human" in first:
+                return LLMResponse(content="FINAL")
+            return LLMResponse(content='{"summary":"","lesson":"l","tags":[]}')
+        goal = next(g for g in writes if f"## Task\n{g}" in messages[1]["content"])
+        seen.setdefault(goal, messages[1]["content"])
+        done = sum(m["role"] == "tool" for m in messages)
+        if done < len(writes[goal]):
+            path, content = writes[goal][done]
+            return call("write_file", path=path, content=content)
+        return call("finish", answer=f"{goal}: done", success=True)
+
+    settings.orchestration.negotiate = False
+    settings.orchestration.parallel = False
+    p = build_platform(settings=settings, llm=MockLLMClient(script), human_mode="auto_approve")
+    assert p.controller.run_goal("build and ship an app").success
+    inbox = p.sandbox.workspace("writer") / "inbox"
+    assert (inbox / "coder/app.py").read_text() == "print('v1')"          # from s1, two steps back
+    assert (inbox / "researcher/TEST_REPORT.md").read_text() == "all pass"
+    assert (inbox / "coder/FIXES.md").read_text() == "none"
+    assert (inbox / "coder/notes.md").read_text() == "final"              # the later version wins
+    ctx = seen["release it"]
+    assert "Result from coder for 'fix defects'" in ctx                  # direct result in full
+    assert "Files from earlier steps" in ctx and "inbox/researcher/: TEST_REPORT.md" in ctx
+    assert "Result from researcher" not in ctx                          # earlier steps: files, not results
+
+
+def test_ancestors_follow_chains_and_survive_cycles():
+    from mas_platform.core.schemas import Task
+    from mas_platform.orchestration.controller import Controller
+    a, b, c = Task(goal="a"), Task(goal="b"), Task(goal="c")
+    a.depends_on, b.depends_on, c.depends_on = [c.id], [a.id], [b.id]       # a cycle
+    store = type("S", (), {"get": staticmethod({t.id: t for t in (a, b, c)}.__getitem__)})()
+    assert {t.goal for t in Controller._ancestors(c, store)} == {"a", "b"}
