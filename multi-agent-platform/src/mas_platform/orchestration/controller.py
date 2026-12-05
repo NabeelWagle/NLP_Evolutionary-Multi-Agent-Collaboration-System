@@ -247,6 +247,10 @@ class Controller:
             task.status = TaskStatus.SUCCEEDED if out and out.success else TaskStatus.FAILED
             task.result, task.error = (out.answer, out.error) if out else ("", "no outcome")
             task.artifacts = sorted(self._artifacts_from_log(task))
+            if task.status == TaskStatus.SUCCEEDED:
+                note = self._hand_back_edits(task, channel)
+                if note:
+                    task.result = f"{task.result}\n\n{note}".strip()
             task.metadata.update({"steps": out.steps if out else 0, "attempts": attempts,
                                   "tool_calls": out.tool_calls if out else []})
         except Exception as e:  # keep one broken sub-task from killing the run
@@ -313,6 +317,50 @@ class Controller:
                 except (ValueError, OSError):
                     continue
         return artifacts
+
+    def _hand_back_edits(self, task: Task, channel: str) -> str:
+        """A reviewer that edits a teammate's file only changes its own inbox copy. Copy those edits back to
+        the author's file (keeping the author's previous version under _scratch/) so the correction is
+        really made. If the author changed the file during the review, keep the author's version and say so.
+        In-class test 9: the editor-in-chief fixed the caption in its copy and the article never changed."""
+        import shutil
+
+        team = set(self.registry.ids())
+        applied, skipped = [], []
+        for art in task.artifacts:
+            try:
+                parts = self._rel_to_workspace(task.assignee, art).parts
+            except ValueError:
+                continue
+            if len(parts) < 3 or parts[0] != "inbox" or parts[1] not in team or parts[1] == task.assignee:
+                continue
+            author, rel = parts[1], Path(*parts[2:]).as_posix()
+            try:
+                src = self.sandbox.resolve(task.assignee, Path(*parts).as_posix())
+                dst = self.sandbox.resolve(author, rel)
+                if not src.is_file() or not dst.is_file():
+                    continue          # only edits to a file the author has; new files stay with the reviewer
+                if src.read_bytes() == dst.read_bytes():
+                    continue
+                if task.started_at and dst.stat().st_mtime > task.started_at:
+                    skipped.append(f"{author}:{rel}")
+                    continue
+                backup = self.sandbox.resolve(author, f"_scratch/before-{task.id}/{rel}")
+                backup.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copy2(dst, backup)
+                shutil.copyfile(src, dst)
+                applied.append(f"{author}:{rel}")
+            except Exception:
+                continue
+        lines = []
+        if applied:
+            lines.append(f"Edits to teammates' files were applied to the originals: {', '.join(applied)}.")
+        if skipped:
+            lines.append(f"Not applied, the author changed the file during this step: {', '.join(skipped)}. "
+                         "The author should merge the edits from the reviewer's inbox copy.")
+        if lines:
+            self.bus.post(channel, self.manager_id, " ".join(lines), kind=MessageKind.SYSTEM, task_id=task.id)
+        return " ".join(lines)
 
     def _rel_to_workspace(self, agent_id: str, path: str) -> Path:
         return Path(path).resolve().relative_to(self.sandbox.workspace(agent_id).resolve())

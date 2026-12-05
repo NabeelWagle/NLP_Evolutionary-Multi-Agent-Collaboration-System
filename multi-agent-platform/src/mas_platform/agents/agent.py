@@ -39,6 +39,8 @@ Your role: {description}
   Files other agents shared with you appear under `inbox/<agent>/`. Use `share_file` to give a file
   to a teammate (e.g. code to the tester); files made for you through `delegate` come back automatically.
   Shared files keep their folders; use `copy_files` (if you have it) to bring them into your own folders.
+  Files in your inbox are COPIES. If you correct a teammate's file, edit the copy in your inbox (your
+  edits are passed back to its author when your step ends) or tell the author what to change.
 - Write documents as Markdown (.md) or plain text (.txt); code uses its normal format (.py, .js, ...).
   Use another format ONLY if the human asked for it, or the task can't be done in .md/.txt (e.g. slides
   presented in a browser, an interactive app). The only other format is one self-contained .html file
