@@ -212,7 +212,7 @@ class Controller:
                 task.status, task.error = TaskStatus.FAILED, f"Dependency failed: {[d.id for d in failed]}"
                 store.update(task)
                 return
-            context = self._dependency_context(task, deps)
+            context = self._dependency_context(task, deps, store)
             if getattr(self, "_context", ""):
                 context = f"## Conversation with the human so far\n{self._context}\n\n{context}"
             agent = self.registry.get(task.assignee)
@@ -250,21 +250,50 @@ class Controller:
             task.status, task.error, task.finished_at = TaskStatus.FAILED, f"{type(e).__name__}: {e}", time.time()
         store.update(task)
 
-    def _dependency_context(self, task: Task, deps: list[Task]) -> str:
+    def _dependency_context(self, task: Task, deps: list[Task], store: TaskStore | None = None) -> str:
+        """Results of the direct dependencies, plus the files of EVERY earlier step this one builds on.
+        Only passing direct dependencies lost work: a release step after a bug-fix step never got the
+        original code, and a reviewer after the editor never got the reporter's evidence."""
+        earlier = [t for t in self._ancestors(task, store) if t.id not in task.depends_on] if store else []
+        shared_by: dict[str, list[str]] = {}
+        # oldest first, so a file changed again by a later step arrives in its latest version
+        for d in sorted([*earlier, *deps], key=lambda t: t.finished_at or 0):
+            if d.assignee == task.assignee or d.status != TaskStatus.SUCCEEDED:
+                continue
+            for art in d.artifacts:
+                try:
+                    rel = Path(self._rel_to_workspace(d.assignee, art)).as_posix()
+                    self.sandbox.share(d.assignee, rel, task.assignee)
+                    if rel not in shared_by.setdefault(d.id, []):
+                        shared_by[d.id].append(rel)
+                except Exception:
+                    continue
         parts = []
-        for d in deps:  # pass results + share produced files into the assignee's inbox
-            shared = []
-            if d.assignee != task.assignee:
-                for art in d.artifacts:
-                    try:
-                        rel = str(self._rel_to_workspace(d.assignee, art))
-                        self.sandbox.share(d.assignee, rel, task.assignee)
-                        shared.append(Path(rel).as_posix())
-                    except Exception:
-                        continue
-            files = f" (files in inbox/{d.assignee}/: {', '.join(shared)})" if shared else ""
-            parts.append(f"### Result from {d.assignee} for '{d.goal[:80]}'{files}\n{d.result}")
+        for d in deps:
+            files = shared_by.get(d.id)
+            note = f" (files in inbox/{d.assignee}/: {', '.join(files)})" if files else ""
+            parts.append(f"### Result from {d.assignee} for '{d.goal[:80]}'{note}\n{d.result}")
+        older = [f"- {d.assignee}: '{d.goal[:80]}' -> inbox/{d.assignee}/: {', '.join(shared_by[d.id])}"
+                 for d in earlier if shared_by.get(d.id)]
+        if older:
+            parts.append("### Files from earlier steps this one builds on\n" + "\n".join(older))
         return "\n\n".join(parts)
+
+    @staticmethod
+    def _ancestors(task: Task, store: TaskStore) -> list[Task]:
+        """Every step this one depends on, directly or through other steps (cycle-safe)."""
+        seen: dict[str, Task] = {}
+        todo = list(task.depends_on)
+        while todo:
+            tid = todo.pop()
+            if tid in seen or tid == task.id:
+                continue
+            try:
+                seen[tid] = store.get(tid)
+            except (KeyError, FileNotFoundError):
+                continue
+            todo.extend(seen[tid].depends_on)
+        return list(seen.values())
 
     def _artifacts_from_log(self, task: Task) -> set[str]:
         agent = self.registry.get(task.assignee)
