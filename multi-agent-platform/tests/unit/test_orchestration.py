@@ -190,3 +190,35 @@ def test_answers_to_planner_questions_reach_every_subtask_and_the_final_answer(s
     assert report.success
     assert "Mong Kok and Sha Tin" in seen["subtask"] and "Which branches?" in seen["subtask"]
     assert "Mong Kok and Sha Tin" in seen["synth"]
+
+
+def test_every_subtask_sees_the_full_original_request(settings):
+    """In-class test 9: the mock materials sat at the end of a long request; the reporter's sub-task only had
+    the planner's one-line goal and a chat history cut to 600 characters, so it had to ask for them."""
+    materials = "[MOCK 1] Ceramic mug: making it 2.0 kg CO2e, each wash 0.02 kg CO2e."
+    request = "Check this headline for students. " + "Background. " * 120 + materials + " Use only these."
+    seen = []
+
+    def script(messages, tools):
+        first = messages[0]["content"]
+        if tools is None:
+            if "planner" in first:
+                return LLMResponse(content='{"subtasks":[{"id":"s1","goal":"build an evidence brief","assignee":"researcher"},'
+                                           '{"id":"s2","goal":"write the article","assignee":"writer","depends_on":["s1"]}]}')
+            if "final answer for the human" in first:
+                return LLMResponse(content="FINAL")
+            return LLMResponse(content='{"summary":"","lesson":"l","tags":[]}')
+        if not any(m["role"] == "tool" for m in messages):
+            seen.append(messages[1]["content"])
+        return call("finish", answer="ok", success=True)
+
+    settings.orchestration.negotiate = False
+    p = build_platform(settings=settings, llm=MockLLMClient(script), human_mode="auto_approve")
+    assert p.controller.run_goal(request).success
+    assert len(seen) == 2 and all(materials in s and "original request" in s for s in seen)
+
+
+def test_request_block_is_bounded():
+    from mas_platform.orchestration.controller import MAX_REQUEST_CHARS, _request_block
+    block = _request_block("x" * (MAX_REQUEST_CHARS + 500))
+    assert block.count("x") == MAX_REQUEST_CHARS and "[truncated]" in block

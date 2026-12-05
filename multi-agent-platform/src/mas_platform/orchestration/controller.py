@@ -123,6 +123,7 @@ class Controller:
                     plan = self.planner.plan(goal, extra_context=extra)
             self.bus.post(channel, self.manager_id, self._plan_text(plan), kind=MessageKind.SYSTEM, task_id=root.id)
             self._context = "\n\n".join(p for p in (context, qa.strip()) if p)
+            self._request = goal   # sub-tasks only get a one-line goal; the request may carry their materials
 
             self._execute(self._create_tasks(plan.subtasks, root, store), store, channel)
 
@@ -215,6 +216,8 @@ class Controller:
             context = self._dependency_context(task, deps)
             if getattr(self, "_context", ""):
                 context = f"## Conversation with the human so far\n{self._context}\n\n{context}"
+            if getattr(self, "_request", ""):
+                context = _request_block(self._request) + context
             agent = self.registry.get(task.assignee)
             task.status, task.started_at = TaskStatus.RUNNING, time.time()
             store.update(task)
@@ -306,3 +309,15 @@ class Controller:
             dep = f" (after {', '.join(s.depends_on)})" if s.depends_on else ""
             lines.append(f"  {s.id}. [{s.assignee}] {s.goal}{dep}")
         return "\n".join(lines)
+
+
+MAX_REQUEST_CHARS = 20000
+
+
+def _request_block(request: str) -> str:
+    """The human's request word for word: data, rules and limits in it (e.g. mock materials, word counts)
+    are lost if a sub-task only sees the planner's one-line summary or the shortened chat history."""
+    text = request if len(request) <= MAX_REQUEST_CHARS else request[:MAX_REQUEST_CHARS] + "\n...[truncated]"
+    return ("## The human's original request (verbatim; your step is only part of it, "
+            "but follow its materials and constraints)\n" + text + "\n\n")
+
