@@ -27,9 +27,13 @@ Team change log for design decisions, experiments, and milestone work.
 | 2026-11-16 | LIU Jiayu | copy_files tool; git_commit hints when the work is still in inbox/ | Release manager could not commit the project the developer shared |
 | 2026-11-16 | LIU Jiayu | git_tag, git_pull, tag support in git_push | Release manager needs versions and must be able to sync before pushing |
 | 2026-11-19 | Nabeel Wagle | Step-budget warning and progress note; retry continues instead of restarting | Newsroom test: fact_checker and editor hit the 40-step limit and the retry redid all the work |
+| 2026-11-19 | GU Tianyang | Search falls back DuckDuckGo → Bing → Wikipedia; only HKGAI/DeepSeek hosts accepted; plain-text format checks in file tools, sharing and export | Close the remaining spec gaps (2.3 search reliability, 2.4 formats, 2.6 LLM backbone) |
 | 2026-11-20 | Nabeel Wagle | API outage shown clearly; save-early rule, stronger step warning, fallback progress note; every agent gets run_python | Full test run: course reviewer ran out of steps, an empty progress note, budget role without Python |
 | 2026-11-20 | Nabeel Wagle | Human's answers reach every sub-task and the final answer; planner keeps a question asked before any steps | Second full test run: analytics lead said it had no context; course summary said no questions were asked |
 | 2026-11-20 | Nabeel Wagle | HTML only when the human asks for it or approves it; PDF/Word/PPT/Excel stay blocked | Mid Test Fund Task 2 requires HTML slides; blocking HTML completely made it impossible |
+| 2026-11-22 | GU Tianyang | `mas eval-test-cases`: runs the dev set and every scenario, aggregates goal/sub-task completion and execution time; first full results | Spec section 3: one command for the full test-set metrics |
+| 2026-11-25 | Nabeel Wagle | In-class final test (Test 9) run live: 4/4 sub-tasks in 256 s | Final test set; found the missing-original-request and reviewer-edit gaps |
 | 2026-12-05 | LIU Jiayu | Sub-tasks receive files from every upstream step, not only direct dependencies | Software-team test: release (after fix) would not get the code written in the build step |
 | 2026-12-05 | LIU Jiayu | Every sub-task gets the human's original request verbatim | In-class test 9: the reporter could not see the mock materials (planner summary + chat cut to 600 chars) |
 | 2026-12-05 | LIU Jiayu | A reviewer's edits to a teammate's file are handed back to the author's original | In-class test 9: the editor-in-chief fixed its inbox copy, the article itself never changed |
+| 2026-12-05 | Nabeel Wagle | Test Results and Performance Report, commit-history screenshots | Final deliverables (spec section 4) |

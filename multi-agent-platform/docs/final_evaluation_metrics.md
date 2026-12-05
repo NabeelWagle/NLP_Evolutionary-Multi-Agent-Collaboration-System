@@ -2,6 +2,11 @@
 
 Config: dataset=test_cases, memory=True, suites=4
 
+> Note: the memory-evolution table is empty because this harness run did not report
+> per-agent lessons. The Fund failures (about 35 s each) happened at the planning step, most likely
+> during an HKGAI API outage. See [performance_report.md](performance_report.md) sections 3.4 and 5 for the
+> analysis and the memory results from the UI runs.
+
 ## Core metrics
 
 | Metric | Value |
