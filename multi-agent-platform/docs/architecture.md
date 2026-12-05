@@ -123,6 +123,10 @@ through other steps) are copied into its `inbox/<agent>/`, oldest first so a lat
 It also gets the human's original request word for word (up to 20,000 characters), so materials and rules
 in the request (data, word limits, "use only these sources") reach the agent doing the work, not only the
 planner.
+When a step edits a teammate's file in its inbox (e.g. a reviewer correcting the editor's article), the
+edits are copied back to the author's file at the end of the step; the author's previous version is kept in
+`_scratch/before-<task>/`. If the author changed the file during that step, the edits are not applied and the
+group is told.
 
 ### 4.5 Recovery and synthesis
 A failed sub-task is retried (`max_retries`, default 1) with the previous error as context. When the

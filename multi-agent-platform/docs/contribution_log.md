@@ -32,3 +32,4 @@ Team change log for design decisions, experiments, and milestone work.
 | 2026-11-20 | Nabeel Wagle | HTML only when the human asks for it or approves it; PDF/Word/PPT/Excel stay blocked | Mid Test Fund Task 2 requires HTML slides; blocking HTML completely made it impossible |
 | 2026-12-05 | LIU Jiayu | Sub-tasks receive files from every upstream step, not only direct dependencies | Software-team test: release (after fix) would not get the code written in the build step |
 | 2026-12-05 | LIU Jiayu | Every sub-task gets the human's original request verbatim | In-class test 9: the reporter could not see the mock materials (planner summary + chat cut to 600 chars) |
+| 2026-12-05 | LIU Jiayu | A reviewer's edits to a teammate's file are handed back to the author's original | In-class test 9: the editor-in-chief fixed its inbox copy, the article itself never changed |

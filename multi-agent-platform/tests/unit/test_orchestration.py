@@ -275,3 +275,63 @@ def test_request_block_is_bounded():
     from mas_platform.orchestration.controller import MAX_REQUEST_CHARS, _request_block
     block = _request_block("x" * (MAX_REQUEST_CHARS + 500))
     assert block.count("x") == MAX_REQUEST_CHARS and "[truncated]" in block
+
+
+def test_reviewer_edits_reach_the_authors_file(settings):
+    """In-class test 9: the editor-in-chief corrected the caption in its inbox copy of the article, the run
+    reported the fix as done, and the editor's article never changed."""
+    seen = {}
+
+    def script(messages, tools):
+        first = messages[0]["content"]
+        if tools is None:
+            if "planner" in first:
+                return LLMResponse(content=json.dumps({"subtasks": [
+                    {"id": "s1", "goal": "write the article", "assignee": "writer"},
+                    {"id": "s2", "goal": "review the article", "assignee": "coder", "depends_on": ["s1"]},
+                    {"id": "s3", "goal": "publish it", "assignee": "researcher", "depends_on": ["s2"]}]}))
+            if "final answer for the human" in first:
+                return LLMResponse(content="FINAL")
+            return LLMResponse(content='{"summary":"","lesson":"l","tags":[]}')
+        task = messages[1]["content"]
+        done = sum(m["role"] == "tool" for m in messages)
+        if "## Task\nwrite the article" in task and done == 0:
+            return call("write_file", path="article.md", content="Water: 1 L vs 0.5 L.\n")
+        if "## Task\nreview the article" in task and done == 0:
+            return call("update_file", path="inbox/writer/article.md", old="1 L vs", new="1 L per wash vs")
+        if "## Task\npublish it" in task:
+            seen["publish"] = task
+        return call("finish", answer="ok", success=True)
+
+    settings.orchestration.negotiate = False
+    settings.orchestration.parallel = False
+    p = build_platform(settings=settings, llm=MockLLMClient(script), human_mode="auto_approve")
+    assert p.controller.run_goal("write and review an article").success
+    writer = p.sandbox.workspace("writer")
+    assert (writer / "article.md").read_text() == "Water: 1 L per wash vs 0.5 L.\n"
+    backups = list((writer / "_scratch").rglob("article.md"))
+    assert len(backups) == 1 and backups[0].read_text() == "Water: 1 L vs 0.5 L.\n"
+    assert "applied to the originals: writer:article.md" in seen["publish"]     # later steps are told
+    assert any("applied to the originals" in m.content for m in p.bus.history("group:main"))
+    assert "article.md" not in [r for r, _ in p.sandbox.list_outputs("writer") if "_scratch" in r]
+
+
+def test_edits_are_not_handed_back_over_the_authors_newer_version(settings):
+    import os
+    from mas_platform.core.schemas import Task, TaskStatus
+    p = build_platform(settings=settings, llm=MockLLMClient([]), human_mode="auto_approve")
+    author = p.sandbox.workspace("writer") / "notes.md"
+    author.write_text("v1")
+    p.sandbox.share("writer", "notes.md", "researcher")
+    copy = p.sandbox.workspace("researcher") / "inbox/writer/notes.md"
+    copy.write_text("reviewed v1")
+    (p.sandbox.workspace("researcher") / "inbox/writer/new.md").write_text("reviewer's own file")
+    task = Task(goal="review", assignee="researcher", status=TaskStatus.SUCCEEDED, started_at=time.time() - 60,
+                artifacts=[str(copy), str(copy.parent / "new.md")])
+    author.write_text("v2 by the author")                         # changed while the review ran
+    note = p.controller._hand_back_edits(task, "group:main")
+    assert author.read_text() == "v2 by the author" and "Not applied" in note and "writer:notes.md" in note
+    assert not (p.sandbox.workspace("writer") / "new.md").exists()
+    os.utime(author, (time.time() - 120, time.time() - 120))       # untouched since before the review
+    assert "applied to the originals" in p.controller._hand_back_edits(task, "group:main")
+    assert author.read_text() == "reviewed v1"
