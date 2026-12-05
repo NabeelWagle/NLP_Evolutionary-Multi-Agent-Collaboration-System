@@ -120,6 +120,9 @@ The human approves the plan (or denies and says what to change, which triggers a
 run in dependency waves; independent ones run in parallel (`max_workers`). Each sub-task gets the results of
 its direct dependencies as context. The files produced by every earlier step it builds on (directly or
 through other steps) are copied into its `inbox/<agent>/`, oldest first so a later version of a file wins.
+It also gets the human's original request word for word (up to 20,000 characters), so materials and rules
+in the request (data, word limits, "use only these sources") reach the agent doing the work, not only the
+planner.
 
 ### 4.5 Recovery and synthesis
 A failed sub-task is retried (`max_retries`, default 1) with the previous error as context. When the

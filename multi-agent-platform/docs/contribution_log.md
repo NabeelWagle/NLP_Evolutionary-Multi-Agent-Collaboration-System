@@ -31,3 +31,4 @@ Team change log for design decisions, experiments, and milestone work.
 | 2026-11-20 | Nabeel Wagle | Human's answers reach every sub-task and the final answer; planner keeps a question asked before any steps | Second full test run: analytics lead said it had no context; course summary said no questions were asked |
 | 2026-11-20 | Nabeel Wagle | HTML only when the human asks for it or approves it; PDF/Word/PPT/Excel stay blocked | Mid Test Fund Task 2 requires HTML slides; blocking HTML completely made it impossible |
 | 2026-12-05 | LIU Jiayu | Sub-tasks receive files from every upstream step, not only direct dependencies | Software-team test: release (after fix) would not get the code written in the build step |
+| 2026-12-05 | LIU Jiayu | Every sub-task gets the human's original request verbatim | In-class test 9: the reporter could not see the mock materials (planner summary + chat cut to 600 chars) |
