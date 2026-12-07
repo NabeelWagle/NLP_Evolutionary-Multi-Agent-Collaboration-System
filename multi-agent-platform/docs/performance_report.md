@@ -35,7 +35,7 @@ stricter test.
 | Set | Teams and tasks | How it was run |
 |---|---|---|
 | Mid-term test set | Software Development Team, Newsroom, Securities Fund; 2 tasks each, posted in order to the same group | Web UI, human answers questions and approves plans |
-| Our extra scenarios (`custom_test_cases/`) | Travel Agency, Data Analytics, Course Design; 2 tasks each, the second one changes the first | Web UI, same way |
+| Our extra scenarios | Travel Agency, Data Analytics, Course Design; 2 tasks each, the second one changes the first | Web UI, same way |
 | In-class final test | Test 9, reusable-cup headline fact-check (newsroom-style team of 4) | Web UI, live in class within the 15-minute limit |
 | Development set (`evaluation/dev_tasks/dev.jsonl`) | 12 single tasks: file, code, research, delegation, HITL, git, writing | `mas eval` / `mas eval-test-cases`, automatic checks and an LLM judge |
 
