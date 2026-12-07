@@ -62,7 +62,8 @@ asks you first. PDF, Word, PowerPoint and Excel are never generated.
 
 Full design: [System Architecture Document](multi-agent-platform/docs/architecture.md) ·
 module contracts: [interfaces](multi-agent-platform/docs/interfaces.md) ·
-evaluation: [evaluation protocol](multi-agent-platform/docs/evaluation_protocol.md).
+evaluation: [evaluation protocol](multi-agent-platform/docs/evaluation_protocol.md) ·
+results: [Test Results and Performance Report](multi-agent-platform/docs/performance_report.md).
 
 ---
 
