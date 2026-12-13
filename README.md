@@ -8,6 +8,10 @@ to each other, ask you when something is unclear or risky, run real tools in the
 Built for ARIN5202 (HKUST) on the **HKGAI** LLM API (DeepSeek also works). The UI is minimal (Gradio); the
 work is in the orchestration backend.
 
+**Submission documents (PDF):** [System Architecture Document](ARIN5202_Architecture_Document.pdf) ·
+[Test Results and Performance Report](ARIN5202_Final_Report.pdf)
+(LaTeX sources in `multi-agent-platform/docs/architecture/` and `multi-agent-platform/docs/report/`).
+
 ---
 
 ## What it does
