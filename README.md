@@ -133,9 +133,25 @@ If you get `permission denied`, run `chmod +x start.sh` once.
 4. **Answer the agents:** when an agent asks a question or needs permission, a yellow card appears with an
    answer box or **Approve / Deny**. The status tag shows *Ready*, *Agents working…* or *Waiting for you*.
 5. **Files tab:** preview anything the agents produced, open HTML pages and slides in a new browser tab,
-   download files, **Export for grading**, or **Start fresh**.
-6. **Results and memory tab:** completion rate and execution time, each agent's lessons, and its private folder.
-7. **Import a team** (sidebar): upload a role file to create a new team.
+   download files, or **Export this chat** (dialogue, files, memory and metrics).
+6. **Task progress tab:** follow the latest run or select an earlier one. See each task's owner, dependencies,
+   status, elapsed time and retry count. Select a row for details and expand **Tool activity**.
+7. **Results tab:** **Overview** shows completion/time/token cards; **Execution history** lists requests;
+   **Agent memory** filters lessons by agent. The run picker scopes all three sections. Paths are under
+   **Storage and isolation**; older lessons with unidentified sources remain under **All runs**.
+8. **Chat layout:** the conversation uses the available window height, with the input at the bottom of
+   the chat panel. Empty chats show a short prompt to enter a question or deliverable.
+9. **Import a team** (sidebar): upload a role file to create a new team.
+10. **New chat / History** (sidebar): start an independent conversation, or select a previous one to
+    view and continue it. Titles come from the first message and appear in compact single-line rows
+    without timestamps; hover to read a truncated title. History survives restarts. Each chat has
+    its own group chat, DMs, files, task progress, results and agent memory. The chat's clear icon also
+    starts a new conversation, keeping the previous one in History. Background work continues when
+    you switch chats; a waiting chat is marked in the list.
+
+Existing team data is retained in place as the original history entry. New conversations are stored
+under that team's `runtime/.../conversations/chat_<id>/`. Use **Export this chat** for a selected web
+conversation; CLI commands continue to use the original team runtime.
 
 ---
 
@@ -166,7 +182,7 @@ are chosen per role. Check the result in `configs/teams/lab.yaml`.
 .venv/bin/mas --team lab export
 ```
 
-To see the metrics at any time (also shown in the UI's *Results and memory* tab):
+To see the metrics at any time (also shown in the UI's *Results* tab):
 ```bash
 .venv/bin/mas --team lab metrics
 ```

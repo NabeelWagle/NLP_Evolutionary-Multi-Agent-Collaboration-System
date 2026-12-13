@@ -207,7 +207,7 @@ All of them record how long the human took (`wait_s`), so it can be left out of 
   usefulness = (helped + 1) / (uses + 2). Lessons that keep helping rise, unhelpful ones sink.
 - **Consolidation**: every 10 new lessons (and after an evaluation run), the most useful do's and the
   pitfalls are written to `playbook.md`.
-- **Visible to the human**: the UI "Results and memory" tab lists each agent's latest lessons with usage and
+- **Visible to the human**: the UI "Results" tab lists each agent's latest lessons with usage and
   usefulness; exports include `memory/<agent>.md`; metrics show lessons before/after a run (§10).
 
 ## 8. Workspace isolation and sandbox (JI Guangning; workspace guard by Nabeel Wagle)
@@ -278,7 +278,7 @@ existing `.html` file needs no new approval, so a follow-up task can extend an a
   completion rate, crash rate, execution time total/mean/median/p90 both wall clock and agents-only,
   human waiting time, questions and approvals, retries and re-plans, LLM calls and tokens, and memory
   evolution per agent (lessons before the first run vs now, from successes/failures, times used, usefulness).
-  Shown in the UI "Results and memory" tab, printed by `mas --team X metrics`, and saved in every export.
+  Shown in the UI "Results" tab, printed by `mas --team X metrics`, and saved in every export.
 - **Export for grading** (`mas --team X export` or the UI button): `transcript.md` (whole dialogue), `metrics.md`
   and `metrics.json`, `team.md`, `outputs/<agent>/...`, `memory/<agent>.md`, plus a zip.
 - **Clean runs**: `mas --team X reset` (UI "Start fresh") archives chat, run log, checkpoints and workspaces to
@@ -290,7 +290,7 @@ existing `.html` file needs no new approval, so a follow-up task can extend an a
 (only for the Docker backend) Docker, then starts. The Gradio page (`ui/web.py`, `mas ui`) has a team picker
 and "Import a team", the group chat and one DM per agent, a status tag (ready / working / waiting for you),
 a question/permission card, a **Files** tab (preview and download supported files, export, start fresh) and a
-**Results and memory** tab. Agents run in a background thread;
+**Results** tab. Agents run in a background thread;
 the page polls the bus once per second. The CLI (`mas chat`, `mas chat --dm <agent>`, `mas run`) offers the
 same chats in a terminal.
 

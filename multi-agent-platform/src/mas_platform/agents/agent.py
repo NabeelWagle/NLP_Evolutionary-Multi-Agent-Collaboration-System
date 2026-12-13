@@ -10,11 +10,15 @@ Memory: relevant lessons are retrieved before the task and a reflection is store
 """
 from __future__ import annotations
 
+from contextlib import nullcontext
+
 import json
+import time
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Callable
 
 from ..core.events import DEFAULT_GROUP, MessageBus
+from ..core.runlog import active_task
 from ..core.schemas import AgentOutcome, MessageKind, Task, ToolResult
 from ..memory import JsonMemoryStore, format_lessons, reflect, retrieve
 from ..settings import AgentSpec
@@ -174,7 +178,11 @@ class Agent:
                           settings=self.settings, human=self.human, task_id=task.id)
         calls: list[dict[str, Any]] = []
         max_steps = self.settings.runtime.max_agent_steps
-        self.bus.post(channel, self.id, f"Starting: {task.goal[:200]}", kind=MessageKind.SYSTEM, task_id=task.id)
+        run_id = task.metadata.get("run_id") or task.id
+        self.bus.post(channel, self.id, f"Starting: {task.goal[:200]}", kind=MessageKind.SYSTEM,
+                      task_id=task.id, metadata={"event": "task_started", "run_id": run_id, "goal": task.goal,
+                                                "parent_id": task.parent_id,
+                                                "delegated": bool(task.metadata.get("delegated"))})
 
         outcome: AgentOutcome | None = None
         step = 0
@@ -206,7 +214,23 @@ class Agent:
                         )
                         result = ToolResult(ok=True, output="finished")
                     else:
-                        result = self._call_tool(ctx, tc.name, tc.arguments, channel, depth)
+                        tool_started = time.time()
+                        self.bus.post(channel, self.id, f"Running {tc.name}", kind=MessageKind.SYSTEM,
+                                      task_id=task.id,
+                                      metadata={"event": "tool_started", "tool": tc.name, "run_id": run_id})
+                        scope = (self.human.task_context(task.id)
+                                 if hasattr(self.human, "task_context") else nullcontext())
+                        with scope:
+                            token = active_task.set((run_id, task.id))
+                            try:
+                                result = self._call_tool(ctx, tc.name, tc.arguments, channel, depth)
+                            finally:
+                                active_task.reset(token)
+                        self.bus.post(channel, self.id, f"{tc.name}: {'OK' if result.ok else 'failed'}",
+                                      kind=MessageKind.SYSTEM, task_id=task.id,
+                                      metadata={"event": "tool_finished", "tool": tc.name,
+                                                "run_id": run_id, "ok": result.ok, "error": result.error,
+                                                "duration_s": round(time.time() - tool_started, 3)})
                         calls.append({"tool": tc.name, "args": _short(tc.arguments), "ok": result.ok})
                     messages.append({"role": "tool", "tool_call_id": tc.id, "content": result.to_llm()})
                 if outcome:
@@ -223,9 +247,10 @@ class Agent:
         if outcome.error:
             text = f"FAILED: {outcome.error}" + (f"\nProgress so far:\n{outcome.answer}" if outcome.answer else "")
         self.bus.post(channel, self.id, text,
-                      kind=MessageKind.TASK_RESULT, task_id=task.id, metadata={"success": outcome.success})
+                      kind=MessageKind.TASK_RESULT, task_id=task.id,
+                      metadata={"success": outcome.success, "run_id": run_id})
         if learn and self.settings.memory.enabled:
-            self.learn(task.goal, outcome)
+            self.learn(task.goal, outcome, run_id=run_id)
             try:  # evolution signal: which injected lessons were present when we succeeded/failed
                 self.memory.mark_used([r.id for r in used_lessons], outcome.success)
             except Exception as e:
@@ -309,11 +334,15 @@ class Agent:
         return ("- Files in my workspace: " + (", ".join(files) or "none") +
                 "\n- Last actions: " + ("; ".join(actions[-6:]) or "none"))
 
-    def learn(self, goal: str, outcome: AgentOutcome) -> None:
+    def learn(self, goal: str, outcome: AgentOutcome, *, run_id: str | None = None) -> None:
         if outcome.error and outcome.error.startswith(("LLMError", "LLMFatalError")):
             return  # infrastructure outage, not a lesson about the task
         try:
-            self.memory.add(reflect(self.llm, self.id, goal, outcome))
+            record = reflect(self.llm, self.id, goal, outcome)
+            record.metadata["run_id"] = run_id or outcome.task_id
+            record.metadata["sources"] = [{"run_id": run_id or outcome.task_id,
+                                           "task_id": outcome.task_id, "ts": record.ts}]
+            self.memory.add(record)
         except Exception as e:
             print(f"[{self.id}] memory write failed: {e}")
 

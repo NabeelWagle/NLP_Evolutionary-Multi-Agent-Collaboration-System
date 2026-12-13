@@ -10,10 +10,12 @@ from __future__ import annotations
 import json
 import threading
 import time
+from contextvars import ContextVar
 from pathlib import Path
 from typing import Any
 
 _lock = threading.Lock()
+active_task: ContextVar[tuple[str, str] | None] = ContextVar("mas_active_task", default=None)
 
 
 def runs_path(runtime_root: Path) -> Path:

@@ -38,7 +38,14 @@ class TaskStore:
         with self._lock:
             return [t for t in self.tasks.values() if t.status == status]
 
+    def snapshot(self) -> dict[str, dict]:
+        """Detached task data for UI readers; callers cannot mutate the live store."""
+        with self._lock:
+            return {k: v.model_dump(mode="json") for k, v in self.tasks.items()}
+
     def save(self) -> None:
         with self._lock:
-            data = {k: v.model_dump(mode="json") for k, v in self.tasks.items()}
-            self.path.write_text(json.dumps(data, indent=2))
+            data = self.snapshot()
+            temporary = self.path.with_suffix(".tmp")
+            temporary.write_text(json.dumps(data, indent=2), encoding="utf-8")
+            temporary.replace(self.path)

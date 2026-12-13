@@ -20,7 +20,7 @@ from typing import Any
 from pydantic import BaseModel, Field
 
 from ..agents.registry import AgentRegistry
-from ..core.runlog import append_run, run_clock, runs_path, stop_clock
+from ..core.runlog import active_task, append_run, run_clock, runs_path, stop_clock
 from ..core.events import DEFAULT_GROUP, MessageBus
 from ..core.schemas import AgentOutcome, MessageKind, Plan, SubtaskPlan, Task, TaskStatus, new_id
 from ..llm import LLMError
@@ -77,13 +77,35 @@ class Controller:
         self.replan_on_failure = getattr(orch, "replan_on_failure", True)
         self.approve_plans = getattr(getattr(settings, "human", None), "approve_plans", False)
         self.runs_file = runs_path(Path(checkpoint_dir).parent)   # metrics for every human request
+        self.current_store: TaskStore | None = None
 
     # ------------------------------------------------------------------
     def delegate(self, from_agent: str, to_agent: str, goal: str, depth: int) -> AgentOutcome:
         """Called by Agent.delegate tool: one agent assigning work to another."""
         self.bus.post(DEFAULT_GROUP, from_agent, f"@{to_agent} {goal}", kind=MessageKind.TASK_ASSIGN)
-        task = Task(goal=goal, assignee=to_agent, created_by=from_agent)
-        return self.registry.get(to_agent).run_task(task, depth=depth)
+        origin = active_task.get()
+        task = Task(goal=goal, assignee=to_agent, created_by=from_agent,
+                    parent_id=origin[1] if origin else None,
+                    metadata={"run_id": origin[0], "delegated": True} if origin else {})
+        store = self.current_store
+        track = bool(origin and store and store.run_id == origin[0])
+        task.status, task.started_at = TaskStatus.RUNNING, time.time()
+        if track:
+            store.add(task)
+        try:
+            outcome = self.registry.get(to_agent).run_task(task, depth=depth)
+            task.status = TaskStatus.SUCCEEDED if outcome.success else TaskStatus.FAILED
+            task.result, task.error = outcome.answer, outcome.error
+            task.metadata["tool_calls"] = outcome.tool_calls
+            task.artifacts = sorted(self._artifacts_from_log(task))
+            return outcome
+        except Exception as exc:
+            task.status, task.error = TaskStatus.FAILED, f"{type(exc).__name__}: {exc}"
+            raise
+        finally:
+            task.finished_at = time.time()
+            if track:
+                store.update(task)
 
     # ------------------------------------------------------------------
     def run_goal(self, goal: str, channel: str = DEFAULT_GROUP, context: str = "") -> RunReport:
@@ -93,6 +115,7 @@ class Controller:
         run_id = new_id("run_")
         store = TaskStore(run_id, self.checkpoint_dir)
         root = store.add(Task(goal=goal, created_by="human", status=TaskStatus.RUNNING, started_at=t0))
+        self.current_store = store
         self.bus.post(channel, "human", goal, kind=MessageKind.TASK_ASSIGN, task_id=root.id)
         plan: Plan | None = None
         replanned = False
@@ -181,9 +204,11 @@ class Controller:
         local: dict[str, Task] = {}
         for s in subtasks:
             local[s.id] = store.add(Task(goal=s.goal, parent_id=root.id, assignee=s.assignee,
-                                         created_by=self.manager_id, metadata={"local_id": s.id}))
+                                         created_by=self.manager_id,
+                                         metadata={"local_id": s.id, "run_id": store.run_id}))
         for s in subtasks:  # map local dependency ids -> real task ids
             local[s.id].depends_on = [local[d].id for d in s.depends_on if d in local]
+            store.update(local[s.id])
         return list(local.values())
 
     def _execute(self, tasks: list[Task], store: TaskStore, channel: str) -> None:
@@ -228,6 +253,8 @@ class Controller:
             attempts = 0
             for attempt in range(1 + max(0, self.max_retries)):
                 attempts = attempt + 1
+                task.metadata["attempts"] = attempts
+                store.update(task)
                 ctx = context
                 if out is not None:  # retry with the previous failure as context
                     if out.answer and "Step limit" in (out.error or ""):
@@ -397,4 +424,3 @@ def _request_block(request: str) -> str:
     text = request if len(request) <= MAX_REQUEST_CHARS else request[:MAX_REQUEST_CHARS] + "\n...[truncated]"
     return ("## The human's original request (verbatim; your step is only part of it, "
             "but follow its materials and constraints)\n" + text + "\n\n")
-
