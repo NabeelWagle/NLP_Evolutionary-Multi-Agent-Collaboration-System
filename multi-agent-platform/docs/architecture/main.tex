@@ -1,0 +1,389 @@
+% ARIN5202 final project: System Architecture Document (CVPR two-column layout).
+% Short version of docs/architecture.md, with drawn diagrams.
+\documentclass[10pt,twocolumn,letterpaper]{article}
+
+% ---- CVPR page geometry and fonts (same as docs/report/main.tex) -------------
+\usepackage[letterpaper,top=1in,textwidth=6.875in,textheight=8.875in,columnsep=0.3125in,headsep=0in,headheight=0in,footskip=0.5in]{geometry}
+\usepackage{newtxtext,newtxmath}
+\usepackage[T1]{fontenc}
+\usepackage{array}
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+\usepackage{graphicx,booktabs,xcolor,amsmath,microtype,enumitem,ragged2e}
+\usepackage[font=small,labelfont=bf]{caption}
+\usepackage[breaklinks=true,colorlinks,linkcolor=blue!60!black,urlcolor=blue!60!black]{hyperref}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,fit,backgrounds,calc,shapes.geometric}
+\setlength{\RaggedRightParindent}{1em}
+\raggedbottom
+\makeatletter
+\renewcommand\section{\@startsection{section}{1}{\z@}{-1.8ex plus -0.5ex minus -.2ex}{1.0ex plus .2ex}{\large\bfseries\raggedright}}
+\makeatother
+\newcommand{\cmd}[1]{\texttt{\small #1}}
+\newcommand{\para}[1]{\smallskip\noindent\textbf{#1}\;}
+
+% ---- shared TikZ styles ------------------------------------------------------
+\tikzset{
+  box/.style={draw=#1!70!black, fill=#1!9, rounded corners=3pt, align=center, inner sep=3pt, line width=0.6pt},
+  box/.default=blue,
+  stage/.style={box=blue, minimum width=1.9cm, minimum height=1.05cm},
+  chip/.style={box=#1, font=\scriptsize\ttfamily, minimum width=1.68cm, minimum height=0.46cm, inner sep=1pt},
+  arr/.style={-{Stealth[length=5pt,width=4pt]}, line width=0.7pt, black!65},
+  ask/.style={{Stealth[length=5pt,width=4pt]}-{Stealth[length=5pt,width=4pt]}, line width=0.8pt, orange!85!black, dashed},
+  lab/.style={font=\scriptsize\itshape, text=black!75, fill=white, inner sep=1pt},
+}
+\newcommand{\agentcard}[3]{%
+  \node[box=gray, fill=white, minimum width=3.6cm, minimum height=1.45cm] (#1) at (#2,-5.0) {};
+  \node[anchor=north, font=\footnotesize] at ([yshift=-3pt]#1.north) {#3};
+  \node[chip=green] at ([xshift=-0.88cm,yshift=-0.25cm]#1.center) {memory.jsonl};
+  \node[chip=cyan]  at ([xshift=0.88cm,yshift=-0.25cm]#1.center) {workspace/};
+}
+
+% ---- Figure 1 (placed under the title, like a CVPR teaser) -------------------
+\newcommand{\archfigure}{%
+\begin{center}
+\begin{tikzpicture}[font=\footnotesize]
+  % human
+  \node[box=orange, minimum width=17cm, minimum height=0.85cm] (human) at (8.5,0)
+    {\textbf{Human} \quad web UI (Gradio) or CLI \quad$\cdot$\quad pick a team \quad$\cdot$\quad group chat
+     \quad$\cdot$\quad private DMs \quad$\cdot$\quad answers questions \quad$\cdot$\quad approves};
+  % router and controller pipeline
+  \node[box=gray, minimum width=2.1cm, minimum height=1.05cm] (router) at (1.9,-2.2)
+    {\textbf{Router}\\\scriptsize @agent, or one\\\scriptsize LLM call decides};
+  \node[stage, box=orange] (clarify) at (4.75,-2.2)  {\textbf{Clarify}\\\scriptsize 1--3 questions\\\scriptsize if needed};
+  \node[stage]             (plan)    at (6.9,-2.2)   {\textbf{Plan}\\\scriptsize 1--6 sub-tasks\\\scriptsize + dependencies};
+  \node[stage]             (bid)     at (9.05,-2.2)  {\textbf{Bid}\\\scriptsize every agent\\\scriptsize scores 0--10};
+  \node[stage, box=orange] (approve) at (11.2,-2.2)  {\textbf{Approve}\\\scriptsize human signs\\\scriptsize off the plan};
+  \node[stage]             (exec)    at (13.35,-2.2) {\textbf{Execute}\\\scriptsize parallel waves,\\\scriptsize retry, re-plan};
+  \node[stage]             (synth)   at (15.5,-2.2)  {\textbf{Synthesize}\\\scriptsize coordinator's\\\scriptsize final answer};
+  \foreach \a/\b in {clarify/plan, plan/bid, bid/approve, approve/exec, exec/synth} \draw[arr] (\a) -- (\b);
+  \coordinate (ctop) at ($(synth.north)+(0,0.35)$);
+  \begin{scope}[on background layer]
+    \node[draw=blue!50!black, rounded corners=4pt, fill=blue!3, fit=(clarify)(synth)(ctop), inner sep=0.14cm] (ctrl) {};
+  \end{scope}
+  \node[anchor=north east, font=\scriptsize\bfseries, text=blue!50!black] at ([xshift=-2pt,yshift=-1pt]ctrl.north east) {Controller (orchestration)};
+  % agents
+  \node[anchor=west, font=\scriptsize] (alab) at (2.7,-3.95)
+    {\textbf{Team of agents}: ReAct loop with function calling; each has its own prompt, memory and workspace};
+  \agentcard{a1}{2.2}{\textbf{manager} (coordinator)}
+  \agentcard{a2}{6.4}{\textbf{researcher}}
+  \agentcard{a3}{10.6}{\textbf{coder}}
+  \agentcard{a4}{14.8}{\textbf{writer}}
+  \foreach \a/\b in {a1/a2, a2/a3, a3/a4} \draw[{Stealth[length=4pt]}-{Stealth[length=4pt]}, line width=0.6pt, black!55] (\a) -- (\b);
+  \begin{scope}[on background layer]
+    \node[draw=gray!70!black, rounded corners=4pt, fill=gray!6, fit=(a1)(a4)(alab), inner sep=0.15cm] (agents) {};
+  \end{scope}
+  % platform services
+  \node[box=violet, minimum width=4.4cm, minimum height=1.25cm] (llm) at (2.4,-7.25)
+    {\textbf{LLM client}\\\scriptsize HKGAI or DeepSeek only (httpx)\\\scriptsize function calling, JSON mode, retries};
+  \node[box=blue, minimum width=5.4cm, minimum height=1.25cm] (gw) at (8.5,-7.25)
+    {\textbf{Tool gateway}: 16 tools\\\scriptsize files, web search, Python, tests, git\\\scriptsize\color{orange!85!black} delete, push, emptying a file: asks the human};
+  \node[box=red, minimum width=4.3cm, minimum height=1.25cm] (sb) at (14.65,-7.25)
+    {\textbf{Sandbox}\\\scriptsize workspace guard (audit hook)\\\scriptsize or Docker; own folder only, no shell};
+  \node[box=gray, minimum width=17cm, minimum height=0.75cm] (bus) at (8.5,-8.5)
+    {\textbf{Message bus} \scriptsize group:main and dm:<agent>, saved to messages.jsonl \qquad
+     \footnotesize\textbf{Run log} \scriptsize runs.jsonl $\rightarrow$ metrics: completion rate, execution time, LLM calls, memory};
+  % flows
+  \draw[arr] (human.south -| router) -- node[lab, right] {group chat} (router);
+  \draw[arr] (0.35,-0.425) -- node[lab, rotate=90] {DM} (0.35,-3.66);
+  \draw[arr] (router.east) -- (router.east -| ctrl.west);
+  \draw[arr] (router) -- node[lab, right] {@agent or small request} (router |- agents.north);
+  \draw[ask] (clarify.north) -- node[lab, right, pos=0.6] {questions} (clarify.north |- human.south);
+  \draw[ask] (approve.north) -- node[lab, right, pos=0.6] {plan approval} (approve.north |- human.south);
+  \draw[arr] (exec) -- node[lab, left] {each sub-task to its bid winner} (exec |- agents.north);
+  \draw[arr] (synth |- agents.north) -- node[lab, right] {results} (synth);
+  \draw[arr] (llm |- agents.south) -- node[lab, right] {LLM calls} (llm);
+  \draw[arr] (gw |- agents.south) -- node[lab, right] {tool calls} (gw);
+  \draw[arr] (gw) -- node[lab, above] {run code} (sb);
+\end{tikzpicture}
+\captionof{figure}{System architecture. A group message goes through the router; a bigger goal goes through the
+controller's five stages. The agents work with the tools in their own sandboxed workspaces. Orange: the points
+where the system asks the human. Double arrows between agents: \texttt{delegate} and \texttt{share\_file}.}
+\label{fig:arch}
+\end{center}\vspace{-0.6em}}
+
+\makeatletter
+\let\old@maketitle\@maketitle
+\renewcommand{\@maketitle}{\old@maketitle\archfigure}
+\makeatother
+
+\title{\Large\bfseries Evolutionary Multi-Agent Collaboration System:\\ System Architecture}
+\author{Nabeel Wagle \qquad LIU Jiayu \qquad JI Guangning \qquad GU Tianyang\\
+ARIN5202, The Hong Kong University of Science and Technology\\
+{\small\url{https://github.com/NabeelWagle/NLP_Evolutionary-Multi-Agent-Collaboration-System}}}
+\date{}
+
+\begin{document}
+\RaggedRight
+\maketitle
+
+\begin{abstract}
+A human talks to a team of LLM agents in a group chat or in private DMs. The team splits the work, bids for
+roles, delegates, asks the human when needed, works in isolated sandboxes with real tools, and learns from every
+task. This document describes the routing and orchestration logic, the memory and evolution mechanism, and the
+sandbox. The Markdown version with every detail is \cmd{docs/architecture.md}.
+\end{abstract}
+
+\noindent\textbf{Owners.} Nabeel Wagle (core, teams, UI), LIU Jiayu (orchestration, human-in-the-loop),
+JI Guangning (tools, sandbox), GU Tianyang (memory, evaluation). Code: \cmd{multi-agent-platform/src/mas\_platform/}.
+
+% =============================================================================
+\section{Requirements and where they are implemented}
+Table~\ref{tab:req} maps each requirement of the project specification to the part of the system that implements
+it. Figure~\ref{fig:arch} shows how the parts fit together.
+
+\begin{table*}[t]
+\centering\small
+\caption{Requirements of the project specification and where they are implemented.}
+\label{tab:req}
+\begin{tabular}{@{}L{0.30\textwidth}L{0.66\textwidth}@{}}
+\toprule
+Requirement & Implementation \\
+\midrule
+2.1 1-on-1 and group chats & Message bus channels \cmd{dm:<agent>} and \cmd{group:main}; web UI and CLI (Sec.~\ref{sec:team}) \\
+2.1 Decomposition, role negotiation, delegation & Planner \(\rightarrow\) bidding \(\rightarrow\) dependency waves; \cmd{delegate} and \cmd{share\_file} (Sec.~\ref{sec:orch}) \\
+2.1 Human-in-the-loop & Planner questions, clarify check, \cmd{ask\_human}, plan approval, critical-action approval, delete guards (Sec.~\ref{sec:hitl}) \\
+2.2 Per-agent memory and evolution & \cmd{memory.jsonl} per agent, reflection after every task, TF-IDF recall, usefulness scores (Sec.~\ref{sec:mem}) \\
+2.2 Isolated environments & Private workspace per agent, copies only, workspace guard, optional Docker (Sec.~\ref{sec:sandbox}) \\
+2.3 Tools & Tool gateway with 16 tools: search, file CRUD, code and tests, git (Sec.~\ref{sec:tools}) \\
+2.4 Plain-text formats & \cmd{.md}/\cmd{.txt}; HTML only on request or approval; PDF/Word/PPT/Excel refused (Sec.~\ref{sec:tools}) \\
+2.5 Minimal UI & Gradio page and CLI (Sec.~\ref{sec:ui}) \\
+2.6 DeepSeek / HKGAI only & Own httpx client for the OpenAI-compatible API, no OpenAI/Anthropic SDKs (Sec.~\ref{sec:ui}) \\
+3 Metrics & \cmd{mas eval} harness and per-run log \(\rightarrow\) completion rate, execution time (Sec.~\ref{sec:eval}) \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+% =============================================================================
+\section{Teams and communication (Nabeel Wagle)}
+\label{sec:team}
+Each team runs as its own platform with its own agents, chat history, workspaces, memory and metrics. A team other
+than \cmd{general} keeps all of it in \cmd{runtime/teams/<name>/} (gitignored), so nothing mixes between teams.
+The \cmd{general} team (\cmd{configs/agents.yaml}) has a manager, a researcher, a coder and a writer. Scenario teams
+are imported from a test's role file (\cmd{mas import-team} or the UI): ids, roles and prompts are kept word for
+word, every agent gets the file, search, \cmd{run\_python} and \cmd{run\_tests} tools, and only the risky tools
+depend on the role (developer roles add \cmd{delete\_file}, release and deploy roles add the git tools; both still
+ask the human). Imported teams get more room: 40 steps, 16k-token replies and longer code timeouts. The team's
+coordinator (\cmd{manager} in the general team, otherwise the first agent) handles small talk, asks the planner's
+questions, asks for plan approval, runs the bidding and writes the final summary.
+
+Messages travel on a bus (\cmd{core/events.py}) with two kinds of channel: \cmd{group:main} for all agents and the
+human, and \cmd{dm:<agent>} for private 1-on-1 chats. Every message is appended to \cmd{logs/messages.jsonl} and
+reloaded on start. A group request carries the last 16 messages and the list of files the team has already
+produced, so follow-ups (``make it shorter'', ``extend the booking system'') build on earlier work. Assignments,
+bids, results and delegations are posted in the group chat, so the human can watch the team work.
+
+% =============================================================================
+\section{Routing and orchestration (LIU Jiayu)}
+\label{sec:orch}
+\para{Routing} (\cmd{router.py}). \cmd{@agent} sends a message straight to that agent. Otherwise one JSON LLM call
+picks the coordinator for small talk, the agent who did the earlier work for a follow-up, one agent for a one-step
+request, or the whole team.
+
+\para{Planning} (\cmd{planner.py}). The planner first decides whether to ask the human (Sec.~\ref{sec:hitl}). Then
+one JSON call turns the goal, the conversation and the produced files into 1--6 sub-tasks
+\cmd{\{id, goal, assignee, depends\_on\}}. Unknown assignees fall back to the coordinator and bad dependencies are
+removed. If the human wants to discuss a choice that needs research first, the plan includes a coordinator step
+that presents 2--3 options.
+
+\para{Role negotiation by bidding.} Every agent sees the sub-tasks together with its own role, prompt and tools,
+and bids 0--10 on each one with a short reason. Sub-task \(s\) goes to
+\[
+\text{winner}(s)=\arg\max_a\big(\text{bid}_a(s)+0.5\cdot[a=\text{planner's pick}(s)]\big),
+\]
+so the planner's choice only wins ties. The coordinator bids only on sub-tasks the planner gave it, so it cannot
+take a specialist's work. Bids and winners are posted in the group chat.
+
+\para{Approval and execution} (\cmd{controller.py}). The human approves the plan, or denies it and says what to
+change, which produces a new plan. Sub-tasks run in dependency waves, independent ones in parallel
+(\cmd{max\_workers}). Each sub-task receives the results of its direct dependencies, copies of the files from every
+earlier step it builds on (in \cmd{inbox/<agent>/}, oldest first), the human's original request word for word (up to
+20,000 characters) and the human's answers. When a reviewer edits a teammate's file, the edits are copied back to
+the author's file and the old version is kept in \cmd{\_scratch/before-<task>/}; if the author changed the file in
+the meantime, the edits are not applied and the group is told.
+
+\para{Recovery.} A failed sub-task is retried once (\cmd{max\_retries}) with the error as context; after a step-limit
+failure the retry continues from the agent's progress note instead of starting over. If it fails again, the planner
+re-plans the remaining work once. The coordinator then writes a short final answer and a \cmd{RunReport} is logged.
+If the AI service fails during planning, the run stops with a clear message instead of a made-up plan.
+
+\para{Agent-to-agent work.} \cmd{delegate(agent\_id, task)} hands a sub-task to a specialist at run time (depth
+limit, no self-delegation); files the specialist creates are copied back to the delegating agent.
+\cmd{share\_file(path, agent\_id)} gives a teammate a copy of a file. These and the controller's dependency copies
+are the only ways data crosses workspaces.
+
+% =============================================================================
+\section{The agent (Nabeel Wagle)}
+Each agent runs a ReAct loop with native function calling (\cmd{agents/agent.py}): up to 15 steps in the general
+team and 40 in scenario teams. Its system prompt holds its role, the team roster, its environment (private
+workspace, inbox, allowed formats), its tools, the most relevant lessons from memory, and the rules: verify the
+work, ask when information is missing, get approval for critical actions, delete only with \cmd{delete\_file},
+stop after a denial, and answer short and result-first. Agents save a first version of a deliverable early. Five
+steps before the limit the agent is told to write its file and finish; it is never told to claim success. If it
+still reaches the limit, one extra call without tools writes a progress note for the retry. Old tool outputs are
+shortened when the history gets long. Built-in tools: \cmd{finish}, \cmd{ask\_human}, \cmd{delegate},
+\cmd{share\_file} and \cmd{send\_message}.
+
+% =============================================================================
+\section{Human-in-the-loop (LIU Jiayu)}
+\label{sec:hitl}
+\para{Clarification.} Before team work the planner asks 1--3 numbered questions when the human invited discussion
+or when a good result depends on things only the human knows (names, audience, goals, risk tolerance, which repo).
+Direct and DM requests get one cheap check first (\cmd{human/clarify.py}: ``write a poem for my friend''
+\(\rightarrow\) ``What's your friend's name?''); requests of three words or fewer skip it. During work any agent
+can call \cmd{ask\_human}.
+
+\para{Permission.} The human approves every plan (\cmd{human.approve\_plans}). \cmd{delete\_file} and
+\cmd{git\_push} always need approval through the tool gateway, and so does a write that would empty a non-empty
+file. Before \cmd{run\_python} or \cmd{run\_tests} the workspace is backed up (up to 50\,MB); if the code deleted or
+emptied files, the human is asked whether to keep the change, and on a denial the files are restored. Each UI
+request has an id, so a click only answers the request it was shown for. Approvals can time out to ``deny'', and
+every decision is logged. \cmd{WebHuman}, \cmd{CLIHuman} and \cmd{AutoHuman} (for evaluation) all record how long
+the human took, so that time is left out of the agents' execution time.
+
+% =============================================================================
+\section{Memory and evolution (GU Tianyang)}
+\label{sec:mem}
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[font=\scriptsize]
+  \node[cylinder, shape border rotate=90, aspect=0.22, draw=green!45!black, fill=green!14, minimum width=1.6cm,
+        minimum height=1.05cm, align=center] (mem) at (0,0) {memory.jsonl\\(one per agent)};
+  \node[box=green, minimum width=2.5cm] (recall)  at (0,1.45)   {\textbf{Recall}\\top 5 lessons by\\TF-IDF $\times$ usefulness};
+  \node[box=blue,  minimum width=2.5cm] (act)     at (2.55,0)   {\textbf{Act}\\lessons go into\\the system prompt};
+  \node[box=green, minimum width=2.5cm] (reflect) at (0,-1.45)  {\textbf{Reflect}\\one new lesson, merged\\if ${\ge}75\%$ similar};
+  \node[box=green, minimum width=2.5cm] (score)   at (-2.55,0)  {\textbf{Score}\\[2pt]$u=\dfrac{\text{helped}+1}{\text{uses}+2}$};
+  \draw[arr] (recall.east) to[out=0,in=90] (act.north);
+  \draw[arr] (act.south) to[out=-90,in=0] (reflect.east);
+  \draw[arr] (reflect.west) to[out=180,in=-90] (score.south);
+  \draw[arr] (score.north) to[out=90,in=180] (recall.west);
+  \draw[arr, densely dashed] (mem) -- (recall);
+  \draw[arr, densely dashed] (reflect) -- (mem);
+  \draw[arr, densely dashed] (score) -- (mem);
+\end{tikzpicture}
+\caption{The memory loop around every task. Score updates the lessons that were in the prompt. Dashed arrows read from or write to the agent's own memory file.}
+\label{fig:mem}
+\end{figure}
+
+Each agent has its own \cmd{memory.jsonl}, never shared with other agents or teams (Figure~\ref{fig:mem}).
+
+\para{Learn.} After every task \cmd{reflect()} asks the LLM for a summary, the root cause of a failure, one reusable
+lesson and tags. A lesson at least 75\% similar to an existing one with the same outcome strengthens it (\cmd{seen}
+counter) instead of being added again.
+
+\para{Recall.} Before every task \cmd{retrieve()} scores each lesson by the TF-IDF cosine between the goal and the
+lesson, times a usefulness boost, times 1.15 for lessons from failures, plus a small recency bonus (\(\le 0.05\)).
+The top 5 go into the system prompt. It is pure Python because DeepSeek and HKGAI have no embeddings endpoint.
+
+\para{Evolution.} After the task \cmd{mark\_used()} updates every lesson that was in the prompt:
+\(u=(\text{helped}+1)/(\text{uses}+2)\). Lessons that keep helping rise and unhelpful ones sink. Every 10 new
+lessons the best do's and the pitfalls are written to \cmd{playbook.md}. The UI's ``Results and memory'' tab, the
+exports and the metrics show each agent's lessons with their usefulness.
+
+% =============================================================================
+\section{Workspace isolation and sandbox (JI Guangning; workspace guard by Nabeel Wagle)}
+\label{sec:sandbox}
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[font=\scriptsize]
+  \node[box=gray] (code) at (0,0) {\textbf{Agent's code}\\run\_python\\run\_tests};
+  \node[box=orange] (guard) at (2.25,0) {\textbf{Guard}\\audit hook from\\sitecustomize.py};
+  \node[box=green, minimum width=3.0cm] (ok) at (5.55,0.62) {\textbf{allowed}\\write and delete only in\\its own workspace/};
+  \node[box=red, minimum width=3.0cm] (no) at (5.55,-0.62) {\textbf{blocked}\\other agents, home, .env,\\shells, other programs};
+  \coordinate (ptop) at ($(code.north)+(0,0.32)$);
+  \begin{scope}[on background layer]
+    \node[draw=gray!70!black, dashed, rounded corners=3pt, fill=gray!5, fit=(code)(guard)(ptop), inner sep=0.12cm] (proc) {};
+  \end{scope}
+  \node[anchor=north, font=\scriptsize\itshape] at (proc.north) {every Python process the agent starts};
+  \draw[arr] (code) -- (guard);
+  \draw[arr, green!45!black] (guard.east) -- (ok.west);
+  \draw[arr, red!70!black] (guard.east) -- (no.west);
+\end{tikzpicture}
+\caption{The local workspace guard. Docker is an optional, stronger backend.}
+\label{fig:sandbox}
+\end{figure}
+
+\para{Directory boundary.} Every agent works in \cmd{agents/<id>/workspace/}. Ids and paths are validated; absolute
+paths, \cmd{..} and symbolic links are rejected (\cmd{SandboxViolation}). Files from teammates arrive only as copies
+in \cmd{inbox/<sender>/}.
+
+\para{Execution.} \cmd{run\_python} and \cmd{run\_tests} both go through \cmd{SandboxManager.run\_command}. A
+per-agent lock runs one agent's commands one at a time while different agents run in parallel, and the environment
+is scrubbed of API keys and tokens.
+
+\para{Local backend (default).} The guard folder is put first on \cmd{PYTHONPATH}, so every Python process an agent
+starts loads \cmd{sitecustomize.py}, which installs an audit hook that cannot be removed from Python
+(Figure~\ref{fig:sandbox}). It allows writes, deletes and renames only inside the agent's own workspace
+(\cmd{TMPDIR} is inside it too). It allows reads only there, in Python's installation and in read-only system
+folders, so other agents, the user's home and \cmd{.env} are blocked. It also blocks starting any program other
+than Python. It is an application-level boundary, not an OS sandbox.
+
+\para{Docker backend (optional).} Each command runs in a disposable non-root container with only the workspace
+mounted, a read-only root, no network, dropped capabilities and limits of 1 CPU, 512\,MiB and 128 processes. If
+Docker is missing, the command fails instead of falling back to the host.
+
+\para{Limits and artifacts.} Python gets 60\,s and pytest 120\,s (120/180\,s for scenario teams), output is cut at
+64\,KiB per stream, and timed-out processes are killed. Content-hash snapshots before and after a run list the
+created, modified and deleted files, which become the task's artifacts.
+
+% =============================================================================
+\section{Tools (JI Guangning)}
+\label{sec:tools}
+
+\begin{table}[t]
+\centering\footnotesize
+\caption{The 16 tools of the tool gateway.}
+\label{tab:tools}
+\begin{tabular}{@{}L{0.95cm}L{3.45cm}L{3.0cm}@{}}
+\toprule
+Group & Tools & Safety \\
+\midrule
+Search & \texttt{web\_search}, \texttt{fetch\_url} & DuckDuckGo, then Bing, then Wikipedia; no API key \\
+Files & \texttt{read\_file}, \texttt{write\_file}, \texttt{append\_file}, \texttt{update\_file}, \texttt{list\_files}, \texttt{search\_files}, \texttt{copy\_files} & workspace only; size limit; emptying a file needs approval \\
+Delete & \texttt{delete\_file} & always asks the human \\
+Code & \texttt{run\_python}, \texttt{run\_tests} & in the sandbox; deletes by code need approval \\
+Git & \texttt{git\_commit}, \texttt{git\_tag}, \texttt{git\_pull}, \texttt{git\_push} & push asks the human; token scrubbed from all output; pull is fast-forward only \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Every call goes through \cmd{ToolGateway.dispatch} (Table~\ref{tab:tools}): unknown tools and tools the agent may
+not use are refused, arguments are checked, approvals are requested, exceptions become
+\cmd{ToolResult(ok=False)}, and the call is logged. Documents are Markdown or plain text; PDF, Word, PowerPoint and
+Excel are always refused. HTML is allowed only when the human asks for it; otherwise the first new \cmd{.html} file
+asks the human ``Allow HTML for this task?'', and a denial removes it.
+
+% =============================================================================
+\section{Evaluation and metrics (GU Tianyang; scenario metrics by Nabeel Wagle)}
+\label{sec:eval}
+The harness (\cmd{mas eval <tasks.jsonl>}) runs JSONL tasks with checks such as \cmd{file\_exists},
+\cmd{file\_contains}, \cmd{python\_runs}, \cmd{asked\_human} and \cmd{llm\_judge}. Workspaces are wiped between
+tasks but memory is kept, so evolution can be measured; \cmd{--no-memory} gives the ablation, and an exception
+counts as a crash without stopping the suite. Test-case runs through the UI are logged in \cmd{logs/runs.jsonl}.
+From these, \cmd{scenario\_metrics} reports the task and sub-task completion rates, the crash rate, execution time
+(total, mean, median and p90, wall clock and agents only), human waiting time, retries, re-plans, LLM calls and
+tokens, and each agent's lessons before and after. The metrics appear in the UI, in \cmd{mas --team X metrics} and
+in every export (\cmd{transcript.md}, \cmd{metrics.md}, outputs, memory). A reset archives the chat and the
+workspaces but keeps memory.
+
+% =============================================================================
+\section{UI and LLM backbone (Nabeel Wagle)}
+\label{sec:ui}
+\cmd{./start.sh} checks Python, the packages and the API key, then starts the Gradio page (\cmd{mas ui}): a team
+picker and ``Import a team'', the group chat and one DM per agent, a status tag, a card for questions and
+approvals, a Files tab and a Results and memory tab. The CLI (\cmd{mas chat}, \cmd{mas run}) offers the same chats.
+\cmd{llm/client.py} calls HKGAI (default \cmd{t2\_hkgai-v3\_fp8\_1m\_e7}) or DeepSeek through the
+OpenAI-compatible API with httpx, with function calling, JSON mode, retries and token accounting; no other
+provider is accepted. Structured calls get enough output tokens for HKGAI's reasoning (routing 800, bids 2000,
+reflection 1500); smaller limits cut the JSON off, which we found and fixed in testing. \cmd{MockLLMClient} runs
+the unit tests offline.
+
+% =============================================================================
+\section{Known limitations}
+The workspace guard is an application-level boundary; Docker is the stronger option. Web search depends on
+DuckDuckGo, Bing and Wikipedia staying reachable. \cmd{git\_push} needs a \cmd{GITHUB\_TOKEN} and is unit-tested
+with fake remotes. Long scenario steps can reach the step limit, and a retry costs time. Execution time depends on
+the HKGAI API's latency.
+
+\end{document}

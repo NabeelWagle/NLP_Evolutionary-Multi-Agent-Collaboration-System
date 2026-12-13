@@ -60,7 +60,7 @@ asks you first. PDF, Word, PowerPoint and Excel are never generated.
   blocks file access outside that folder and blocks starting other programs. Docker can be switched on for
   stronger isolation.
 
-Full design: [System Architecture Document](multi-agent-platform/docs/architecture.md) ·
+Full design: [System Architecture Document](multi-agent-platform/docs/architecture.md) ([PDF](multi-agent-platform/docs/architecture/main.pdf)) ·
 module contracts: [interfaces](multi-agent-platform/docs/interfaces.md) ·
 evaluation: [evaluation protocol](multi-agent-platform/docs/evaluation_protocol.md) ·
 results: [Test Results and Performance Report](multi-agent-platform/docs/performance_report.md).
