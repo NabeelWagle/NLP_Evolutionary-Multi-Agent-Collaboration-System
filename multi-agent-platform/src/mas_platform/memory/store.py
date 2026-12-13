@@ -88,9 +88,20 @@ class JsonMemoryStore:
             records = self.all()
             for r in records:  # dedupe: same lesson learned again -> strengthen the existing one
                 if r.success == record.success and similarity(r.lesson, record.lesson) >= 0.75:
+                    previous_ts = r.ts
                     r.seen += 1
                     r.ts = record.ts
                     r.tags = sorted(set(r.tags) | set(record.tags))[:8]
+                    # A strengthened lesson may have been learned in several runs.
+                    sources = list(r.metadata.get("sources", []))
+                    if not sources and r.metadata.get("task_id"):
+                        sources.append({"run_id": r.metadata.get("run_id"),
+                                        "task_id": r.metadata["task_id"], "ts": previous_ts})
+                    for source in record.metadata.get("sources", []):
+                        if source not in sources:
+                            sources.append(source)
+                    if sources:
+                        r.metadata["sources"] = sources
                     self._write(records)
                     return
             records.append(record)

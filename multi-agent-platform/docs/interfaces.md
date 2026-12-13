@@ -95,3 +95,22 @@ point; `platform.team_files()` lists what every agent has produced.
 `mas [--team T] [--human cli|auto_approve] <command>`: `chat [--dm agent]`, `run "goal"`, `agents`, `teams`,
 `import-team <file|folder> [--name] [--force]`, `ui [--port] [--share]`, `eval <tasks.jsonl> [...]`,
 `trace [run_id|last]`, `metrics`, `export`, `reset [--wipe-memory]`.
+
+
+## Web dashboard and progress data
+
+- Task progress reads live snapshots and historical checkpoints, with message events as a fallback for
+  direct requests. An unfinished checkpoint without a live worker is displayed as Interrupted.
+- Controller.current_store is the latest team run's TaskStore; store.snapshot() returns detached JSON
+  data. Checkpoints are replaced atomically. Subtask metadata includes run_id, local_id and live attempts.
+- Agent messages carry task_started, tool_started and tool_finished metadata with run/task ids. Completed
+  tool events include status, error and elapsed time. The UI puts these events in Tool activity, outside chat.
+- WebHuman.task_context(task_id) binds a pending request to its calling task with thread-local storage.
+  TeamSessions.try_start claims a team before a worker starts, preventing duplicate submissions.
+- New memory metadata keeps run_id, task_id and sources (run/task/timestamp). Deduplication merges sources.
+  Legacy task ids can be resolved through checkpoints; unidentified lessons remain under All runs.
+- Results preserve scenario_metrics definitions, filter by run and agent, and exclude unfinished requests
+  from completion statistics. The views read existing runtime data without migrating it.
+- Tool execution binds its run/task with a ContextVar. Delegated tasks inherit the parent run and are
+  checkpointed under their calling task, so their progress and lessons remain visible under that run.
+  Grading metrics continue counting planned root subtasks, while progress also displays nested delegation.
