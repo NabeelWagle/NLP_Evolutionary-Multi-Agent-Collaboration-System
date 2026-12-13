@@ -18,7 +18,7 @@ Code lives in `multi-agent-platform/src/mas_platform/`; contracts between module
 | 2.1 Human-in-the-loop: clarification and permission | Planner questions, direct-request clarify, `ask_human`, plan approval, critical-action approval, delete guards (§6) |
 | 2.2 Per-agent memory and evolution | `memory.jsonl` per agent, reflection after every task, TF-IDF recall, usefulness scores, playbook (§7) |
 | 2.2 Isolated environments | Private workspace per agent, explicit sharing only, workspace guard for local runs, optional Docker (§8) |
-| 2.3 Tools: search, file CRUD, code + tests, git | Tool gateway with 16 tools (§9) |
+| 2.3 Tools: search, file CRUD, code + tests, git | Tool gateway with 13 tools (§9) |
 | 2.4 Plain-text formats | Documents are `.md` / `.txt`; HTML only when the human asks for it or approves it; PDF/Word/PPT/Excel always refused (§9) |
 | 2.5 Minimal UI | Gradio page + CLI (§11) |
 | 2.6 DeepSeek / HKGAI only | Own httpx client for the OpenAI-compatible API, no OpenAI/Anthropic SDKs (§12) |
@@ -116,9 +116,7 @@ so a tech lead keeps its spec step but can't take specialists' work. Winners are
 ("s1 → @research with 10/10").
 
 ### 4.4 Plan approval and execution (`orchestration/controller.py`)
-The human approves the plan, or denies it and says what to change. A denied plan is planned again with that
-feedback, the agents bid again, and the new version is shown to the human for approval; after 3 denied
-versions the run stops without starting any work (recorded as a failed goal, not a crash). Sub-tasks then
+The human approves the plan (or denies and says what to change, which triggers a new plan). Sub-tasks then
 run in dependency waves; independent ones run in parallel (`max_workers`). Each sub-task gets the results of
 its direct dependencies as context. The files produced by every earlier step it builds on (directly or
 through other steps) are copied into its `inbox/<agent>/`, oldest first so a later version of a file wins.

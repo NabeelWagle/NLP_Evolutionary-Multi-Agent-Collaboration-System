@@ -54,8 +54,7 @@ decides whether the coordinator answers, one agent answers, or the whole team wo
 is missing, (2)~has the planner return 1--6 sub-tasks with dependencies as JSON, (3)~collects a 0--10 bid
 from every agent for every sub-task and picks
 $\text{winner}=\arg\max_a\big(\text{bid}_a+0.5\cdot[\text{planner's pick}=a]\big)$, (4)~asks the human
-to approve the plan (a rejected plan is re-planned from the human's feedback, re-bid and shown again, up to
-three versions), and (5)~runs sub-tasks in dependency waves, up to three in parallel, with one retry per
+to approve the plan, and (5)~runs sub-tasks in dependency waves, up to three in parallel, with one retry per
 sub-task and one re-plan per goal. Each agent runs a function-calling loop of at most 40 tool steps, with a
 warning at step 35.
 
