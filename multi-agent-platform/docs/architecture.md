@@ -18,7 +18,7 @@ Code lives in `multi-agent-platform/src/mas_platform/`; contracts between module
 | 2.1 Human-in-the-loop: clarification and permission | Planner questions, direct-request clarify, `ask_human`, plan approval, critical-action approval, delete guards (§6) |
 | 2.2 Per-agent memory and evolution | `memory.jsonl` per agent, reflection after every task, TF-IDF recall, usefulness scores, playbook (§7) |
 | 2.2 Isolated environments | Private workspace per agent, explicit sharing only, workspace guard for local runs, optional Docker (§8) |
-| 2.3 Tools: search, file CRUD, code + tests, git | Tool gateway with 13 tools (§9) |
+| 2.3 Tools: search, file CRUD, code + tests, git | Tool gateway with 16 tools (§9) |
 | 2.4 Plain-text formats | Documents are `.md` / `.txt`; HTML only when the human asks for it or approves it; PDF/Word/PPT/Excel always refused (§9) |
 | 2.5 Minimal UI | Gradio page + CLI (§11) |
 | 2.6 DeepSeek / HKGAI only | Own httpx client for the OpenAI-compatible API, no OpenAI/Anthropic SDKs (§12) |
