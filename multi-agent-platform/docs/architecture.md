@@ -4,8 +4,9 @@ ARIN5202 group project: an evolutionary multi-agent collaboration platform. A hu
 LLM agents in a group chat or in private DMs; the team splits the work, bids for roles, delegates, asks
 the human when needed, works in isolated sandboxes with real tools, and learns from every task.
 
-Owners: Member 1 Nabeel Wagle (core, teams, UI), Member 2 LIU Jiayu (orchestration, human-in-the-loop),
-Member 3 JI Guangning (tools, sandbox), Member 4 GU Tianyang (memory, evaluation).
+Owners: Member 1 Nabeel Wagle (core, teams, UI), Member 2 LIU Jiayu (orchestration, human-in-the-loop; final-code
+evaluation, fixes from it and the final version of this document),
+Member 3 JI Guangning (tools, sandbox), Member 4 GU Tianyang (memory, evaluation harness).
 Code lives in `multi-agent-platform/src/mas_platform/`; contracts between modules are in
 [interfaces.md](interfaces.md), how evaluation is run in [evaluation_protocol.md](evaluation_protocol.md).
 
@@ -66,7 +67,11 @@ Code lives in `multi-agent-platform/src/mas_platform/`; contracts between module
   16k-token replies, longer code timeouts). The Mid Test teams (`software`, `newsroom`, `fund`) were built this
   way.
 - **Per-team runtime**: a team other than `general` runs in `runtime/teams/<name>/`, so chat history,
-  workspaces, memory and metrics never mix between teams. `load_settings(team=...)`, `mas --team X ...`,
+  workspaces, memory and metrics never mix between teams.
+- **Per-chat runtime (web UI)**: each "New chat" of a team has its own folder
+  `runtime/teams/<team>/conversations/<chat>/` with its own history, workspaces, memory and run log
+  (`ui/conversations.py`). A second task posted in the same chat builds on the first; a new chat starts clean.
+  Data from before this change is kept as the `legacy` chat. `load_settings(team=...)`, `mas --team X ...`,
   `MAS_TEAM`, or the team picker in the UI choose the team.
 - **Coordinator**: the team's `coordinator` (first agent of an imported team, `manager` in the general team)
   replaces any hard-coded manager: it receives small talk, asks the planner's questions, requests plan
@@ -116,7 +121,8 @@ so a tech lead keeps its spec step but can't take specialists' work. Winners are
 ("s1 → @research with 10/10").
 
 ### 4.4 Plan approval and execution (`orchestration/controller.py`)
-The human approves the plan (or denies and says what to change, which triggers a new plan). Sub-tasks then
+The human approves the plan (or denies and says what to change, which triggers a new plan; that plan runs
+without a second approval and without new bidding). Sub-tasks then
 run in dependency waves; independent ones run in parallel (`max_workers`). Each sub-task gets the results of
 its direct dependencies as context. The files produced by every earlier step it builds on (directly or
 through other steps) are copied into its `inbox/<agent>/`, oldest first so a later version of a file wins.
@@ -141,8 +147,11 @@ instead of a made-up one-step plan.
 
 ### 4.6 Agent-to-agent work
 - `delegate(agent_id, task)`: any agent can hand a sub-task to a specialist at runtime (depth limit
-  `max_delegation_depth`, no self-delegation). Files the specialist creates or changes are copied back to
-  the delegating agent's inbox automatically.
+  `max_delegation_depth`, no self-delegation). Files that the task names and that exist in the delegating
+  agent's workspace (outside `_scratch/`; a bare file name counts if it is unique) are shared with the
+  specialist, and the task text lists them ("Files sent to you with this task …"), so the specialist does not
+  redo earlier work. Files the specialist creates or changes are copied back to the delegating agent's inbox
+  automatically.
 - `share_file(path, agent_id)`: explicitly gives one of your files to a teammate (e.g. code to the tester).
   This and the controller's dependency copies are the only ways data crosses workspaces.
 
@@ -177,7 +186,7 @@ instead of a made-up one-step plan.
 - **During work**: agents can call `ask_human` at any time.
 
 ### 6.2 Permission
-- **Plan approval** before the team starts (`human.approve_plans`).
+- **Plan approval** before the team starts (`human.approve_plans`); a plan re-made after a denial is not shown again.
 - **Critical tools**: `delete_file`, `git_push` (config `human.critical_tools`, plus tools marked critical)
   always need approval through the ToolGateway.
 - **Emptying a file counts as deleting it**: a `write_file`/`update_file` that would leave an existing
@@ -195,14 +204,15 @@ All of them record how long the human took (`wait_s`), so it can be left out of 
 
 ## 7. Memory and evolution (GU Tianyang)
 
-- **Per-agent memory**: `agents/<id>/memory.jsonl` in the team's runtime folder; never shared between agents
-  or teams. A `playbook.md` summary is generated from it.
+- **Per-agent memory**: `agents/<id>/memory.jsonl` in the team's runtime folder (in the web UI, the chat's
+  folder); never shared between agents, teams or chats. A `playbook.md` summary is generated from it.
 - **Learn**: after every task, `reflect()` asks the LLM for a summary, the root cause (for failures), one
   reusable lesson and tags. A lesson that is at least 75% similar to an existing one from the same kind of
   outcome strengthens it (`seen` counter) instead of being added again.
-- **Recall**: before every task, `retrieve()` scores lessons by TF-IDF cosine(goal, lesson) × usefulness boost
-  × 1.15 for lessons from failures (avoiding known mistakes matters) + a small recency bonus (≤ 0.05); the
-  top-k (5) go into the system prompt. Pure Python, because DeepSeek/HKGAI have no embeddings endpoint.
+- **Recall**: before every task, `retrieve()` scores lesson i of n (oldest first) as
+  `cos(goal, lesson) × (0.5 + usefulness) × (1.15 if from a failure else 1) × (1 + 0.1·min(seen − 1, 5))
+  + 0.05·(i − 1)/(n − 1)`; lessons whose cosine is below 0.05 are dropped before scoring, and the top-k (5) go
+  into the system prompt. Pure Python, because DeepSeek/HKGAI have no embeddings endpoint.
 - **Evolution signal**: after the task, `mark_used(ids, success)` updates each injected lesson:
   usefulness = (helped + 1) / (uses + 2). Lessons that keep helping rise, unhelpful ones sink.
 - **Consolidation**: every 10 new lessons (and after an evaluation run), the most useful do's and the
@@ -243,7 +253,7 @@ All of them record how long the human took (`wait_s`), so it can be left out of 
 
 | Tool | What it does | Notes |
 |---|---|---|
-| `web_search`, `fetch_url` | DuckDuckGo search with Bing and Wikipedia fallbacks; fetch a page as text | no API key needed; output truncated |
+| `web_search`, `fetch_url` | SerpAPI (course key) first, then DuckDuckGo, Bing and Wikipedia; fetch a page as text | results cached per process; a failing or slow (> 8 s) backend is skipped for 2 min; `fetch_url` returns ≤ 20,000 characters per call and reads on with `offset` |
 | `read_file`, `write_file`, `append_file`, `update_file`, `list_files`, `search_files` | file operations inside the workspace | size limit `max_file_kb`; PDF/Word/PPT/Excel refused; a new `.html` file needs the human's request or approval; emptying a file needs approval |
 | `copy_files` | copy a file or folder inside the workspace, keeping its layout (e.g. a shared project out of `inbox/` so it can be committed) | same path checks; refuses unsupported document formats or emptying a non-empty file |
 | `delete_file` | delete a file | critical: always asks the human |
@@ -263,6 +273,11 @@ request: if the human's message (or an answer to an agent's question) names it (
 written by a file tool or created by code, asks the human "Allow HTML for this task?". Approval lasts for
 the rest of the request; a denial removes the file and tells the agent to deliver Markdown/text. Editing an
 existing `.html` file needs no new approval, so a follow-up task can extend an app it already made.
+
+Search (`tools/search.py`): with `SERPAPI_API_KEY` in `.env`, `web_search` uses SerpAPI's Google results; without
+it, or when it fails, the next backend answers. The last backend is always tried. `fetch_url` ends a cut page with
+`[truncated: characters a–b of N; read on with offset=b]`, so an agent reads a long page in parts instead of
+retrying with ever larger limits.
 
 ## 10. Evaluation and metrics (GU Tianyang; scenario metrics by Nabeel Wagle)
 
@@ -297,11 +312,11 @@ same chats in a terminal.
 ## 12. LLM backbone (Nabeel Wagle)
 
 `llm/client.py` calls the OpenAI-compatible `/v1/chat/completions` of HKGAI (default model
-`t2_hkgai-v3_fp8_1m_e7`) or DeepSeek with httpx: function calling, JSON mode (`chat_json`), retries with
+`t2_hkgai-v3_fp8_1m_e7` at `https://test-new-api.hkchat.app`) or DeepSeek with httpx: function calling, JSON mode (`chat_json`), retries with
 backoff, timeouts and token/latency accounting (`llm.usage`). HKGAI's model reasons before answering, so every
 structured call gets enough output tokens (clarify/route 800, bids 2000, reflection 1500); with smaller limits
 the JSON was cut off and the step silently skipped, which was found and fixed during testing.
-Configuration accepts only HKGAI and DeepSeek official HTTPS hosts (plus the mock client for tests);
+Configuration accepts only HTTPS hosts of HKGAI (`*.hkgai.net`, `*.hkchat.app`) and DeepSeek (plus the mock client for tests);
 `MockLLMClient` replays scripted responses for the offline unit tests (no API key needed).
 
 ## 13. Runtime layout
@@ -313,15 +328,35 @@ multi-agent-platform/runtime/                 (gitignored)
 ├─ checkpoints/<run>.json                                    task state of each team run
 ├─ export/<time>/ (+ .zip)                                   exports for grading
 └─ teams/<team>/  same layout per scenario team, plus archive/<time>/ after a reset
+   └─ conversations/index.json , conversations/<chat>/  one full runtime per web-UI chat
 ```
 
-## 14. Known limitations
+## 14. Changes from testing and known limitations
 
+Changes made on 17 Dec after the final evaluation runs (LIU Jiayu); the last three have unit tests; the evidence is in
+the Test Results and Performance Report (`docs/report/`) and `experiments/test_log_2026-12-17.md`:
+
+| Problem found | Change |
+|---|---|
+| New HKGAI key rejected (401) | base URL `https://test-new-api.hkchat.app`; host allow-list extended (`settings.py`) |
+| Searches took 12–13 s under parallel load | SerpAPI first, cache, skip a slow or failing backend; now 0.4–3 s |
+| Delegated tasks arrived without their files | files named in the task travel with it (§4.6) |
+| Pages silently cut at 20,000 characters | `fetch_url` paging with `offset` |
+
+Known limitations:
+
+- The final answer is written by the coordinator from the agents' reports, not from the run log, so it can
+  claim work that did not happen; the human's review is still needed for correctness.
+- A verification step can find errors that no later step fixes, because plans do not end with check → fix →
+  re-check.
+- Each agent edits its own copy of shared files, so a fix made in one copy can be lost.
+- Lessons are per agent and per chat, and reflection summarises the agent's own sub-task, so a teammate's
+  lesson or a human's correction is not learned.
 - The local workspace guard is an application-level boundary (Python audit hook); Docker is the stronger
   option when it is available.
-- Web search tries DuckDuckGo, Bing and Wikipedia in order; provider markup changes or network rate limits
-  can still make search unavailable.
 - `git_push` needs a `GITHUB_TOKEN`; it is unit-tested with fake remotes.
-- Long scenario steps can reach the step limit; the step warning and the progress note keep the retry short,
-  but a retry still costs time.
-- Execution time depends on the HKGAI API's latency, which varies during the day.
+- A plan re-made after the human denies one runs without a second approval or new bidding, so the human does
+  not see whether the feedback was applied.
+- Long scenario steps can reach the step limit (15 in the general team, 40 in scenario teams); the step warning
+  and the progress note keep the retry short, but a retry still costs time.
+- Execution time depends on the HKGAI service's latency and disconnects, which vary during the day.
