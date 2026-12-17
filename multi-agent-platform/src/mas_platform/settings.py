@@ -33,7 +33,7 @@ class LLMSettings(BaseModel):
         if url.scheme != "https" or url.username or url.password:
             raise ValueError("The LLM API must use HTTPS and must not include URL credentials.")
         if self.provider == "hkgai":
-            allowed = hostname == "hkgai.net" or hostname.endswith(".hkgai.net")
+            allowed = hostname.endswith((".hkgai.net", ".hkchat.app")) or hostname in ("hkgai.net", "hkchat.app")
         else:
             allowed = hostname == "api.deepseek.com"
         if not allowed:

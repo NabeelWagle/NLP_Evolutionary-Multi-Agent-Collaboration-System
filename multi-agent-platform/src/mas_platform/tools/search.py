@@ -1,6 +1,8 @@
-"""Internet search / data-retrieval tools (no API key needed).
+"""Internet search / data-retrieval tools.
 
-  web_search: DuckDuckGo HTML results, with Bing and Wikipedia fallbacks.
+  web_search: SerpAPI (Google) when SERPAPI_API_KEY is set, else DuckDuckGo HTML results, with Bing and
+              Wikipedia fallbacks. Results are cached per process, and a backend that fails or answers
+              slowly is skipped for a while, so one throttled engine does not slow every search.
   fetch_url:  download a page and convert the HTML to readable plain text.
 """
 from __future__ import annotations
@@ -8,7 +10,11 @@ from __future__ import annotations
 import base64
 import binascii
 import html
+import os
 import re
+import threading
+import time
+from collections import OrderedDict
 from html.parser import HTMLParser
 from typing import Any
 from urllib.parse import parse_qs, quote, urlparse
@@ -34,6 +40,25 @@ def _ddg_url(href: str) -> str:
         if "uddg" in q:
             return q["uddg"][0]
     return href
+
+
+def serpapi_search(query: str, k: int) -> list[tuple[str, str, str]]:
+    """Google results through SerpAPI (the course-provided search API). Needs SERPAPI_API_KEY."""
+    key = os.environ.get("SERPAPI_API_KEY", "").strip()
+    if not key:
+        raise RuntimeError("SERPAPI_API_KEY is not set")
+    r = httpx.get("https://serpapi.com/search.json", timeout=20,
+                  params={"engine": "google", "q": query, "num": k, "api_key": key})
+    data = r.json() if r.headers.get("content-type", "").startswith("application/json") else {}
+    if r.status_code >= 400 or data.get("error"):
+        # the error text never contains the key; keep it short
+        raise RuntimeError(f"SerpAPI HTTP {r.status_code}: {str(data.get('error', ''))[:120]}")
+    out = []
+    for item in (data.get("organic_results") or [])[:k]:
+        link = item.get("link") or ""
+        if link:
+            out.append((item.get("title", ""), link, item.get("snippet", "")))
+    return out
 
 
 def ddg_search(query: str, k: int) -> list[tuple[str, str, str]]:
@@ -135,6 +160,53 @@ def bing_search(query: str, k: int) -> list[tuple[str, str, str]]:
     return parser.results[:k]
 
 
+_CACHE: "OrderedDict[tuple[str, int], list[tuple[str, str, str]]]" = OrderedDict()
+_CACHE_MAX = 512
+_SKIP_UNTIL: dict[str, float] = {}   # backend name -> time before which it is not tried
+_LOCK = threading.Lock()
+SLOW_S = 8.0          # a backend slower than this is treated as throttled
+SKIP_FOR_S = 120.0    # how long a failed or throttled backend is skipped
+
+
+def _search_backends() -> tuple:
+    return (serpapi_search, ddg_search, bing_search, wiki_search)
+
+
+def search_with_fallback(query: str, k: int) -> tuple[list[tuple[str, str, str]], list[str]]:
+    """Try the backends in order, skipping ones that recently failed or were slow; cache hits are free."""
+    key = (" ".join(query.lower().split()), k)
+    with _LOCK:
+        if key in _CACHE:
+            _CACHE.move_to_end(key)
+            return _CACHE[key], []
+    results, errors = [], []
+    backends = _search_backends()
+    for i, backend in enumerate(backends):
+        name = backend.__name__
+        last = i == len(backends) - 1
+        if not last and _SKIP_UNTIL.get(name, 0) > time.time():
+            errors.append(f"{name}: skipped (recently failed or slow)")
+            continue
+        t0 = time.time()
+        try:
+            results = backend(query, k)
+        except Exception as e:
+            errors.append(f"{name}: {e}")
+            if not (name == "serpapi_search" and "not set" in str(e)):
+                _SKIP_UNTIL[name] = time.time() + SKIP_FOR_S
+            continue
+        if time.time() - t0 > SLOW_S:
+            _SKIP_UNTIL[name] = time.time() + SKIP_FOR_S
+        if results:
+            break
+    if results:
+        with _LOCK:
+            _CACHE[key] = results
+            while len(_CACHE) > _CACHE_MAX:
+                _CACHE.popitem(last=False)
+    return results, errors
+
+
 class WebSearch(Tool):
     name = "web_search"
     description = "Search the internet. Returns a list of results (title | url | snippet). Use fetch_url to read one."
@@ -151,15 +223,7 @@ class WebSearch(Tool):
         if not query.strip():
             return ToolResult(ok=False, error="Search query must not be empty.")
         k = max(1, min(int(max_results or 5), 10))
-        results, errors = [], []
-        for backend in (ddg_search, bing_search, wiki_search):
-            try:
-                results = backend(query, k)
-            except Exception as e:
-                errors.append(f"{backend.__name__}: {e}")
-                continue
-            if results:
-                break
+        results, errors = search_with_fallback(query, k)
         if not results:
             return ToolResult(ok=False, error="No results. " + "; ".join(errors))
         lines = [f"{i}. {t} | {u} | {s}" for i, (t, u, s) in enumerate(results, 1)]
@@ -222,14 +286,20 @@ def html_to_text(page: str) -> tuple[str, str]:
 
 class FetchUrl(Tool):
     name = "fetch_url"
-    description = "Download a web page and return its readable text content (truncated)."
+    MAX_CHARS = 20000
+    description = (f"Download a web page and return its readable text. At most {MAX_CHARS} characters per call; "
+                   "for a longer page, call again with `offset` to read the next part.")
     parameters = {
         "type": "object",
-        "properties": {"url": {"type": "string"}, "max_chars": {"type": "integer", "default": 8000}},
+        "properties": {
+            "url": {"type": "string"},
+            "max_chars": {"type": "integer", "default": 8000, "description": f"Characters to return (max {MAX_CHARS})."},
+            "offset": {"type": "integer", "default": 0, "description": "Character position to start from."},
+        },
         "required": ["url"],
     }
 
-    def run(self, ctx: ToolContext, url: str, max_chars: int = 8000) -> ToolResult:
+    def run(self, ctx: ToolContext, url: str, max_chars: int = 8000, offset: int = 0) -> ToolResult:
         parsed = urlparse(url)
         if parsed.scheme not in ("http", "https") or not parsed.hostname or parsed.username or parsed.password:
             return ToolResult(ok=False, error="Only http(s) URLs are allowed.")
@@ -255,7 +325,15 @@ class FetchUrl(Tool):
             text = page
         else:
             return ToolResult(ok=False, error=f"Unsupported content type '{ctype}' (only text/HTML).")
-        limit = max(500, min(int(max_chars or 8000), 20000))
-        if len(text) > limit:
-            text = text[:limit] + f"\n...[truncated, {len(text)} chars total]"
-        return ToolResult(ok=True, output=f"Source: {url}\n\n{text}")
+        limit = max(500, min(int(max_chars or 8000), self.MAX_CHARS))
+        total = len(text)
+        start = max(0, int(offset or 0))
+        if start >= total > 0:
+            return ToolResult(ok=False, error=f"offset {start} is past the end of the page ({total} characters).")
+        end = min(total, start + limit)
+        part = text[start:end]
+        if start or end < total:   # say exactly what was shown and how to get the rest
+            note = f"[{'truncated: ' if end < total else ''}characters {start}-{end} of {total}"
+            note += f"; read on with offset={end} (at most {self.MAX_CHARS} per call)]" if end < total else "; end of page]"
+            part = (part + "\n..." if end < total else part) + "\n" + note
+        return ToolResult(ok=True, output=f"Source: {url}\n\n{part}")

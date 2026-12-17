@@ -13,6 +13,7 @@ from __future__ import annotations
 from contextlib import nullcontext
 
 import json
+import re
 import time
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Callable
@@ -288,6 +289,33 @@ class Agent:
         ws = self.sandbox.workspace(agent_id)
         return {rel: (size, (ws / rel).stat().st_mtime) for rel, size in self.sandbox.list_outputs(agent_id)}
 
+    _FILE_REF = re.compile(
+        r"(?<![\w/.-])(?:\./)?((?:[\w-]+/)*[\w-]+\.(?:md|txt|csv|json|py|html|css|js|yaml|yml|toml|sql))\b")
+
+    def _files_mentioned(self, goal: str, limit: int = 10) -> list[str]:
+        """Files the task text names that exist in this agent's own workspace (its inbox included).
+        A bare name such as `memo.md` also matches a single file of that name anywhere in the workspace."""
+        ws = self.sandbox.workspace(self.id).resolve()
+        found: list[str] = []
+        for ref in dict.fromkeys(self._FILE_REF.findall(goal)):
+            target = None
+            try:
+                p = self.sandbox.resolve(self.id, ref)
+                target = p if p.is_file() else None
+            except Exception:
+                target = None
+            if target is None and "/" not in ref:
+                hits = [h for h in ws.rglob(ref) if h.is_file() and not h.is_symlink()
+                        and "_scratch" not in h.relative_to(ws).parts]
+                target = hits[0] if len(hits) == 1 else None
+            if target is not None:
+                rel = target.relative_to(ws).as_posix()
+                if rel not in found:
+                    found.append(rel)
+            if len(found) >= limit:
+                break
+        return found
+
     def _delegate(self, to_agent: str, goal: str, depth: int) -> ToolResult:
         if self.delegate_fn is None:
             return ToolResult(ok=False, error="Delegation is not available in this context.")
@@ -297,6 +325,15 @@ class Agent:
             return ToolResult(ok=False, error=f"Unknown agent '{to_agent}'. Team: {list(self.team)}")
         if depth >= self.settings.runtime.max_delegation_depth:
             return ToolResult(ok=False, error="Max delegation depth reached; do it yourself.")
+        sent = []
+        for rel in self._files_mentioned(goal):   # the files the task refers to travel with it
+            try:
+                dst = self.sandbox.share(self.id, rel, to_agent)
+                sent.append(dst.relative_to(self.sandbox.workspace(to_agent).resolve()).as_posix())
+            except Exception:
+                continue
+        if sent:
+            goal += "\n\nFiles sent to you with this task (read them in your workspace): " + ", ".join(sent)
         before = self._outputs(to_agent)
         out = self.delegate_fn(self.id, to_agent, goal, depth + 1)
         text = f"[{to_agent}] success={out.success}\n{out.answer or out.error}"

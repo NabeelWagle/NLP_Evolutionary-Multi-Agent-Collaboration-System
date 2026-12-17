@@ -1,4 +1,7 @@
 % ARIN5202 final project: Test Results and Performance Report (CVPR two-column layout)
+% Build:  pdflatex main && bibtex main && pdflatex main && pdflatex main
+% Numbers marked [TBD] come from experiments/ (see experiments/README.md); they fill in automatically
+% when experiments/make_report_assets.py is run.
 \documentclass[10pt,twocolumn,letterpaper]{article}
 
 % ---- CVPR page geometry and fonts -------------------------------------------
@@ -9,7 +12,10 @@
 \newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
 \usepackage{graphicx,booktabs,multirow,xcolor,amsmath,microtype,enumitem}
 \usepackage[font=small,labelfont=bf]{caption}
+\usepackage[numbers,sort&compress]{natbib}
 \usepackage[pagebackref=false,breaklinks=true,colorlinks,linkcolor=blue!60!black,citecolor=blue!60!black,urlcolor=blue!60!black]{hyperref}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,fit,backgrounds,calc}
 \setlength{\parindent}{1em}
 \setlength{\parskip}{0pt}
 \setlist{itemsep=1pt,topsep=2pt,leftmargin=*}
@@ -18,8 +24,27 @@
 \renewcommand\subsection{\@startsection{subsection}{2}{\z@}{-1.6ex plus -0.4ex minus -.2ex}{0.8ex plus .2ex}{\normalsize\bfseries}}
 \makeatother
 \newcommand{\cmd}[1]{\texttt{\small #1}}
+\newcommand{\para}[1]{\smallskip\noindent\textbf{#1}\;}
 
 \input{results}
+\input{generated/macros}
+
+% ---- architecture figure (from the System Architecture Document) ------------
+\tikzset{
+  box/.style={draw=#1!70!black, fill=#1!9, rounded corners=3pt, align=center, inner sep=3pt, line width=0.6pt},
+  box/.default=blue,
+  stage/.style={box=blue, minimum width=1.9cm, minimum height=1.05cm},
+  chip/.style={box=#1, font=\scriptsize\ttfamily, minimum width=1.68cm, minimum height=0.46cm, inner sep=1pt},
+  arr/.style={-{Stealth[length=5pt,width=4pt]}, line width=0.7pt, black!65},
+  ask/.style={{Stealth[length=5pt,width=4pt]}-{Stealth[length=5pt,width=4pt]}, line width=0.8pt, orange!85!black, dashed},
+  lab/.style={font=\scriptsize\itshape, text=black!75, fill=white, inner sep=1pt},
+}
+\newcommand{\agentcard}[3]{%
+  \node[box=gray, fill=white, minimum width=3.6cm, minimum height=1.45cm] (#1) at (#2,-5.0) {};
+  \node[anchor=north, font=\footnotesize] at ([yshift=-3pt]#1.north) {#3};
+  \node[chip=green] at ([xshift=-0.88cm,yshift=-0.25cm]#1.center) {memory.jsonl};
+  \node[chip=cyan]  at ([xshift=0.88cm,yshift=-0.25cm]#1.center) {workspace/};
+}
 
 \title{\Large\bfseries Evolutionary Multi-Agent Collaboration System:\\ Test Results and Performance Report}
 \author{Nabeel Wagle \qquad LIU Jiayu \qquad JI Guangning \qquad GU Tianyang\\
@@ -30,84 +55,283 @@ ARIN5202, The Hong Kong University of Science and Technology\\
 \begin{document}
 \maketitle
 
+% =============================================================================
 \begin{abstract}
-We built a platform where a human works with a team of LLM agents in a group chat or in private chats.
-A goal is planned into sub-tasks, agents bid for the sub-tasks that fit their roles, the human approves the
-plan, and the agents run real tools in their own sandboxes. After every task each agent writes a lesson
-into its own memory. This report gives the two required metrics, task completion rate and execution time,
-on the mid-term test set, the in-class final test and a final automated run on the latest code, and
-discusses the failure modes we found and how the agents' memory evolved. On the final automated run the
-system completed \FinGoalRate\ of goals and \FinSubRate\ of sub-tasks with no crashes. Over 28 human-in-the-loop
-runs after our fixes it completed 28/28 goals and 107/108 sub-tasks.
+We built a platform on which a human works with a team of LLM agents in a group chat or in private chats.
+A goal is clarified with the human, planned into sub-tasks, auctioned to the agents whose roles fit, approved
+by the human and executed with real tools in per-agent sandboxes; after every task each agent writes a lesson
+into its own memory. We evaluate it on the course's mid-term test set, the in-class final test, three
+scenarios of our own and a development set, and record task completion rate and execution time
+automatically. On first attempts the system completed 5 of 6 mid-term goals (27/30 sub-tasks) and, on the
+closed final test, all 4 sub-tasks in 192\,s, although the requester then had to ask for one correction. Almost every
+failure we found was a coordination failure of the platform, not a reasoning failure of the model: work lost at
+the step limit, files that did not reach the next agent, and context that did not reach a sub-task. After the
+fixes, 28/28 human-in-the-loop runs (107/108 sub-tasks) and an automated run (19/19 goals) completed, and a
+re-run of \RerunScope\ on the final code completed \RerunGoals\ goals (\RerunSub\ sub-tasks).
+Because these reruns use the tasks the fixes were made on, we report first attempts separately, distinguish
+\emph{finished} from \emph{correct} with a blind LLM judge, test whether memory helps with a controlled
+ablation on identical code, and attack the sandbox with adversarial probes, which blocked
+\IsoBlocked\ of \IsoAttacks\ attempts.
 \end{abstract}
 
 % =============================================================================
-\section{System summary}
-\label{sec:system}
-The full design is in the System Architecture Document (\cmd{docs/architecture.md}); we summarise only
-what is needed to read the results.
+\section{Introduction}
+\label{sec:intro}
+Language models that interleave reasoning with tool calls can act, not only answer~\cite{yao2023react,schick2023toolformer}.
+Multi-agent frameworks go one step further and give several such agents distinct roles, so that they can
+imitate a team: a product manager, a developer and a tester that hand work to each
+other~\cite{li2023camel,wu2023autogen,hong2024metagpt,qian2024chatdev}. The course project asks for such a
+platform with a human inside the team: group and private chats, autonomous decomposition and delegation,
+questions and approvals from the human, a private memory per agent that improves with experience, an isolated
+sandbox per agent, and tools for search, files, code and git, evaluated on an unseen test set by task completion
+rate and execution time.
 
-\textbf{Routing.} A message that names an agent (\cmd{@agent}) goes to that agent. Otherwise one LLM call
-decides whether the coordinator answers, one agent answers, or the whole team works on it.
+What makes this hard is rarely a single agent's competence. It is coordination: who does which part, what each
+agent knows when it starts, which files reach it, and when to stop and ask the human. Naively chaining LLM
+agents lets errors cascade~\cite{hong2024metagpt}, and many multi-agent failures come from system design and
+from misalignment between agents rather than from a single agent~\cite{cemri2025mast}. A second difficulty is evaluation. ``Every sub-task finished'' is
+not the same as ``the output is right'', and a system that is debugged on its test tasks will look better on
+those tasks than it is.
 
-\textbf{Orchestration.} For team work the coordinator (1)~asks the human 1--3 questions if key information
-is missing, (2)~has the planner return 1--6 sub-tasks with dependencies as JSON, (3)~collects a 0--10 bid
-from every agent for every sub-task and picks
-$\text{winner}=\arg\max_a\big(\text{bid}_a+0.5\cdot[\text{planner's pick}=a]\big)$, (4)~asks the human
-to approve the plan, and (5)~runs sub-tasks in dependency waves, up to three in parallel, with one retry per
-sub-task and one re-plan per goal. Each agent runs a function-calling loop of at most 40 tool steps, with a
-warning at step 35.
+Our controller runs every goal through five stages (clarify, plan, bid, approve, execute) and a final
+synthesis. Agents receive sub-tasks through an auction, in the spirit of the contract net
+protocol~\cite{smith1980contract}; they learn by writing a reflective lesson after every
+task~\cite{shinn2023reflexion,zhao2024expel}; and their code runs under a workspace guard.
 
-\textbf{Human in the loop.} Besides questions and plan approval, deleting a file, emptying a file, deletes
-done by code and \cmd{git push} always pause for the human's permission.
-
-\textbf{Memory.} After every sub-task the agent writes one lesson (from a success or a failure) to its own
-\cmd{memory.jsonl}. Before a task it recalls the top~5 lessons by TF-IDF similarity $\times$ usefulness, with
-extra weight for failures, where usefulness is $u=(\text{helped}+1)/(\text{uses}+2)$.
-
-\textbf{Sandbox and tools.} Each agent has a private folder. A Python audit hook loaded into every process
-it starts blocks file access outside that folder and blocks starting other programs (Docker is optional).
-Agents have 16 tools: web search and page fetch; read, write, update, append, delete, list, search and copy
-files; run Python and pytest; git commit, tag, pull and push. Documents are \cmd{.md}/\cmd{.txt}. The LLM is
-the HKGAI API (\cmd{t2\_hkgai-v3\_fp8\_1m\_e7}).
+Section~\ref{sec:system} describes the system, Sec.~\ref{sec:setup} how we evaluated it, Sec.~\ref{sec:results}
+the results, Sec.~\ref{sec:memory} the agents' memory and Sec.~\ref{sec:failures} the failures we found and fixed.
 
 % =============================================================================
-\section{Evaluation method}
-\label{sec:method}
+\section{Related Work}
+\label{sec:related}
+\para{Agents and multi-agent collaboration.} ReAct~\cite{yao2023react} interleaves reasoning with actions and
+Toolformer~\cite{schick2023toolformer} learns when to call tools; our agents follow ReAct with native function
+calling. CAMEL~\cite{li2023camel} studies role-playing agents, AutoGen~\cite{wu2023autogen} programs workflows as
+conversations, MetaGPT~\cite{hong2024metagpt} encodes standard operating procedures into the prompts of
+specialised roles, ChatDev~\cite{qian2024chatdev} runs a software company as chat chains, and
+AgentVerse~\cite{chen2024agentverse} recruits its expert agents for each task. In these systems the framework
+designs the roles; in ours they come from an unseen role file, so tasks are allocated at run time by bidding,
+as in the contract net protocol~\cite{smith1980contract}, and approved by the human.
 
-\textbf{Test sets.}
-\begin{itemize}
-\item \emph{Mid-term test set:} Software Development Team, Newsroom and Securities Fund, two tasks each,
-posted in order to the same team.
-\item \emph{In-class final test (Test 9):} fact-check of the headline ``switching to a reusable cup is always
-better for the environment'' using four mock sources, by a four-agent newsroom team.
-\item \emph{Our extra scenarios:} Travel Agency, Data Analytics and Course Design, two tasks each, where
-the second task changes the first.
-\item \emph{Development set:} 12 single tasks (file, code, research, delegation, HITL, git, writing).
-\end{itemize}
-Each test team is created from the test's role file (\cmd{mas import-team}): agent ids, roles and prompts are
+\para{Memory and evaluation.} Reflexion~\cite{shinn2023reflexion} stores verbal feedback after a failed trial,
+Generative Agents~\cite{park2023generative} retrieve memories by relevance, recency and importance,
+Voyager~\cite{wang2023voyager} keeps a skill library and MemGPT~\cite{packer2023memgpt} pages memory in and out of
+the context. Our memory is closest to ExpeL~\cite{zhao2024expel}, which distils insights from past successes and
+failures. AgentBench~\cite{liu2024agentbench} evaluates LLMs as agents in eight environments, and
+MAST~\cite{cemri2025mast} groups 14 multi-agent failure modes into system design issues, inter-agent
+misalignment and task verification. LLM judges agree well with humans but prefer their own outputs and longer
+answers~\cite{zheng2023judging}.
+
+% =============================================================================
+\section{System}
+\label{sec:system}
+
+\begin{figure*}[t]
+\centering
+\begin{tikzpicture}[font=\footnotesize]
+  \node[box=orange, minimum width=17cm, minimum height=0.85cm] (human) at (8.5,0)
+    {\textbf{Human} \quad web UI (Gradio) or CLI \quad$\cdot$\quad pick a team \quad$\cdot$\quad group chat
+     \quad$\cdot$\quad private DMs \quad$\cdot$\quad answers questions \quad$\cdot$\quad approves};
+  \node[box=gray, minimum width=2.1cm, minimum height=1.05cm] (router) at (1.9,-2.2)
+    {\textbf{Router}\\\scriptsize @agent, or one\\\scriptsize LLM call decides};
+  \node[stage, box=orange] (clarify) at (4.75,-2.2)  {\textbf{Clarify}\\\scriptsize 1--3 questions\\\scriptsize if needed};
+  \node[stage]             (plan)    at (6.9,-2.2)   {\textbf{Plan}\\\scriptsize 1--6 sub-tasks\\\scriptsize + dependencies};
+  \node[stage]             (bid)     at (9.05,-2.2)  {\textbf{Bid}\\\scriptsize every agent\\\scriptsize scores 0--10};
+  \node[stage, box=orange] (approve) at (11.2,-2.2)  {\textbf{Approve}\\\scriptsize human signs\\\scriptsize off the plan};
+  \node[stage]             (exec)    at (13.35,-2.2) {\textbf{Execute}\\\scriptsize parallel waves,\\\scriptsize retry, re-plan};
+  \node[stage]             (synth)   at (15.5,-2.2)  {\textbf{Synthesize}\\\scriptsize coordinator's\\\scriptsize final answer};
+  \foreach \a/\b in {clarify/plan, plan/bid, bid/approve, approve/exec, exec/synth} \draw[arr] (\a) -- (\b);
+  \coordinate (ctop) at ($(synth.north)+(0,0.35)$);
+  \begin{scope}[on background layer]
+    \node[draw=blue!50!black, rounded corners=4pt, fill=blue!3, fit=(clarify)(synth)(ctop), inner sep=0.14cm] (ctrl) {};
+  \end{scope}
+  \node[anchor=north east, font=\scriptsize\bfseries, text=blue!50!black] at ([xshift=-2pt,yshift=-1pt]ctrl.north east) {Controller (orchestration)};
+  \node[anchor=west, font=\scriptsize] (alab) at (2.7,-3.95)
+    {\textbf{Team of agents}: ReAct loop with function calling; each has its own prompt, memory and workspace};
+  \agentcard{a1}{2.2}{\textbf{coordinator}}
+  \agentcard{a2}{6.4}{\textbf{agent 2}}
+  \agentcard{a3}{10.6}{\textbf{agent 3}}
+  \agentcard{a4}{14.8}{\textbf{agent \emph{n}}}
+  \foreach \a/\b in {a1/a2, a2/a3, a3/a4} \draw[{Stealth[length=4pt]}-{Stealth[length=4pt]}, line width=0.6pt, black!55] (\a) -- (\b);
+  \begin{scope}[on background layer]
+    \node[draw=gray!70!black, rounded corners=4pt, fill=gray!6, fit=(a1)(a4)(alab), inner sep=0.15cm] (agents) {};
+  \end{scope}
+  \node[box=violet, minimum width=4.4cm, minimum height=1.25cm] (llm) at (2.4,-7.25)
+    {\textbf{LLM client}\\\scriptsize HKGAI or DeepSeek only (httpx)\\\scriptsize function calling, JSON mode, retries};
+  \node[box=blue, minimum width=5.4cm, minimum height=1.25cm] (gw) at (8.5,-7.25)
+    {\textbf{Tool gateway}: 16 tools\\\scriptsize files, web search, Python, tests, git\\\scriptsize\color{orange!85!black} delete, push, emptying a file: asks the human};
+  \node[box=red, minimum width=4.3cm, minimum height=1.25cm] (sb) at (14.65,-7.25)
+    {\textbf{Sandbox}\\\scriptsize workspace guard (audit hook)\\\scriptsize or Docker; own folder only, no shell};
+  \node[box=gray, minimum width=17cm, minimum height=0.75cm] (bus) at (8.5,-8.5)
+    {\textbf{Message bus} \scriptsize group:main and dm:<agent>, saved to messages.jsonl \qquad
+     \footnotesize\textbf{Run log} \scriptsize runs.jsonl $\rightarrow$ metrics: completion rate, execution time, LLM calls, memory};
+  \draw[arr] (human.south -| router) -- node[lab, right] {group chat} (router);
+  \draw[arr] (0.35,-0.425) -- node[lab, rotate=90] {DM} (0.35,-3.66);
+  \draw[arr] (router.east) -- (router.east -| ctrl.west);
+  \draw[arr] (router) -- node[lab, right] {@agent or small request} (router |- agents.north);
+  \draw[ask] (clarify.north) -- node[lab, right, pos=0.6] {questions} (clarify.north |- human.south);
+  \draw[ask] (approve.north) -- node[lab, right, pos=0.6] {plan approval} (approve.north |- human.south);
+  \draw[arr] (exec) -- node[lab, left] {each sub-task to its bid winner} (exec |- agents.north);
+  \draw[arr] (synth |- agents.north) -- node[lab, right] {results} (synth);
+  \draw[arr] (llm |- agents.south) -- node[lab, right] {LLM calls} (llm);
+  \draw[arr] (gw |- agents.south) -- node[lab, right] {tool calls} (gw);
+  \draw[arr] (gw) -- node[lab, above] {run code} (sb);
+\end{tikzpicture}
+\caption{System architecture. A group message goes through the router; a bigger goal goes through the
+controller's stages. Agents work with the tools in their own sandboxed workspaces. Orange: the points where the
+system asks the human. Double arrows between agents: \texttt{delegate} and \texttt{share\_file}. The full design
+is in the System Architecture Document.}
+\label{fig:arch}
+\end{figure*}
+
+Figure~\ref{fig:arch} gives the architecture; the System Architecture Document has the details. We summarise
+what is needed to read the results; the name after each heading is the member who built that part. The core
+runtime (LLM client, agent loop, message bus, team import and UI) is Nabeel Wagle's.
+
+\para{Routing and orchestration} {\small(LIU Jiayu; bidding and plan approval: Nabeel Wagle).} A message that names an agent (\cmd{@agent}) goes to that agent; otherwise one
+LLM call decides whether the coordinator answers, one agent answers, or the team works on it. For team work
+the coordinator first asks the human 1--3 questions if key information is missing. The planner returns 1--6
+sub-tasks with dependencies as JSON, each with an assignee $p(s)$. If there are at least two sub-tasks, every
+agent $a$ in the set of bidders $B(s)$ bids $b_a(s)\in[0,10]$ on each sub-task $s$, and
+\begin{equation}
+\mathrm{winner}(s)=\operatorname*{arg\,max}_{a\in B(s)}\;\big(b_a(s)+0.5\cdot\mathbf{1}[a=p(s)]\big),
+\label{eq:bid}
+\end{equation}
+where $\mathbf{1}[\cdot]$ is 1 if the condition holds and 0 otherwise. The bonus breaks ties in favour of the
+planner's choice, so another agent wins only with a bid more than 0.5 higher, which for whole-number bids means
+at least one point. The coordinator bids only on the sub-tasks the planner gave it, so it cannot take the
+specialists' work; a sub-task without bids keeps $p(s)$. After the human approves the plan, sub-tasks run in dependency waves,
+at most three in parallel, with one retry per sub-task and one re-plan per goal. Each sub-task receives the
+human's original request, the human's answers and the files of every upstream step. An agent runs a
+function-calling loop of at most 40 tool steps and is warned at step 35.
+
+\para{Human in the loop} {\small(LIU Jiayu; delete guards: Nabeel Wagle).} Besides the clarifying questions and the plan approval, deleting a file, emptying a
+file, deletes made by code and \cmd{git push} always wait for the human's permission, and an HTML file needs
+it unless the human asked for HTML. The time spent waiting is recorded so it can be left out of the agents'
+execution time.
+
+\para{Memory} {\small(GU Tianyang).} After every sub-task the agent reflects and writes one lesson, from a success or a failure, to
+its own \cmd{memory.jsonl}. If an existing lesson with the same outcome shares at least 75\% of its words
+with the new one (Jaccard similarity of their word sets), that lesson is strengthened instead of adding a new
+one, and its count $k$ (how often it was learned) goes up by one. Before a task, each of the agent's $n$ lessons $\ell_1,\dots,\ell_n$
+(in the order they were written) is compared with the goal $g$ by the cosine $c_i$ of TF-IDF vectors, built
+over the goal and the lesson's task, text and tags with term weight $(1+\ln f)\cdot\big(\ln\frac{n+1}{d+1}+1\big)$
+for a word that occurs $f$ times and appears in $d$ lessons. Lessons with $c_i<0.05$ are dropped, and the
+others are ranked by
+\begin{equation}
+\begin{aligned}
+\mathrm{score}(\ell_i)={}&c_i\,(0.5+u_i)\,w_i\,\big(1+0.1\min(k_i{-}1,\,5)\big)\\
+&+0.05\,\tfrac{i-1}{n-1},
+\end{aligned}
+\label{eq:recall}
+\end{equation}
+where $k_i$ is that count for lesson $\ell_i$, $w_i=1.15$ for a lesson learned from a failure and 1 otherwise, and
+the last term (0 when $n=1$) is a
+small bonus for lessons written later. The top~5 go into the prompt. The usefulness of a lesson is
+\begin{equation}
+u_i=\frac{h_i+1}{m_i+2},
+\label{eq:u}
+\end{equation}
+where $m_i$ is the number of sub-tasks whose prompt contained the lesson and $h_i$ the number of those that
+succeeded. A new lesson starts at $u=0.5$, and $u$ moves towards the lesson's success rate as it is used.
+
+\para{Sandbox and tools} {\small(JI Guangning; workspace guard: Nabeel Wagle).} Each agent has a private workspace. Files cross between agents only through
+\cmd{share\_file}, delegation results and dependency hand-off. In the default local backend every Python
+process an agent starts loads an audit hook~\cite{pep578} that blocks file access outside the workspace and
+starting other programs; Docker is optional. The 16 tools are web search and page fetch; read, write, update,
+append, delete, list, search and copy files; run Python and pytest; and git commit, tag, pull and push.
+Documents are \cmd{.md} or \cmd{.txt}. The LLM is the HKGAI API (\cmd{t2\_hkgai-v3\_fp8\_1m\_e7}).
+
+\para{Design choices.} \emph{Bidding} lets agents with unseen roles judge their own fit and makes the
+allocation visible, at one LLM call per agent per goal; in practice bids saturate (Sec.~\ref{sec:case}).
+\emph{One plan approval per goal} shows the human the whole plan without asking at every step.
+\emph{One-sentence lessons} fit five into every prompt but lose detail. \emph{TF-IDF} needs no embeddings
+endpoint, which neither HKGAI nor DeepSeek offers, but misses a lesson worded differently from the goal.
+\emph{One memory per agent} keeps roles apart, so one agent's lesson cannot help another. The \emph{local
+guard} lets everyone run without Docker but is not a security boundary (Sec.~\ref{sec:isolation}).
+
+% =============================================================================
+\section{Evaluation Setup}
+\label{sec:setup}
+
+\begin{table}[t]
+\centering\small
+\caption{Test sets. \emph{Used for fixes}: whether failures on this set led to code changes that were then
+re-tested on the same set. Only results before those fixes are unbiased estimates.}
+\label{tab:sets}
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}L{0.25\columnwidth}L{0.47\columnwidth}L{0.22\columnwidth}@{}}
+\toprule
+Set & Content & Used for fixes \\
+\midrule
+Mid-term test set & Software, Newsroom, Fund; 2 tasks each, posted in order to one team & yes, after round~1 \\
+Final test & Test~9: fact-check a headline from 4 mock sources, 4-agent newsroom & yes, after 25~Nov \\
+Own scenarios & Travel (4-day Tokyo trip; then a smaller budget), Analytics (bubble-tea sales; then a promotion), Course Design (intro programming course; then harder quiz questions) & written by us \\
+Development set & 12 single tasks (file, code, research, delegation, HITL, git, writing) & yes \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\para{Test sets.} Table~\ref{tab:sets} lists the four sets. The in-class test (Test~9) is the course's closed final
+test set: one role file and one task, released to all groups and run in class.
+Every test team is created from the test's role file (\cmd{mas import-team}): agent ids, roles and prompts are
 copied word for word and the first agent is the coordinator.
 
-\textbf{Two ways of running.} (a)~\emph{Human-in-the-loop runs} in the web UI: a person answers the
-agents' questions and approves plans. (b)~The \emph{automated harness} (\cmd{mas eval-test-cases}):
-plans are auto-approved, questions get the answer documented with each test, and each output is checked
-with file checks and an LLM judge. (b) is the stricter measure because it also checks the content.
+\para{Protocols.}
+\label{sec:protocols}
+(a)~\emph{Human-in-the-loop runs} in the web UI: a team member posts the task text exactly as given, answers
+the agents' questions briefly as a requester would, and approves reasonable plans; Task~2 is posted to the same
+team after Task~1. (b)~The \emph{automated harness} (\cmd{mas eval-test-cases}) approves every plan and answers
+every question with the answer documented for the test (for Test~9, the answers the requester gave in class)
+or, where none is documented (as in the mid-term set), with a fixed instruction to state an assumption and
+continue. The test set expects a human who responds to the
+conversation, so automated runs give the agents less information than human-in-the-loop runs. Development-set tasks are scored by task-specific
+checks (a file exists or contains a string, code runs, the agent asked the human or requested approval, and an
+LLM judge for writing tasks). Scenario tasks are scored by completion only, so for them the harness is not
+stricter than the run log; this is why we add the judge below.
 
-\textbf{Metrics (recorded automatically).} Every request is logged to \cmd{runs.jsonl}.
-\emph{Task completion rate}: goals that finished with all sub-tasks successful and no fatal crash (for the
-harness, the output must also pass its checks), and successful sub-tasks out of all planned sub-tasks.
-\emph{Execution time}: wall clock from assignment to final output. For human-in-the-loop runs we also
-report \emph{agent time}, which leaves out the time spent waiting for the human. We also log crashes,
-retries, re-plans, LLM calls, tokens and each agent's memory.
+\para{Metrics (recorded automatically).} Every request is a line in \cmd{runs.jsonl}. For $G$ goals, where goal
+$g$ has $S_g$ sub-tasks in its final plan of which $O_g$ succeeded,
+\begin{align}
+\mathrm{GCR}&=\frac{1}{G}\sum_{g=1}^{G}\mathbf{1}[g\ \text{succeeded, no crash}],\label{eq:gcr}\\
+\mathrm{SCR}&=\frac{\sum_{g=1}^{G} O_g}{\sum_{g=1}^{G} S_g},\label{eq:scr}
+\end{align}
+the goal and sub-task completion rates, where a goal succeeds when all its sub-tasks succeed (possibly after a retry, or replaced by a successful
+re-plan) and, in the harness, its checks pass. \emph{Execution time} is the wall clock from the request to the
+final answer; for human-in-the-loop runs we also report \emph{agent time}, the wall clock minus the time spent
+waiting for the human. Crashes, retries, re-plans, LLM calls, tokens and each agent's memory are logged too.
+
+\para{Final re-run.} The code changed after the runs above, so \RerunScope\ are run again on the final
+code (commit \RerunCode) with the harness's automatic human, in the platform's normal setting: memory on and
+starting empty for each scenario, \AblationReps\ repeats.
+
+\para{Additional measurements.} \emph{Memory ablation}: Software and Fund are run on identical code with memory
+\emph{Off} (no recall, no new lessons), \emph{Cold} (on, starting empty; these are the final re-run's runs)
+and \emph{Warm} (pre-loaded with the memory a Cold run ended with), \AblationReps\ repeats each. \emph{Blind
+LLM judge}: the final answer and the files a task produced are scored 1--10 against the task on completeness,
+correctness, usefulness and format (two samples); the judge never sees the condition and, sharing the agents'
+model family~\cite{zheng2023judging}, is used only to compare conditions. \emph{Isolation probes}: scripted
+attacks run as one agent through the real execution path. \emph{HITL statistics}: questions, approvals and
+denials counted from \cmd{messages.jsonl}.
 
 % =============================================================================
 \section{Results}
 \label{sec:results}
 
-\subsection{Mid-term test set}
-Table~\ref{tab:mid} shows the first official round. Five of six tasks finished; Newsroom Task~1 finished 6
-of 9 sub-tasks (Sec.~\ref{sec:failures}).
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{figures/fig_overview.pdf}
+\caption{Completion in every evaluation round. $^\ast$First attempts, the closest to a held-out estimate; the
+other rounds re-run tasks that had been used for fixes, and the rounds use different task sets.}
+\label{fig:overview}
+\end{figure}
 
+Figure~\ref{fig:overview} summarises all rounds. First attempts completed 5 of 6 mid-term goals and the final
+test; after the fixes every recorded round completed all or nearly all of its goals.
+
+\subsection{Mid-term and final test}
+\label{sec:first}
+\label{sec:finaltest}
 \begin{table}[t]
 \centering\small
 \caption{Mid-term test set, first official round (human in the loop).}
@@ -128,42 +352,84 @@ Fund & T2 semiconductor slides & 4/4 & \checkmark \\
 \end{tabular}
 \end{table}
 
-\subsection{Human-in-the-loop runs after the fixes}
-After fixing the mid-term failures we ran all six scenarios again (three rounds, 20~Nov) plus the in-class
-test (25~Nov). Table~\ref{tab:hitl} lists the latest run of each task and Table~\ref{tab:hitlagg} aggregates
-all 28 runs.
-
 \begin{table}[t]
 \centering\small
-\caption{Latest human-in-the-loop run of each task. Times in seconds.}
-\label{tab:hitl}
+\caption{The closed final test (Test~9) on 25~Nov, with a human requester. The official run is our result;
+an informal practice run by another member is listed for completeness. Times in seconds.}
+\label{tab:finaltest}
 \setlength{\tabcolsep}{4pt}
-\begin{tabular}{@{}llccc@{}}
+\begin{tabular}{@{}lcc@{}}
 \toprule
-Team & Task & Sub-tasks & Wall & Agent \\
+ & Official run & Practice run \\
 \midrule
-Software & T1 booking system & 3/3 & 246 & 167 \\
-Software & T2 dashboard & 3/3 & 349 & 295 \\
-Newsroom & T1 campus AI report & 6/6 & 1744 & 1621 \\
-Newsroom & T2 AI-detector claim & 4/4 & 2054 & 2020 \\
-Fund & T1 investment proposal & 5/5 & 706 & 598 \\
-Fund & T2 semiconductor slides & 4/4 & 616 & 550 \\
-Travel & T1 Tokyo trip & 4/4 & 1329 & 1245 \\
-Travel & T2 smaller budget & 4/4 & 932 & 913 \\
-Analytics & T1 sales analysis & 4/4 & 228 & 131 \\
-Analytics & T2 promotion analysis & 3/3 & 500 & 464 \\
-Course & T1 programming course & 4/4 & 552 & 460 \\
-Course & T2 harder quiz & 1/1 & 176 & 176 \\
-\midrule
-In-class & Test 9 cup fact-check & 4/4 & 256 & 148 \\
+Sub-tasks completed & 4/4 & 4/4 \\
+Wall clock / agent time & 192 / 123 & 256 / 148 \\
+Waiting for the human & 69 & 109 \\
+LLM calls / tokens & 54 / 0.35\,M & 53 / -- \\
+Retries / re-plans & 0 / 0 & 0 / 0 \\
+Verdict & Misleading & Half-True \\
+Correction requested after delivery & yes (16\,s) & -- \\
 \bottomrule
 \end{tabular}
 \end{table}
 
+On the mid-term set (Table~\ref{tab:mid}) Newsroom Task~1 lost three sub-tasks to the step limit
+(Sec.~\ref{sec:failures}). The final test (Table~\ref{tab:finaltest}) asks a four-agent newsroom to fact-check
+the headline ``switching to a reusable cup is always better for the environment'' from four mock sources. The
+official run completed in 192\,s with the verdict \emph{Misleading}: a café mug breaks even after about 22 uses,
+a hand-washed steel cup only after 60--120, above the poll's median of about 40. After delivery, however, the
+requester had to ask for one revision (Sec.~\ref{sec:case}). An informal practice run by another member, with a
+different rating scale, is listed for completeness; it is not our result.
+
+\subsection{A run in detail}
+\label{sec:case}
+\input{fig_case}
+
 \begin{table}[t]
 \centering\small
-\caption{All 28 human-in-the-loop task runs, 20--25 Nov.}
+\caption{Bids (0--10) in the run of Fig.~\ref{fig:case}. The coordinator bids only on the sub-task the planner
+gave it. $^\ast$Tie broken by the planner's choice (+0.5, Eq.~\ref{eq:bid}).}
+\label{tab:bids}
+\setlength{\tabcolsep}{3.2pt}
+\begin{tabular}{@{}lccccl@{}}
+\toprule
+Sub-task & Chief & Reporter & Checker & Editor & Winner \\
+\midrule
+s1 evidence brief & -- & \textbf{10} & 9 & 8 & reporter \\
+s2 fact-check & -- & 10 & \textbf{10} & 8 & checker$^\ast$ \\
+s3 article & -- & 10 & 7 & \textbf{10} & editor$^\ast$ \\
+s4 review & \textbf{10} & 9 & 9 & 10 & chief$^\ast$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Figure~\ref{fig:case} traces the official final-test run and Table~\ref{tab:bids} its bids. The four sub-tasks
+depended on each other and ran in sequence, 15--33\,s of work each.
+
+\para{Bids saturate.} The reporter bid 10 on three of the four sub-tasks, and three of the four auctions ended in
+a tie that the planner's bonus in Eq.~\ref{eq:bid} decided. Every winner was the planner's original choice (the
+platform notes in the chat when a bid overrules the planner, and it never did), so the auction only confirmed
+the plan; it remains useful as a check, since an agent can decline a step with a low bid.
+
+\para{Finished but not correct.} The run counted as 4/4, yet it hid the three hand-off and context problems
+marked in Fig.~\ref{fig:case}; all three were fixed on 5~Dec (Table~\ref{tab:fail}).
+
+\subsection{After the fixes and on the final code}
+\label{sec:rerun}
+\input{generated/rerun_table}
+The human-in-the-loop re-runs (Table~\ref{tab:hitlagg}) and the automated run of 7~Dec (Table~\ref{tab:final})
+completed all goals, and the failures of the 22~Nov harness run (both Fund tasks and Newsroom Task~2) passed
+there. These rounds re-use the tasks we fixed, so they show that the fixes hold rather than how the system
+does on new tasks. The re-run on the final code (commit \RerunCode, Table~\ref{tab:rerun}) is the result for the
+submitted system: \RerunGoals\ goals and \RerunSub\ sub-tasks, \RerunCrashes\ crashes, a median of
+\RerunTimeMedian\,s per task and a mean judge score of \RerunJudge.
+% TODO(after the re-run): one sentence naming any task that failed or scored low (see judge.json).
+
+\begin{table}[t]
+\centering\small
+\caption{All 28 human-in-the-loop task runs, 20--25 Nov. The one final-test run counted here is the informal practice run.}
 \label{tab:hitlagg}
+\setlength{\tabcolsep}{3pt}
 \begin{tabular}{@{}lr@{}}
 \toprule
 Metric & Value \\
@@ -180,69 +446,44 @@ LLM calls / tokens & 2478 / 32.7\,M \\
 \end{tabular}
 \end{table}
 
-\subsection{In-class final test}
-The run took 256\,s wall clock (148\,s agent time, 109\,s waiting for two answers and one approval), 4/4
-sub-tasks, no retries, 53 LLM calls. The chief editor asked about the rating scale and readers, then the
-reporter wrote an evidence memo, the fact-checker a fact-check memo, the chief editor an editorial brief, and
-the editor the final article. Verdict: \emph{Half-True}: a ceramic mug breaks even after about 23 uses and
-a steel cup after 60--120, so ``always'' is too strong.
-
-\subsection{Final automated run on the latest code}
-\label{sec:final}
-\FinalRunText
-
 \input{final_table}
 
 \subsection{Execution time}
-Times vary by more than an order of magnitude between tasks (Table~\ref{tab:hitl}). Short tool tasks
-take 5--15\,s and coding tasks 4--6 minutes. Research-heavy tasks (Newsroom, Travel) take 15--35 minutes,
-most of it spent in web searches, page fetches and long reasoning calls. Human waiting is small (63\,s on
-average). Running independent sub-tasks in parallel saves time on plans with several research steps.
+\label{sec:time}
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{figures/fig_time.pdf}
+\caption{Agent time and wall clock of the latest human-in-the-loop run of each task (for the final test, the
+official run), log scale. The gap between the two marks is the time spent waiting for the human.}
+\label{fig:time}
+\end{figure}
+
+Execution time spans more than an order of magnitude (Fig.~\ref{fig:time}): seconds for tool tasks,
+minutes for coding and up to 35 minutes for research. It is spent in the model. Waiting for the human is
+8.5\% of the wall clock on average (63 of 739\,s), and a run makes about 89 LLM calls, roughly 8\,s each, mostly
+in sequence; parallel waves help only when the plan has independent sub-tasks.
+
+\subsection{Human-in-the-loop behaviour}
+\input{generated/hitl_table}
+Every run asked the human at least one question (Table~\ref{tab:hitl-behaviour}); in Fig.~\ref{fig:case} the
+coordinator's questions settled choices the task left open, while the reporter's was caused by a missing
+hand-off. Plan approval acted as a checkpoint rather than a filter.
+% NOTE: written from experiments/results/stats.json; check if stats.json is replaced.
+
+\subsection{Isolation}
+\label{sec:isolation}
+\input{generated/isolation_table}
+The guard blocked \IsoBlocked\ of \IsoAttacks\ attacks (Table~\ref{tab:isolation}, \IsoOS). The exception,
+native code via \cmd{ctypes}, and network access are outside what a Python audit hook can see, which its
+authors state is not a sandbox~\cite{pep578}; untrusted code should run in the Docker backend.
 
 % =============================================================================
-\section{Failure modes and fixes}
-\label{sec:failures}
-
-\textbf{Newsroom Task 1 (mid-term, 6/9).} (1)~\emph{Step limit:} the fact-checker and editor used all 40
-steps before saving, so their work was lost, and the retry started from scratch. (2)~\emph{Re-plan cap:} after
-the retry failed, the one allowed re-plan had already been used, so the last three sub-tasks were dropped.
-(3)~\emph{Work not counted:} files were written but the sub-task was marked failed because no final message
-arrived. \emph{Fix:} a step-35 ``save now'' warning, a save-early rule, a progress note when the limit is hit,
-and retries that continue from that note. The task then finished 6/6.
-
-\begin{table}[t]
-\centering\small
-\caption{Other failure modes found during testing and their fixes.}
-\label{tab:fail}
-\setlength{\tabcolsep}{3pt}
-\begin{tabular}{@{}L{0.47\columnwidth}L{0.50\columnwidth}@{}}
-\toprule
-Failure & Fix \\
-\midrule
-Agent emptied a file with \cmd{write\_file} & Emptying or deleting by code needs approval; files restored on deny \\
-Planner/router JSON cut off (reasoning model) & Larger token limits for structured calls \\
-Shared files overwrote each other & \cmd{share\_file} keeps paths; \cmd{copy\_files} \\
-Release manager could not tag or sync & \cmd{git\_tag}, \cmd{git\_pull}, tags in push \\
-Agent had no context of human's answers & Answers reach every sub-task \\
-API outage looked like agent failure & Clear ``AI service not responding'' message \\
-Sub-task did not see the original message (in-class) & Original request passed verbatim to every sub-task \\
-Later steps lost earlier files & Files from all upstream steps passed on \\
-Reviewer fixed only its own copy (in-class) & Edits handed back to the author's file \\
-\bottomrule
-\end{tabular}
-\end{table}
-
-\textbf{Remaining problems.} \emph{Duplicated work:} overlapping sub-tasks make two agents research the same
-thing. \emph{Speed:} research tasks are slow. \emph{Over-reported success:} ``all sub-tasks finished'' is
-not the same as ``the output is correct''. The harness, which checks content, is stricter than the
-run log, so a grader should read the produced files, which \cmd{mas export} collects. \FailureFinalText
-
-% =============================================================================
-\section{Memory evolution}
+\section{Memory Evolution}
 \label{sec:memory}
-Table~\ref{tab:mem} shows each team's memory at the end of the human-in-the-loop testing. A new lesson
-starts at $u=0.5$. Teams that ran more tasks have higher averages because their lessons were reused and
-helped. Of 145 lessons, 8 came from failures.
+
+\subsection{What the agents learned}
+Table~\ref{tab:mem} shows each team's memory after the human-in-the-loop testing: 145 lessons, 8 of them from
+failures.
 
 \begin{table}[t]
 \centering\small
@@ -264,62 +505,192 @@ In-class & 6 & 6/0 & 2 (2) & 0.56 \\
 \end{tabular}
 \end{table}
 
-\textbf{Learning from failure.} In the first Course Design run the reviewer used up its steps on repeated
-searches; the goal needed 2 retries and a re-plan (6/7 sub-tasks, 1106\,s). Its lesson was: \emph{``first
-read the required source files directly, then draft and write the deliverable early; use search only to
-locate files or verify specific claims.''} The lesson was reused 6 times and helped 4 times. The next run of
-the same task finished 4/4 with no retries in 552\,s. Our step-limit fix landed between the two runs, so
-part of the gain is due to the fix.
+\para{Learning from a failure.} After a Course Design reviewer ran out of steps on repeated searches, it
+learned \emph{``first read the required source files directly, then draft and write the deliverable early''};
+the lesson was recalled 6 times, and the next run of the task finished 4/4 without retries in half the time.
+Our step-limit fix landed in between, so the case cannot separate the two causes.
 
-\textbf{Most reused lessons.} The Software developer (8 uses, 8 helped): write a single-file deliverable in
-one pass, then test its logic with one small script. The fund manager (7/7): gather all inputs first, then do
-every calculation in one Python script before writing.
+\subsection{Why usefulness is not evidence}
+\label{sec:u}
+Since $h_i$ in Eq.~\ref{eq:u} counts every success while a lesson was in the prompt, and 99\% of sub-tasks
+succeed anyway, a lesson used $m$ times has $u=(m+1)/(m+2)$: 0.67, 0.75, \ldots, 0.9 after eight uses. The
+averages in Table~\ref{tab:mem} therefore track reuse, not benefit; whether memory helps needs a comparison on
+identical code.
 
-\MemoryFinalText
+\subsection{Controlled ablation}
+\label{sec:ablation}
+\input{generated/ablation_table}
+\ifHaveAblationFig
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{figures/fig_ablation.pdf}
+\caption{Memory ablation: time, tokens and judge score per scenario run; bars are means, whiskers one standard
+deviation over repeats.}
+\label{fig:ablation}
+\end{figure}
+\fi
 
-\textbf{Limits.} Each scenario ran only a few times and the code changed between rounds, so memory and fixes
-are confounded. The harness supports a controlled memory-off comparison (\cmd{--no-memory}), which we did
-not run on the full set because of API time.
+\emph{Cold} versus \emph{Off} measures transfer from Task~1 to Task~2 within a scenario; \emph{Warm} versus
+\emph{Off} measures transfer from an earlier run, which is what ``evolution'' should deliver
+(Table~\ref{tab:ablation}). \AblationSummary
+% TODO(after the ablation): 1-2 sentences interpreting the result.
+With \AblationReps\ repeats only large effects are detectable, and word-overlap recall misses lessons phrased
+differently from the goal.
+
+% =============================================================================
+\section{Failure Analysis}
+\label{sec:failures}
+
+\begin{table*}[t]
+\centering\small
+\caption{Failure modes found during testing, grouped by cause. \emph{Found in}: where the failure first
+appeared (MT: mid-term test set, IC: in-class test, FR: full test round on 20~Nov, Dev: development).}
+\label{tab:fail}
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{@{}L{0.13\textwidth}L{0.30\textwidth}L{0.07\textwidth}L{0.46\textwidth}@{}}
+\toprule
+Cause & Failure & Found in & Fix \\
+\midrule
+\multirow{3}{=}{Step budget and recovery}
+ & Agents used all 40 steps before saving; the retry started from scratch & MT Newsroom T1 & Warning at step 35, save-early rule, progress note at the limit, retries continue from the note \\
+ & The one re-plan was used up, so the last three sub-tasks were dropped & MT Newsroom T1 & Addressed by the recovery above: the retry now succeeds, so the re-plan is not needed \\
+ & Files written but the sub-task marked failed (no final message) & MT Newsroom T1 & Progress note records the work done \\
+\midrule
+\multirow{4}{=}{Hand-off between agents}
+ & Shared files with the same name overwrote each other & MT Software & \cmd{share\_file} keeps relative paths \\
+ & Release manager could not commit work received from the developer & MT Software & \cmd{copy\_files}; \cmd{git\_commit} points to it \\
+ & A later step did not get files from steps it did not directly depend on & MT Software & Files from every upstream step are passed on \\
+ & Reviewer corrected only its own copy of the article & IC & Edits are handed back to the author's file \\
+\midrule
+\multirow{3}{=}{Context}
+ & Agents did not know the human's answers to earlier questions & FR & Answers reach every sub-task and the final answer \\
+ & Sub-task saw a summary instead of the request with its materials & IC & Original request passed verbatim to every sub-task \\
+ & Fact-check restated the claim more narrowly than the headline & IC & Same fix: each sub-task sees the exact request \\
+\midrule
+Missing tool & Release manager could not tag a version or sync & MT Software & \cmd{git\_tag}, \cmd{git\_pull} (fast-forward only), tags in push \\
+\midrule
+Safety & Agent emptied a file with \cmd{write\_file} & Dev & Emptying a file or deleting by code needs approval; files restored on deny \\
+\midrule
+Format policy & Blocking HTML made a task that asks for HTML slides impossible & MT Fund T2 & HTML only when the human asks for it or approves it \\
+\midrule
+\multirow{2}{=}{LLM and API}
+ & Planner and router JSON cut off (reasoning model) & Dev & Larger token limits for structured calls \\
+ & API outage looked like an agent failure & FR & Clear ``AI service not responding'' message \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+Of the 15 failure modes in Table~\ref{tab:fail}, only the last two came from the model or its API; the other
+thirteen were fixed by changing the platform, not the model's reasoning. In MAST's terms~\cite{cemri2025mast}
+they are system design issues and inter-agent misalignment, and runs that were complete but wrong are failures
+of task verification. Two patterns recur: a sub-task starts with a fresh context, so whatever is not passed to it
+does not exist for it (four fixes pass more context or files), and failures hide behind success (four produced
+runs that counted as complete).
+
+\para{Remaining problems.} Overlapping sub-tasks duplicate research and slow long tasks; completion does not
+check content, so outputs must be read or judged; and the local guard does not stop native code or network
+access.
 
 % =============================================================================
 \section{Conclusion}
 The platform meets the functional requirements: group and private chats, autonomous planning, bidding and
-delegation, human questions and approvals, per-agent memory that improves with use, isolated sandboxes, and
-16 real tools. The main weaknesses are the cost of long research tasks and the gap between ``finished'' and
-``correct''. The next steps are reducing duplicated work in the plan and scoring outputs by content.
+delegation, questions and approvals, per-agent memory, isolated workspaces and 16 real tools. Testing taught us
+that a multi-agent system fails mostly at its seams, in budgets, hand-offs and context, and that it can fail
+there while every sub-task reports success. Our numbers after the fixes are high but measured on the tasks we
+fixed for, so we report first attempts separately. The next steps are plans that avoid overlapping research,
+scoring outputs by content in every run, recall that does not depend on word overlap, and the Docker sandbox
+by default.
 
 % =============================================================================
-\section*{Commit history and contributions}
-Development ran on feature branches merged through pull requests from 20~Oct to 5~Dec
-(Fig.~\ref{fig:git}). User names: \cmd{nabeel}/\cmd{Nabeel Wagle} = Nabeel Wagle;
+\section*{Project Management and Contributions}
+\label{sec:team}
+Development ran on feature branches merged through pull requests from 20~Oct to 13~Dec
+(Fig.~\ref{fig:git}). Table~\ref{tab:timeline} gives the milestones.
+
+\para{Division of work.} We split the system by module along interfaces agreed in the first weeks
+(\cmd{docs/interfaces.md}), so that each member could build and test a part independently.
+\emph{Nabeel Wagle} built the core runtime (LLM client, agent loop, message bus, CLI, web UI), bidding, plan
+approval, team import and the run log, integrated the modules, and wrote the System Architecture Document and the
+first draft of this report.
+\emph{LIU Jiayu} built routing, the human-in-the-loop policy, parallel waves, retry and re-planning; he tested the
+Software and in-class scenarios and fixed the hand-off and git failures they exposed, and he ran the additional
+experiments, revised this report and prepared the presentation.
+\emph{JI Guangning} built the tools (web search and fetch, files, git) with workspace isolation and the Python and
+pytest sandboxes, and later the UI dashboard.
+\emph{GU Tianyang} built memory and evolution and the evaluation harness, wrote the development set, and ran the
+full test-case evaluation.
+In the final weeks, Nabeel Wagle and JI Guangning debugged, GU Tianyang ran the evaluation, and LIU Jiayu
+prepared the slides and the report.
+
+User names in the history: \cmd{nabeel}/\cmd{Nabeel Wagle} = Nabeel Wagle;
 \cmd{Thomasliu04}/\cmd{Jiayu Liu} = LIU Jiayu; \cmd{tguaf} = GU Tianyang; \cmd{UMJISHEN} = JI Guangning.
 
 \begin{table}[h]
 \centering\small
-\caption{Main contributions.}
-\label{tab:contrib}
-\begin{tabular}{@{}L{0.24\columnwidth}L{0.71\columnwidth}@{}}
+\caption{Project timeline and milestones (from the commit history and contribution log).}
+\label{tab:timeline}
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}L{0.21\columnwidth}L{0.75\columnwidth}@{}}
 \toprule
-Member & Contributions \\
+Period & Work and milestone \\
 \midrule
-Nabeel Wagle & Core runtime, LLM client, agent loop, bus, CLI, Gradio UI, bidding and plan approval, team import, run log and metrics, delete guards, workspace guard \\
-LIU Jiayu & Routing, HITL policy, negotiation, parallel waves, retry and re-plan, file hand-off, \cmd{copy\_files}, \cmd{git\_tag}/\cmd{git\_pull}, in-class fixes \\
-JI Guangning & Web search and fetch, file and git tools with workspace isolation, Python and pytest execution sandboxes \\
-GU Tianyang & Memory evolution, evaluation harness, development set, full test-case evaluation and metrics \\
+20 Oct--6 Nov & Repository, project overview, module split and interfaces. \emph{Milestone:} agreed contracts between modules. \\
+7--13 Nov & Core runtime; routing, HITL and negotiation; tools and sandbox; memory and evaluation harness; collaboration features and web UI. \emph{Milestone:} every specification requirement runs end to end. \\
+15--20 Nov & Mid-term test set: team import, run log; fixes for hand-off, git release, step budget, human context and HTML. \emph{Milestone:} three full rerun rounds. \\
+22--25 Nov & Full harness evaluation (22 Nov); in-class final test (25 Nov). \\
+26 Nov--7 Dec & Fixes from the in-class test; final automated run; first report. \\
+8--19 Dec & Architecture document, UI, memory ablation, judge and isolation experiments, final report. \\
 \bottomrule
 \end{tabular}
 \end{table}
 
+
 \begin{figure}[h]
 \centering
-\includegraphics[width=\columnwidth]{figures/git_commits_per_author.png}
+\IfFileExists{figures/git_commits_per_author.png}{%
+\includegraphics[width=\columnwidth]{figures/git_commits_per_author.png}}{\fbox{\parbox{0.9\columnwidth}{\centering figures/git\_commits\_per\_author.png}}}
 \caption{Commits per author on GitHub (merge commits excluded).}
 \label{fig:short}
 \end{figure}
 
+\section*{Appendix: Where the Numbers Come From}
+\label{sec:data}
+Every number in this report is computed from a log or result file; Table~\ref{tab:data} lists them. The run logs
+live in each team's \cmd{runtime/} folder, which is not in git; the experiment results are committed under
+\cmd{experiments/results/}, and each table and macro of the new measurements is regenerated from them by
+\cmd{experiments/make\_report\_assets.py}.
+
+\begin{table}[h]
+\centering\small
+\caption{Source of each table and figure.}
+\label{tab:data}
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}L{0.25\columnwidth}L{0.71\columnwidth}@{}}
+\toprule
+Item & Source \\
+\midrule
+Tables~\ref{tab:mid}, \ref{tab:hitlagg}, Fig.~\ref{fig:time} & {\small\path{runs.jsonl}} of the human-in-the-loop rounds ({\small\path{runtime/teams/<team>/logs/}}) \\
+Fig.~\ref{fig:case}, Table~\ref{tab:bids} & {\small\path{messages.jsonl}} and {\small\path{runs.jsonl}} of the in-class team, 25~Nov \\
+Table~\ref{tab:final} & {\small\path{evaluation/results/test_cases-<time>/results.json}} (7~Dec) \\
+Tables~\ref{tab:rerun}, \ref{tab:ablation} & {\small\path{experiments/results/ablation/jobs/*/job.json}} and {\small\path{judge.json}} \\
+Table~\ref{tab:hitl-behaviour} & {\small\path{experiments/results/stats.json}} (from {\small\path{messages.jsonl}}) \\
+Table~\ref{tab:isolation} & {\small\path{experiments/results/isolation.json}} \\
+Table~\ref{tab:mem} & {\small\path{runtime/teams/<team>/agents/*/memory.jsonl}} \\
+Table~\ref{tab:fail} & contribution log ({\small\path{docs/contribution_log.md}}) and the pull requests that fixed each failure \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+{\footnotesize
+\setlength{\bibsep}{1pt plus 0.3ex}
+\bibliographystyle{unsrtnat}
+\bibliography{refs}
+}
+
 \begin{figure*}[p]
 \centering
-\includegraphics[height=0.93\textheight]{figures/git_commit_history.png}
+\IfFileExists{figures/git_commit_history.png}{%
+\includegraphics[height=0.93\textheight]{figures/git_commit_history.png}}{\fbox{\parbox{0.6\textwidth}{\centering figures/git\_commit\_history.png}}}
 \caption{Git commit history of every branch on GitHub (\cmd{git log --graph --remotes=origin}).}
 \label{fig:git}
 \end{figure*}
