@@ -178,7 +178,7 @@ def test_search_parsing_and_bing_fallback(ctx, monkeypatch):
             '<p>A <b>useful</b> snippet</p></li>'
         ))
     http_fixture(monkeypatch, fallback)
-    result = dispatch(ctx, "web_search", query="Python")
+    result = dispatch(ctx, "web_search", query="Python tutorial")   # a new query, not the cached one
     assert result.ok and "Example & result | https://example.com/ | A useful snippet" in result.output
     assert calls == ["html.duckduckgo.com", "www.bing.com"]
     assert not dispatch(ctx, "web_search", query=" ").ok

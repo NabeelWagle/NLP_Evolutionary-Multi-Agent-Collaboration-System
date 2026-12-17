@@ -1,7 +1,7 @@
 # System-wide runtime settings. Env vars (LLM_*) override the llm block.
 llm:
   provider: hkgai           # hkgai | deepseek | mock
-  base_url: https://api1.hkgai.net
+  base_url: https://test-new-api.hkchat.app
   model: t2_hkgai-v3_fp8_1m_e7
   temperature: 0.2
   max_tokens: 4096

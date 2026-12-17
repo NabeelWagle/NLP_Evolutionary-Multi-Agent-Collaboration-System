@@ -51,3 +51,14 @@ def team_cfg(tmp_path):
     for name, (title, agents) in SCENARIO_TEAMS.items():
         write_team(build_team(role_file(title, agents), name=name), teams_dir=cfg / "teams")
     return cfg
+
+
+@pytest.fixture(autouse=True)
+def _fresh_search_state():
+    """web_search caches results and pauses failing backends per process; start each test clean."""
+    from mas_platform.tools import search
+    search._CACHE.clear()
+    search._SKIP_UNTIL.clear()
+    yield
+    search._CACHE.clear()
+    search._SKIP_UNTIL.clear()
