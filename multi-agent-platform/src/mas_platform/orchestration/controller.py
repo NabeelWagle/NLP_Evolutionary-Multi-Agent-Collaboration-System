@@ -29,6 +29,10 @@ from .planner import Planner
 from .task_store import TaskStore
 
 
+class PlanNotApproved(Exception):
+    """The human rejected every version of the plan; the run stops without starting any work."""
+
+
 class RunReport(BaseModel):
     """Result of one top-level goal. The evaluation harness (Member 4 - GU Tianyang) consumes this."""
     run_id: str
@@ -76,6 +80,7 @@ class Controller:
         self.max_retries = getattr(orch, "max_retries", 1)
         self.replan_on_failure = getattr(orch, "replan_on_failure", True)
         self.approve_plans = getattr(getattr(settings, "human", None), "approve_plans", False)
+        self.max_plan_revisions = 3   # plan versions the human can reject before the run stops
         self.runs_file = runs_path(Path(checkpoint_dir).parent)   # metrics for every human request
         self.current_store: TaskStore | None = None
 
@@ -133,17 +138,19 @@ class Controller:
                 self.sandbox.note_human_text(answer)
                 extra += "\n" + qa
                 plan = self.planner.plan(goal, extra_context=extra)
-            if self.negotiate:
-                specs = {a.id: a.spec for a in self.registry.all()}
-                plan = self.planner.negotiate(
-                    plan, specs, post=lambda s, t: self.bus.post(channel, s, t, kind=MessageKind.CHAT, task_id=root.id))
-            if self.approve_plans and self.human is not None:  # HITL: human signs off on the plan
-                if not self.human.approve(self.manager_id, "start this plan?\n" + self._plan_text(plan), channel):
+            plan = self._negotiate(plan, channel, root.id)
+            if self.approve_plans and self.human is not None:  # HITL: human signs off on every version of the plan
+                for version in range(1, self.max_plan_revisions + 1):
+                    if self.human.approve(self.manager_id, "start this plan?\n" + self._plan_text(plan), channel):
+                        break
+                    if version == self.max_plan_revisions:   # last version denied: stop, don't plan again
+                        raise PlanNotApproved(f"the human did not approve the plan after {version} "
+                                              "versions, so nothing was started")
                     feedback = self.human.ask(self.manager_id, "What should I change in the plan?", channel)
                     extra += f"\nThe human rejected the previous plan. Feedback: {feedback}"
                     qa += f"\nThe human's feedback on the plan: {feedback}"
                     self.sandbox.note_human_text(feedback)
-                    plan = self.planner.plan(goal, extra_context=extra)
+                    plan = self._negotiate(self.planner.plan(goal, extra_context=extra), channel, root.id)
             self.bus.post(channel, self.manager_id, self._plan_text(plan), kind=MessageKind.SYSTEM, task_id=root.id)
             self._context = "\n\n".join(p for p in (context, qa.strip()) if p)
             self._request = goal   # sub-tasks only get a one-line goal; the request may carry their materials
@@ -173,6 +180,8 @@ class Controller:
             final = self._synthesize(goal, subtasks, self._context)
             root.status = TaskStatus.FAILED if unresolved else TaskStatus.SUCCEEDED
             root.result = final
+        except PlanNotApproved as e:  # the human's decision, not a crash
+            root.status, root.error = TaskStatus.FAILED, str(e)
         except Exception as e:  # an unexpected workflow error is a fatal run crash
             crashed = True
             root.status, root.error = TaskStatus.FAILED, f"{type(e).__name__}: {e}"
@@ -198,6 +207,14 @@ class Controller:
             plan=plan.model_dump() if plan else None, error=root.error,
             retries=sum(t.metadata.get("attempts", 1) - 1 for t in subtasks), replanned=replanned,
         )
+
+    def _negotiate(self, plan: Plan, channel: str, task_id: str) -> Plan:
+        """Every agent bids on the plan's sub-tasks (also on a plan revised after the human's feedback)."""
+        if not self.negotiate:
+            return plan
+        specs = {a.id: a.spec for a in self.registry.all()}
+        return self.planner.negotiate(
+            plan, specs, post=lambda s, t: self.bus.post(channel, s, t, kind=MessageKind.CHAT, task_id=task_id))
 
     # ------------------------------------------------------------------ execution
     def _create_tasks(self, subtasks: list[SubtaskPlan], root: Task, store: TaskStore) -> list[Task]:

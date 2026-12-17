@@ -37,3 +37,4 @@ Team change log for design decisions, experiments, and milestone work.
 | 2026-12-05 | LIU Jiayu | Every sub-task gets the human's original request verbatim | In-class test 9: the reporter could not see the mock materials (planner summary + chat cut to 600 chars) |
 | 2026-12-05 | LIU Jiayu | A reviewer's edits to a teammate's file are handed back to the author's original | In-class test 9: the editor-in-chief fixed its inbox copy, the article itself never changed |
 | 2026-12-05 | Nabeel Wagle | Test Results and Performance Report, commit-history screenshots | Final deliverables (spec section 4) |
+| 2026-12-17 | LIU Jiayu, Nabeel Wagle | A plan revised after the human's rejection is re-bid and must be approved again (up to 3 versions, then the run stops without being counted as a crash); ported from LIU Jiayu's `fix/orchestration-review` branch | Before, a plan made from the human's feedback started without being shown to the human again |

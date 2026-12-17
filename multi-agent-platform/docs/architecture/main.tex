@@ -194,7 +194,8 @@ so the planner's choice only wins ties. The coordinator bids only on sub-tasks t
 take a specialist's work. Bids and winners are posted in the group chat.
 
 \para{Approval and execution} (\cmd{controller.py}). The human approves the plan, or denies it and says what to
-change, which produces a new plan. Sub-tasks run in dependency waves, independent ones in parallel
+change. A denied plan is planned again with that feedback, re-bid and shown again; after 3 denied versions the
+run stops before any work starts (a failed goal, not a crash). Sub-tasks run in dependency waves, independent ones in parallel
 (\cmd{max\_workers}). Each sub-task receives the results of its direct dependencies, copies of the files from every
 earlier step it builds on (in \cmd{inbox/<agent>/}, oldest first), the human's original request word for word (up to
 20,000 characters) and the human's answers. When a reviewer edits a teammate's file, the edits are copied back to

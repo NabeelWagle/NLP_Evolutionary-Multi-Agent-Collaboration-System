@@ -116,7 +116,9 @@ so a tech lead keeps its spec step but can't take specialists' work. Winners are
 ("s1 → @research with 10/10").
 
 ### 4.4 Plan approval and execution (`orchestration/controller.py`)
-The human approves the plan (or denies and says what to change, which triggers a new plan). Sub-tasks then
+The human approves the plan, or denies it and says what to change. A denied plan is planned again with that
+feedback, the agents bid again, and the new version is shown to the human for approval; after 3 denied
+versions the run stops without starting any work (recorded as a failed goal, not a crash). Sub-tasks then
 run in dependency waves; independent ones run in parallel (`max_workers`). Each sub-task gets the results of
 its direct dependencies as context. The files produced by every earlier step it builds on (directly or
 through other steps) are copied into its `inbox/<agent>/`, oldest first so a later version of a file wins.
