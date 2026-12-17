@@ -1,0 +1,2 @@
+# Release agents' workspaces are git repositories of their own; their content is in the dev/qa copies.
+ablation/jobs/*/runtime/agents/release/workspace/

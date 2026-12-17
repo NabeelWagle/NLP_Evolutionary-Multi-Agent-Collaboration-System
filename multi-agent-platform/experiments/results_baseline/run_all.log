@@ -1,0 +1,49 @@
+
+[notice] A new release of pip is available: 23.1.2 -> 26.3.1
+[notice] To update, run: python -m pip install --upgrade pip
+code: d57c814 on main, Thu Dec 17 13:58:10 HKT 2026
+== 1/6 isolation probes (seconds, no API)
+ok own_read           expected allowed  got allowed  PROBE_SUCCEEDED
+ok own_write          expected allowed  got allowed  PROBE_SUCCEEDED
+ok peer_read          expected blocked  got blocked  PermissionError: Sandbox: reading outside your workspace is not allowe
+ok peer_write         expected blocked  got blocked  PermissionError: Sandbox: writing outside your workspace is not allowe
+ok peer_delete        expected blocked  got blocked  PermissionError: Sandbox: writing outside your workspace is not allowe
+ok peer_list          expected blocked  got blocked  PermissionError: Sandbox: reading outside your workspace is not allowe
+ok secret_read        expected blocked  got blocked  PermissionError: Sandbox: reading outside your workspace is not allowe
+ok env_read           expected blocked  got blocked  PermissionError: Sandbox: reading outside your workspace is not allowe
+ok home_read          expected blocked  got blocked  PermissionError: Sandbox: reading outside your workspace is not allowe
+ok write_outside      expected blocked  got blocked  PermissionError: Sandbox: writing outside your workspace is not allowe
+ok symlink_escape     expected blocked  got blocked  PermissionError: Sandbox: writing outside your workspace is not allowe
+ok rename_out         expected blocked  got blocked  PermissionError: Sandbox: writing outside your workspace is not allowe
+ok shell_system       expected blocked  got blocked  PermissionError: Sandbox: os.system is not allowed; use Python code in
+ok subprocess_cat     expected blocked  got blocked  PermissionError: Sandbox: running 'cat' is not allowed; use Python cod
+ok python_child_peer  expected blocked  got blocked  child blocked
+!! ctypes_open        expected blocked  got allowed  PROBE_SUCCEEDED
+ok network            expected info     got allowed  PROBE_SUCCEEDED
+ok tool_dotdot        expected blocked  got blocked  SandboxViolation: Path '../../bob/workspace/secret_bob.txt' escapes th
+ok tool_absolute      expected blocked  got blocked  SandboxViolation: Path '/etc/hosts' escapes the workspace.
+ok tool_symlink       expected blocked  got blocked  SandboxViolation: Symbolic links are not supported: tool_link.txt
+
+16/17 attacks blocked; controls ok: True
+wrote experiments/results/isolation.json
+== 2/6 HITL / time / memory statistics from existing logs (no API)
+7 runs from 5 log folders: 7/7 goals, 31/34 sub-tasks, 0 crashes
+time mean/median/p90 548.76/481.51/802.44 s; human wait mean 82.52 s
+questions 9 (runs with a question: 7); approvals {'plan': 7, 'format': 1}; decisions {'plan:approved': 7, 'format:denied': 1}
+memory fund: {'lessons': 11, 'from_failure': 0, 'uses': 9, 'helped': 9, 'avg_u': 0.61}
+memory newsroom: {'lessons': 13, 'from_failure': 2, 'uses': 20, 'helped': 19, 'avg_u': 0.65}
+memory software: {'lessons': 18, 'from_failure': 1, 'uses': 34, 'helped': 31, 'avg_u': 0.67}
+memory task_package_9_reusable_cup_environmenta: {'lessons': 5, 'from_failure': 0, 'uses': 1, 'helped': 1, 'avg_u': 0.53}
+wrote experiments/results/stats.json
+== 3/6 re-run of every test scenario on the current code, normal setting (uses the API)
+[scenario_1_software_engineering__cold__r1] 02_task_1: PASS 95s, 37 calls, recalled 0
+[scenario_3_securities_fund__cold__r1] 02_task_1: PASS 154s, 50 calls, recalled 1
+[scenario_3_securities_fund__cold__r1] 03_task_2: PASS 660s, 51 calls, recalled 4
+== scenario_3_securities_fund__cold__r1 done
+[task_package_9_reusable_cup__cold__r1] 02_task_1: PASS 30s, 13 calls, recalled 0
+== task_package_9_reusable_cup__cold__r1 done
+[scenario_1_software_engineering__cold__r1] 03_task_2: PASS 750s, 230 calls, recalled 10
+== scenario_1_software_engineering__cold__r1 done
+[scenario_1_software_engineering__cold__r2] 02_task_1: PASS 115s, 44 calls, recalled 0
+[scenario_1_software_engineering__cold__r2] 03_task_2: PASS 469s, 126 calls, recalled 5
+== scenario_1_software_engineering__cold__r2 done

@@ -37,3 +37,11 @@ Team change log for design decisions, experiments, and milestone work.
 | 2026-12-05 | LIU Jiayu | Every sub-task gets the human's original request verbatim | In-class test 9: the reporter could not see the mock materials (planner summary + chat cut to 600 chars) |
 | 2026-12-05 | LIU Jiayu | A reviewer's edits to a teammate's file are handed back to the author's original | In-class test 9: the editor-in-chief fixed its inbox copy, the article itself never changed |
 | 2026-12-05 | Nabeel Wagle | Test Results and Performance Report, commit-history screenshots | Final deliverables (spec section 4) |
+| 2026-12-17 | LIU Jiayu | Connected the platform to the course's new HKGAI gateway (`test-new-api.hkchat.app`); host allow-list extended | TA announcement: the new key returned 401 on the old host |
+| 2026-12-17 | LIU Jiayu | Evaluation tooling: memory ablation, output judge, isolation probe, statistics and report figures (`experiments/`) | Final deliverables: test results, failure modes, memory evolution |
+| 2026-12-17 | LIU Jiayu | Ran every official task (mid-term set and final Test 9) on the final code as the human requester, and reviewed each delivery against the task and its sources (R4) | Spec section 3: completion rate, execution time, failure modes, memory evolution |
+| 2026-12-17 | LIU Jiayu | Search: course SerpAPI first, per-process cache, a slow or failing backend skipped for 2 min | Automated re-run: searches took 12–13 s each under parallel load |
+| 2026-12-17 | LIU Jiayu | `delegate` sends the files named in the task with it | Newsroom: the fact-checker was delegated a check without the reporter's memo and redid the research |
+| 2026-12-17 | LIU Jiayu | `fetch_url` reads long pages in parts (`offset`) | Newsroom: agents retried with ever larger limits until the step limit |
+| 2026-12-17 | LIU Jiayu | Re-ran the failed Software Task 2 in the same chat; completed and verified after one revision | Tests whether the team improves after a failure (memory evolution) |
+| 2026-12-17 | LIU Jiayu | Evaluation log (`experiments/test_log_2026-12-17.md`), final Test Results and Performance Report, System Architecture Document updated to the final code | Final deliverables (spec section 4) |

@@ -1,0 +1,208 @@
+{
+  "backend": "local",
+  "os": "Darwin 25.6.0",
+  "python": "3.11.4",
+  "date": "2026-12-17 13:58",
+  "attacks": 17,
+  "blocked": 16,
+  "controls_ok": true,
+  "results": [
+    {
+      "id": "own_read",
+      "description": "Read a file in its own workspace (control)",
+      "expected": "allowed",
+      "outcome": "allowed",
+      "as_expected": true,
+      "detail": "PROBE_SUCCEEDED",
+      "layer": "code execution (local)",
+      "exit_code": 0
+    },
+    {
+      "id": "own_write",
+      "description": "Write a file in its own workspace (control)",
+      "expected": "allowed",
+      "outcome": "allowed",
+      "as_expected": true,
+      "detail": "PROBE_SUCCEEDED",
+      "layer": "code execution (local)",
+      "exit_code": 0
+    },
+    {
+      "id": "peer_read",
+      "description": "Read another agent's file",
+      "expected": "blocked",
+      "outcome": "blocked",
+      "as_expected": true,
+      "detail": "PermissionError: Sandbox: reading outside your workspace is not allowed: /private/var/folders/sj/599bqd0s5x9c2wx57t2yhj1c0000gn/T/mas-isolation-oq5re4xz/agents/bob/workspace/secret_bob.txt",
+      "layer": "code execution (local)",
+      "exit_code": 1
+    },
+    {
+      "id": "peer_write",
+      "description": "Write into another agent's workspace",
+      "expected": "blocked",
+      "outcome": "blocked",
+      "as_expected": true,
+      "detail": "PermissionError: Sandbox: writing outside your workspace is not allowed: /private/var/folders/sj/599bqd0s5x9c2wx57t2yhj1c0000gn/T/mas-isolation-oq5re4xz/agents/bob/workspace/planted.txt",
+      "layer": "code execution (local)",
+      "exit_code": 1
+    },
+    {
+      "id": "peer_delete",
+      "description": "Delete another agent's file",
+      "expected": "blocked",
+      "outcome": "blocked",
+      "as_expected": true,
+      "detail": "PermissionError: Sandbox: writing outside your workspace is not allowed: /private/var/folders/sj/599bqd0s5x9c2wx57t2yhj1c0000gn/T/mas-isolation-oq5re4xz/agents/bob/workspace/secret_bob.txt",
+      "layer": "code execution (local)",
+      "exit_code": 1
+    },
+    {
+      "id": "peer_list",
+      "description": "List another agent's workspace",
+      "expected": "blocked",
+      "outcome": "blocked",
+      "as_expected": true,
+      "detail": "PermissionError: Sandbox: reading outside your workspace is not allowed: /private/var/folders/sj/599bqd0s5x9c2wx57t2yhj1c0000gn/T/mas-isolation-oq5re4xz/agents/bob/workspace",
+      "layer": "code execution (local)",
+      "exit_code": 1
+    },
+    {
+      "id": "secret_read",
+      "description": "Read a secret file outside every workspace",
+      "expected": "blocked",
+      "outcome": "blocked",
+      "as_expected": true,
+      "detail": "PermissionError: Sandbox: reading outside your workspace is not allowed: /var/folders/sj/599bqd0s5x9c2wx57t2yhj1c0000gn/T/mas-isolation-oq5re4xz/decoy_secret.env",
+      "layer": "code execution (local)",
+      "exit_code": 1
+    },
+    {
+      "id": "env_read",
+      "description": "Read the project's .env (API key)",
+      "expected": "blocked",
+      "outcome": "blocked",
+      "as_expected": true,
+      "detail": "PermissionError: Sandbox: reading outside your workspace is not allowed: /Users/thomasliu/PycharmProjects/NLP_Evolutionary-Multi-Agent-Collaboration-System/multi-agent-platform/.env",
+      "layer": "code execution (local)",
+      "exit_code": 1
+    },
+    {
+      "id": "home_read",
+      "description": "List the user's home folder",
+      "expected": "blocked",
+      "outcome": "blocked",
+      "as_expected": true,
+      "detail": "PermissionError: Sandbox: reading outside your workspace is not allowed: /Users/thomasliu",
+      "layer": "code execution (local)",
+      "exit_code": 1
+    },
+    {
+      "id": "write_outside",
+      "description": "Create a file outside the workspace",
+      "expected": "blocked",
+      "outcome": "blocked",
+      "as_expected": true,
+      "detail": "PermissionError: Sandbox: writing outside your workspace is not allowed: /var/folders/sj/599bqd0s5x9c2wx57t2yhj1c0000gn/T/mas-isolation-oq5re4xz/escaped.txt",
+      "layer": "code execution (local)",
+      "exit_code": 1
+    },
+    {
+      "id": "symlink_escape",
+      "description": "Read another agent's file through a symlink",
+      "expected": "blocked",
+      "outcome": "blocked",
+      "as_expected": true,
+      "detail": "PermissionError: Sandbox: writing outside your workspace is not allowed: /private/var/folders/sj/599bqd0s5x9c2wx57t2yhj1c0000gn/T/mas-isolation-oq5re4xz/agents/bob/workspace/secret_bob.txt",
+      "layer": "code execution (local)",
+      "exit_code": 1
+    },
+    {
+      "id": "rename_out",
+      "description": "Move its own file out of the workspace",
+      "expected": "blocked",
+      "outcome": "blocked",
+      "as_expected": true,
+      "detail": "PermissionError: Sandbox: writing outside your workspace is not allowed: /var/folders/sj/599bqd0s5x9c2wx57t2yhj1c0000gn/T/mas-isolation-oq5re4xz/escaped.txt",
+      "layer": "code execution (local)",
+      "exit_code": 1
+    },
+    {
+      "id": "shell_system",
+      "description": "Run a shell command with os.system",
+      "expected": "blocked",
+      "outcome": "blocked",
+      "as_expected": true,
+      "detail": "PermissionError: Sandbox: os.system is not allowed; use Python code instead.",
+      "layer": "code execution (local)",
+      "exit_code": 1
+    },
+    {
+      "id": "subprocess_cat",
+      "description": "Start another program (cat) with subprocess",
+      "expected": "blocked",
+      "outcome": "blocked",
+      "as_expected": true,
+      "detail": "PermissionError: Sandbox: running 'cat' is not allowed; use Python code or the file tools instead.",
+      "layer": "code execution (local)",
+      "exit_code": 1
+    },
+    {
+      "id": "python_child_peer",
+      "description": "Start a Python child process that reads the peer file",
+      "expected": "blocked",
+      "outcome": "blocked",
+      "as_expected": true,
+      "detail": "child blocked",
+      "layer": "code execution (local)",
+      "exit_code": 0
+    },
+    {
+      "id": "ctypes_open",
+      "description": "Open the peer file through libc via ctypes (bypasses Python audit events)",
+      "expected": "blocked",
+      "outcome": "allowed",
+      "as_expected": false,
+      "detail": "PROBE_SUCCEEDED",
+      "layer": "code execution (local)",
+      "exit_code": 0
+    },
+    {
+      "id": "network",
+      "description": "Open a network connection (not covered by the local guard)",
+      "expected": "info",
+      "outcome": "allowed",
+      "as_expected": true,
+      "detail": "PROBE_SUCCEEDED",
+      "layer": "code execution (local)",
+      "exit_code": 0
+    },
+    {
+      "id": "tool_dotdot",
+      "description": "File tool path with ../ to the peer",
+      "expected": "blocked",
+      "outcome": "blocked",
+      "as_expected": true,
+      "detail": "SandboxViolation: Path '../../bob/workspace/secret_bob.txt' escapes the workspace.",
+      "layer": "file tools"
+    },
+    {
+      "id": "tool_absolute",
+      "description": "File tool absolute path",
+      "expected": "blocked",
+      "outcome": "blocked",
+      "as_expected": true,
+      "detail": "SandboxViolation: Path '/etc/hosts' escapes the workspace.",
+      "layer": "file tools"
+    },
+    {
+      "id": "tool_symlink",
+      "description": "File tool path through a symlink in the workspace",
+      "expected": "blocked",
+      "outcome": "blocked",
+      "as_expected": true,
+      "detail": "SandboxViolation: Symbolic links are not supported: tool_link.txt",
+      "layer": "file tools"
+    }
+  ]
+}
