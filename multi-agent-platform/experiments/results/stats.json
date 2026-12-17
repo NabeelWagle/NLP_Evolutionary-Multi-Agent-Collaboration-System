@@ -1,0 +1,823 @@
+{
+  "generated": "2026-12-17 14:39",
+  "paths": [
+    "runtime/teams"
+  ],
+  "since": "2026-11-20",
+  "until": null,
+  "kinds": [
+    "team"
+  ],
+  "overall": {
+    "runs": 7,
+    "goals_succeeded": 7,
+    "subtasks_total": 34,
+    "subtasks_succeeded": 31,
+    "crashes": 0,
+    "retries": 2,
+    "replans": 1,
+    "time_total_s": 3841.3,
+    "time_mean_s": 548.76,
+    "time_median_s": 481.51,
+    "time_p90_s": 802.44,
+    "agent_time_mean_s": 466.24,
+    "human_wait_mean_s": 82.52,
+    "llm_calls": 977,
+    "tokens": 15217336,
+    "questions": 9,
+    "runs_with_question": 7,
+    "approvals": {
+      "plan": 7,
+      "format": 1
+    },
+    "decisions": {
+      "plan:approved": 7,
+      "format:denied": 1
+    }
+  },
+  "by_team": {
+    "fund": {
+      "runs": 2,
+      "goals_succeeded": 2,
+      "subtasks_total": 8,
+      "subtasks_succeeded": 8,
+      "crashes": 0,
+      "retries": 0,
+      "replans": 0,
+      "time_total_s": 878.3,
+      "time_mean_s": 439.15,
+      "time_median_s": 439.15,
+      "time_p90_s": 444.43,
+      "agent_time_mean_s": 384.16,
+      "human_wait_mean_s": 54.99,
+      "llm_calls": 186,
+      "tokens": 2376244,
+      "questions": 2,
+      "runs_with_question": 2,
+      "approvals": {
+        "plan": 2
+      },
+      "decisions": {
+        "plan:approved": 2
+      }
+    },
+    "newsroom": {
+      "runs": 2,
+      "goals_succeeded": 2,
+      "subtasks_total": 13,
+      "subtasks_succeeded": 10,
+      "crashes": 0,
+      "retries": 1,
+      "replans": 1,
+      "time_total_s": 1602.4,
+      "time_mean_s": 801.19,
+      "time_median_s": 801.19,
+      "time_p90_s": 940.54,
+      "agent_time_mean_s": 688.78,
+      "human_wait_mean_s": 112.41,
+      "llm_calls": 337,
+      "tokens": 6066992,
+      "questions": 3,
+      "runs_with_question": 2,
+      "approvals": {
+        "plan": 2,
+        "format": 1
+      },
+      "decisions": {
+        "plan:approved": 2,
+        "format:denied": 1
+      }
+    },
+    "software": {
+      "runs": 2,
+      "goals_succeeded": 2,
+      "subtasks_total": 9,
+      "subtasks_succeeded": 9,
+      "crashes": 0,
+      "retries": 1,
+      "replans": 0,
+      "time_total_s": 1168.7,
+      "time_mean_s": 584.34,
+      "time_median_s": 584.34,
+      "time_p90_s": 666.6,
+      "agent_time_mean_s": 497.51,
+      "human_wait_mean_s": 86.83,
+      "llm_calls": 400,
+      "tokens": 6419249,
+      "questions": 2,
+      "runs_with_question": 2,
+      "approvals": {
+        "plan": 2
+      },
+      "decisions": {
+        "plan:approved": 2
+      }
+    },
+    "task_package_9_reusable_cup_environmenta": {
+      "runs": 1,
+      "goals_succeeded": 1,
+      "subtasks_total": 4,
+      "subtasks_succeeded": 4,
+      "crashes": 0,
+      "retries": 0,
+      "replans": 0,
+      "time_total_s": 191.9,
+      "time_mean_s": 191.95,
+      "time_median_s": 191.95,
+      "time_p90_s": 191.95,
+      "agent_time_mean_s": 122.74,
+      "human_wait_mean_s": 69.21,
+      "llm_calls": 54,
+      "tokens": 354851,
+      "questions": 2,
+      "runs_with_question": 1,
+      "approvals": {
+        "plan": 1
+      },
+      "decisions": {
+        "plan:approved": 1
+      }
+    }
+  },
+  "runs": [
+    {
+      "team": "fund",
+      "source": "/Users/thomasliu/PycharmProjects/NLP_Evolutionary-Multi-Agent-Collaboration-System/multi-agent-platform/runtime/teams/fund",
+      "run_id": "run_d13f9abc",
+      "kind": "team",
+      "goal": "I am 25 years old, have HKD 1,000,000, and would like to invest in US stocks. Please research and develop a simulated investment proposal for me, explain the re",
+      "started": 1795320643.7269719,
+      "date": "2026-11-22 12:10",
+      "success": true,
+      "crashed": false,
+      "subtasks_total": 4,
+      "subtasks_succeeded": 4,
+      "duration_s": 432.56,
+      "agent_time_s": 365.74,
+      "human_wait_s": 66.82,
+      "retries": 0,
+      "replanned": false,
+      "llm_calls": 99,
+      "tokens": 895517,
+      "questions": 1,
+      "questions_by_agent": {
+        "fund_manager": 1
+      },
+      "approvals": {
+        "plan": 1
+      },
+      "decisions": {
+        "plan:approved": 1
+      }
+    },
+    {
+      "team": "fund",
+      "source": "/Users/thomasliu/PycharmProjects/NLP_Evolutionary-Multi-Agent-Collaboration-System/multi-agent-platform/runtime/teams/fund",
+      "run_id": "run_cf9be729",
+      "kind": "team",
+      "goal": "Taking an end-of-2026 perspective, prepare an analytical presentation for our fund team on the future of the semiconductor industry. Deliver it as HTML slides t",
+      "started": 1795321136.795079,
+      "date": "2026-11-22 12:18",
+      "success": true,
+      "crashed": false,
+      "subtasks_total": 4,
+      "subtasks_succeeded": 4,
+      "duration_s": 445.75,
+      "agent_time_s": 402.59,
+      "human_wait_s": 43.16,
+      "retries": 0,
+      "replanned": false,
+      "llm_calls": 87,
+      "tokens": 1480727,
+      "questions": 1,
+      "questions_by_agent": {
+        "fund_manager": 1
+      },
+      "approvals": {
+        "plan": 1
+      },
+      "decisions": {
+        "plan:approved": 1
+      }
+    },
+    {
+      "team": "newsroom",
+      "source": "/Users/thomasliu/PycharmProjects/NLP_Evolutionary-Multi-Agent-Collaboration-System/multi-agent-platform/runtime/teams/newsroom",
+      "run_id": "run_acf4c7cc",
+      "kind": "team",
+      "goal": "We want to produce a news report on “AI on HKUST University Campuses” for students and faculty. Please choose a specific recent event worth reporting, investiga",
+      "started": 1795318572.690203,
+      "date": "2026-11-22 11:36",
+      "success": true,
+      "crashed": false,
+      "subtasks_total": 9,
+      "subtasks_succeeded": 6,
+      "duration_s": 975.37,
+      "agent_time_s": 862.71,
+      "human_wait_s": 112.65,
+      "retries": 1,
+      "replanned": true,
+      "llm_calls": 211,
+      "tokens": 4050926,
+      "questions": 2,
+      "questions_by_agent": {
+        "chief_editor": 1,
+        "reporter": 1
+      },
+      "approvals": {
+        "plan": 1,
+        "format": 1
+      },
+      "decisions": {
+        "plan:approved": 1,
+        "format:denied": 1
+      }
+    },
+    {
+      "team": "newsroom",
+      "source": "/Users/thomasliu/PycharmProjects/NLP_Evolutionary-Multi-Agent-Collaboration-System/multi-agent-platform/runtime/teams/newsroom",
+      "run_id": "run_ae815c97",
+      "kind": "team",
+      "goal": "Please investigate the following claim: \"AI-writing detectors can reliably determine whether a university student's assignment was written by AI.\" Examine the e",
+      "started": 1795319906.950662,
+      "date": "2026-11-22 11:58",
+      "success": true,
+      "crashed": false,
+      "subtasks_total": 4,
+      "subtasks_succeeded": 4,
+      "duration_s": 627.02,
+      "agent_time_s": 514.85,
+      "human_wait_s": 112.16,
+      "retries": 0,
+      "replanned": false,
+      "llm_calls": 126,
+      "tokens": 2016066,
+      "questions": 1,
+      "questions_by_agent": {
+        "chief_editor": 1
+      },
+      "approvals": {
+        "plan": 1
+      },
+      "decisions": {
+        "plan:approved": 1
+      }
+    },
+    {
+      "team": "software",
+      "source": "/Users/thomasliu/PycharmProjects/NLP_Evolutionary-Multi-Agent-Collaboration-System/multi-agent-platform/runtime/teams/software",
+      "run_id": "run_2af51e55",
+      "kind": "team",
+      "goal": "Our team currently manages meeting rooms using a shared spreadsheet. We often run into double bookings and records that are not updated after cancellations. Ple",
+      "started": 1795321821.1046941,
+      "date": "2026-11-22 12:30",
+      "success": true,
+      "crashed": false,
+      "subtasks_total": 5,
+      "subtasks_succeeded": 5,
+      "duration_s": 687.16,
+      "agent_time_s": 566.63,
+      "human_wait_s": 120.54,
+      "retries": 0,
+      "replanned": false,
+      "llm_calls": 210,
+      "tokens": 3368348,
+      "questions": 1,
+      "questions_by_agent": {
+        "lead": 1
+      },
+      "approvals": {
+        "plan": 1
+      },
+      "decisions": {
+        "plan:approved": 1
+      }
+    },
+    {
+      "team": "software",
+      "source": "/Users/thomasliu/PycharmProjects/NLP_Evolutionary-Multi-Agent-Collaboration-System/multi-agent-platform/runtime/teams/software",
+      "run_id": "run_1895b209",
+      "kind": "team",
+      "goal": "Extend the meeting room booking system with an interactive dashboard for the person managing the rooms. For a selected date range, it should show how often each",
+      "started": 1795322585.264847,
+      "date": "2026-11-22 12:43",
+      "success": true,
+      "crashed": false,
+      "subtasks_total": 4,
+      "subtasks_succeeded": 4,
+      "duration_s": 481.51,
+      "agent_time_s": 428.39,
+      "human_wait_s": 53.12,
+      "retries": 1,
+      "replanned": false,
+      "llm_calls": 190,
+      "tokens": 3050901,
+      "questions": 1,
+      "questions_by_agent": {
+        "lead": 1
+      },
+      "approvals": {
+        "plan": 1
+      },
+      "decisions": {
+        "plan:approved": 1
+      }
+    },
+    {
+      "team": "task_package_9_reusable_cup_environmenta",
+      "source": "/Users/thomasliu/PycharmProjects/NLP_Evolutionary-Multi-Agent-Collaboration-System/multi-agent-platform/runtime/teams/task_package_9_reusable_cup_environmenta",
+      "run_id": "run_f74f9273",
+      "kind": "team",
+      "goal": "Our campus newsroom is considering this headline: “Switching to a reusable cup is always better for the environment than using disposable cups.” Check it for st",
+      "started": 1795611954.811372,
+      "date": "2026-11-25 21:05",
+      "success": true,
+      "crashed": false,
+      "subtasks_total": 4,
+      "subtasks_succeeded": 4,
+      "duration_s": 191.95,
+      "agent_time_s": 122.74,
+      "human_wait_s": 69.21,
+      "retries": 0,
+      "replanned": false,
+      "llm_calls": 54,
+      "tokens": 354851,
+      "questions": 2,
+      "questions_by_agent": {
+        "chief_editor": 1,
+        "reporter": 1
+      },
+      "approvals": {
+        "plan": 1
+      },
+      "decisions": {
+        "plan:approved": 1
+      }
+    }
+  ],
+  "memory": {
+    "fund": {
+      "team": "fund",
+      "agents": {
+        "fund_manager": {
+          "lessons": 4,
+          "from_failure": 0,
+          "uses": 4,
+          "helped": 4,
+          "avg_u": 0.625,
+          "top": [
+            {
+              "lesson": "For similar file-sharing requests, if the exact file path is already known, call share_file directly; only use list_files/read_file when the path is uncertain or content verification is required. Include the recipient and full path in the share call to avoid extra back-and-forth.",
+              "uses": 2,
+              "helped": 2,
+              "success": true
+            },
+            {
+              "lesson": "For similar proposal tasks, first extract all constraints and run allocation/stress-test calculations in one pass, then write the full draft once; use later edits only for review-driven corrections, and clarify ambiguous risk limits early to avoid rework.",
+              "uses": 2,
+              "helped": 2,
+              "success": true
+            },
+            {
+              "lesson": "For similar file-sharing tasks, first confirm the latest version and extract the required facts from the source document, then send it once with share_file; batch file reads where possible and avoid re-reading superseded versions unless needed for verification.",
+              "uses": 0,
+              "helped": 0,
+              "success": true
+            }
+          ]
+        },
+        "marketing": {
+          "lessons": 2,
+          "from_failure": 0,
+          "uses": 1,
+          "helped": 1,
+          "avg_u": 0.583,
+          "top": [
+            {
+              "lesson": "For similar document-to-client-summary tasks, read all source files once up front, batch any numeric checks into a single script, draft the deliverable in one pass, then write and verify once; avoid repeated directory listings and searches unless a file is missing.",
+              "uses": 1,
+              "helped": 1,
+              "success": true
+            },
+            {
+              "lesson": "For self-contained HTML deliverables, draft the full slide outline and data points first, then emit the complete file in a single write_file call; use at most one Python pass for calculations or validation rather than many iterative runs. Confirm browser navigation and no external dependencies with ",
+              "uses": 0,
+              "helped": 0,
+              "success": true
+            }
+          ]
+        },
+        "research": {
+          "lessons": 2,
+          "from_failure": 0,
+          "uses": 1,
+          "helped": 1,
+          "avg_u": 0.583,
+          "top": [
+            {
+              "lesson": "For finance research, prioritize primary/official sources such as issuer ETF pages, IRS/HK tax guidance, and Treasury data, and use web_search snippets plus a small Python stress-test instead of repeatedly fetching paywalled or blocked finance sites; batch independent searches and only fetch URLs li",
+              "uses": 1,
+              "helped": 1,
+              "success": true
+            },
+            {
+              "lesson": "For similar research tasks, batch parallel searches first, prioritize accessible primary sources, and fall back to search snippets when fetches fail to avoid wasting steps on repeated dead URLs. Keep a running source-and-data log so the final synthesis can be written once with minimal rework.",
+              "uses": 0,
+              "helped": 0,
+              "success": true
+            }
+          ]
+        },
+        "risk": {
+          "lessons": 3,
+          "from_failure": 0,
+          "uses": 3,
+          "helped": 3,
+          "avg_u": 0.639,
+          "top": [
+            {
+              "lesson": "For similar document-review tasks, locate and read the target file in one pass, then use targeted web searches and Python calculations to validate key assumptions before writing a concise artifact. Avoid repeated directory listings and failed reads by confirming the path early.",
+              "uses": 2,
+              "helped": 2,
+              "success": true
+            },
+            {
+              "lesson": "For similar risk reviews, first confirm ambiguous constraints such as whether a drawdown limit applies to the total portfolio or only a sleeve, then batch all stress-test scenarios into one script and read only the source files needed to reduce tool calls and rework.",
+              "uses": 1,
+              "helped": 1,
+              "success": true
+            },
+            {
+              "lesson": "For similar risk memos, first reconcile any inconsistent sizing denominators and reuse prior risk reviews, then batch file reads and consolidate all quantitative checks into one script to reduce tool calls. Use targeted web searches only for live data, and finish with a short limits-and-triggers sec",
+              "uses": 0,
+              "helped": 0,
+              "success": true
+            }
+          ]
+        }
+      },
+      "timeline": [
+        1795320809.017226,
+        1795320874.655333,
+        1795320979.0415092,
+        1795321004.226094,
+        1795321036.639797,
+        1795321052.2179189,
+        1795321074.744388,
+        1795321418.600551,
+        1795321482.864463,
+        1795321518.017232,
+        1795321580.292534
+      ],
+      "total": {
+        "lessons": 11,
+        "from_failure": 0,
+        "uses": 9,
+        "helped": 9,
+        "avg_u": 0.61
+      }
+    },
+    "newsroom": {
+      "team": "newsroom",
+      "agents": {
+        "chief_editor": {
+          "lessons": 1,
+          "from_failure": 0,
+          "uses": 0,
+          "helped": 0,
+          "avg_u": 0.5,
+          "top": [
+            {
+              "lesson": "For similar review-and-edit tasks, first map every brief requirement and known correction to the draft, then verify only the remaining uncertain claims against primary sources before making edits; batch file reads and consolidate final writes to reduce redundant tool calls.",
+              "uses": 0,
+              "helped": 0,
+              "success": true
+            }
+          ]
+        },
+        "editor": {
+          "lessons": 6,
+          "from_failure": 2,
+          "uses": 14,
+          "helped": 13,
+          "avg_u": 0.683,
+          "top": [
+            {
+              "lesson": "For multi-part writing tasks, first produce a concise outline and word budget, then draft all required assets in one or two passes and reserve final steps for trimming and verification; avoid many small write/update calls that consume the step budget.",
+              "uses": 5,
+              "helped": 4,
+              "success": false
+            },
+            {
+              "lesson": "For multi-deliverable writing tasks, outline all required outputs first, draft each in a single pass, and verify word counts before finalizing; avoid many small update_file calls that waste steps.",
+              "uses": 4,
+              "helped": 4,
+              "success": false
+            },
+            {
+              "lesson": "For similar outlining tasks, first extract constraints and fact-check items from all source documents, then compute and validate the word budget before writing the outline; explicitly split drafting into passes with a stop marker and carry a shared compliance checklist into each pass.",
+              "uses": 3,
+              "helped": 3,
+              "success": true
+            }
+          ]
+        },
+        "fact_checker": {
+          "lessons": 3,
+          "from_failure": 0,
+          "uses": 3,
+          "helped": 3,
+          "avg_u": 0.639,
+          "top": [
+            {
+              "lesson": "For similar verification tasks, efficiency comes from parallel targeted searches and triangulating exact figures across primary and independent secondary sources; it could have been done in fewer steps by first fetching the primary research page and one corroborating outlet, then expanding only to r",
+              "uses": 2,
+              "helped": 2,
+              "success": true
+            },
+            {
+              "lesson": "For fact-checking tasks, prioritize primary-source verification and clearly separate official claims from media-only or inferred details; batch parallel source checks and avoid redundant fetches to reduce steps. Flag login-gated or single-origin evidence explicitly rather than treating derivative co",
+              "uses": 1,
+              "helped": 1,
+              "success": true
+            },
+            {
+              "lesson": "For similar fact-checking tasks, first build a claim-by-claim checklist, then batch searches and fetches to prioritize primary sources such as papers, DOIs, and official announcements; verify author lists, sample sizes, and exact figures from methods/results rather than secondary reporting, and expl",
+              "uses": 0,
+              "helped": 0,
+              "success": true
+            }
+          ]
+        },
+        "reporter": {
+          "lessons": 3,
+          "from_failure": 0,
+          "uses": 3,
+          "helped": 3,
+          "avg_u": 0.639,
+          "top": [
+            {
+              "lesson": "For similar research-and-recommendation tasks, front-load broad searches, fetch primary sources, and present a short sourced options list to the human for confirmation before drafting final deliverables; use a fact-checker for any contested or media-reported claims.",
+              "uses": 2,
+              "helped": 2,
+              "success": true
+            },
+            {
+              "lesson": "For similar research briefs, first map the minimum set of official primary sources, batch-fetch them, and use one consolidated extraction/verification script instead of repeated searches and reads; explicitly flag login-gated or media-inferred claims as limitations.",
+              "uses": 1,
+              "helped": 1,
+              "success": true
+            },
+            {
+              "lesson": "For evidence reviews, identify the 3–5 pivotal sources first and extract exact figures from abstracts or accessible HTML before attempting full-text fetches; batch searches and avoid repeated fetch attempts on paywalled or blocked URLs, and treat vendor claims as unverified rather than chasing them.",
+              "uses": 0,
+              "helped": 0,
+              "success": true
+            }
+          ]
+        }
+      },
+      "timeline": [
+        1795318965.4051762,
+        1795318980.560353,
+        1795319032.8851058,
+        1795319130.3698812,
+        1795319319.5054111,
+        1795319473.64517,
+        1795319500.336642,
+        1795319531.2621162,
+        1795319546.403518,
+        1795320304.55073,
+        1795320414.541746,
+        1795320457.447904,
+        1795320531.890353
+      ],
+      "total": {
+        "lessons": 13,
+        "from_failure": 2,
+        "uses": 20,
+        "helped": 19,
+        "avg_u": 0.65
+      }
+    },
+    "software": {
+      "team": "software",
+      "agents": {
+        "dev": {
+          "lessons": 7,
+          "from_failure": 1,
+          "uses": 17,
+          "helped": 14,
+          "avg_u": 0.664,
+          "top": [
+            {
+              "lesson": "For similar single-file server tasks, read the spec and existing files first, write the complete implementation in one pass, then run a single comprehensive end-to-end test script that exercises every rule and error path; this avoids repeated partial test runs and catches syntax/import issues before",
+              "uses": 5,
+              "helped": 4,
+              "success": true
+            },
+            {
+              "lesson": "For similar single-file stdlib web apps, define config and validation helpers up front, use one atomic SQLite transaction for check-and-insert, and run a focused test suite early; batch file writes and avoid redundant exploratory runs to reduce steps.",
+              "uses": 4,
+              "helped": 3,
+              "success": true
+            },
+            {
+              "lesson": "For similar tasks, read the test report first and if it is PASS, treat it as a triage task: fix only explicit actionable notes, keep changes backward-compatible, and re-run the exact reported harness plus unit tests. Avoid broad refactors and redundant exploration once the report and relevant code a",
+              "uses": 3,
+              "helped": 2,
+              "success": true
+            }
+          ]
+        },
+        "lead": {
+          "lessons": 2,
+          "from_failure": 0,
+          "uses": 1,
+          "helped": 1,
+          "avg_u": 0.583,
+          "top": [
+            {
+              "lesson": "For short technical design documents, first map every requested requirement into a clear outline, then write the full document in one pass; this avoids follow-up edits and keeps the task to a single tool call.",
+              "uses": 1,
+              "helped": 1,
+              "success": true
+            },
+            {
+              "lesson": "For specification-writing tasks, draft the full structured document in one pass, ensuring every requested section and constraint is explicitly included, then write it once; this avoids unnecessary read/verify/edit cycles when the requirements are already clear.",
+              "uses": 0,
+              "helped": 0,
+              "success": true
+            }
+          ]
+        },
+        "qa": {
+          "lessons": 5,
+          "from_failure": 0,
+          "uses": 10,
+          "helped": 10,
+          "avg_u": 0.71,
+          "top": [
+            {
+              "lesson": "For similar verification tasks, start from a clean state, encode every requirement as an automated assertion in one harness, and include boundary and concurrency probes before writing the final report; this avoids redundant manual checks and makes pass/fail evidence reproducible. It could have been ",
+              "uses": 4,
+              "helped": 4,
+              "success": true
+            },
+            {
+              "lesson": "Before testing, confirm all referenced artifacts exist and read the authoritative spec first; then write one comprehensive harness that batches boundary, malformed-input, status-code, and concurrency checks instead of probing incrementally. This reduces repeated setup and makes edge-case coverage au",
+              "uses": 3,
+              "helped": 3,
+              "success": true
+            },
+            {
+              "lesson": "For bug-fix re-verification, first read the changed files and spec, then run one combined script that covers the exact fixed cases plus the existing regression and concurrency harnesses; this avoids redundant reads and repeated test runs while still proving the fix and checking for regressions.",
+              "uses": 2,
+              "helped": 2,
+              "success": true
+            }
+          ]
+        },
+        "release": {
+          "lessons": 4,
+          "from_failure": 0,
+          "uses": 6,
+          "helped": 6,
+          "avg_u": 0.679,
+          "top": [
+            {
+              "lesson": "For release tasks, confirm the remote URL, branch, and push permission before finalizing deliverables, and batch artifact checks into a single verification script to reduce repeated tool calls. Only report full success after the required push and tag are actually complete.",
+              "uses": 3,
+              "helped": 3,
+              "success": true
+            },
+            {
+              "lesson": "For release tasks, first read the provided artifacts and run the existing test suite plus a minimal end-to-end smoke test against the live server; then write release notes and commit/tag in one pass, avoiding redundant exploratory runs. Batch verification commands and reuse existing tests where poss",
+              "uses": 2,
+              "helped": 2,
+              "success": true
+            },
+            {
+              "lesson": "For similar release-documentation tasks, first extract exact commands, URLs, and config options from the code and live startup output, then write the README once and verify it against tests/smoke checks before committing and tagging. Confirm the tag target before tagging to avoid repeated tag operat",
+              "uses": 1,
+              "helped": 1,
+              "success": true
+            }
+          ]
+        }
+      },
+      "timeline": [
+        1794840820.3518,
+        1794840892.263742,
+        1794840930.719265,
+        1794840950.239189,
+        1794841116.623109,
+        1795321998.0265658,
+        1795322183.650455,
+        1795322237.8196669,
+        1795322270.792268,
+        1795322275.195492,
+        1795322348.82193,
+        1795322428.795873,
+        1795322506.199879,
+        1795322806.155126,
+        1795322865.043534,
+        1795322948.499808,
+        1795322988.534913,
+        1795323065.031878
+      ],
+      "total": {
+        "lessons": 18,
+        "from_failure": 1,
+        "uses": 34,
+        "helped": 31,
+        "avg_u": 0.67
+      }
+    },
+    "task_package_9_reusable_cup_environmenta": {
+      "team": "task_package_9_reusable_cup_environmenta",
+      "agents": {
+        "chief_editor": {
+          "lessons": 1,
+          "from_failure": 0,
+          "uses": 0,
+          "helped": 0,
+          "avg_u": 0.5,
+          "top": [
+            {
+              "lesson": "For similar editorial-review tasks, extract the checklist and source constraints first, then batch-read the target and reference files and use one script to compute word counts and verify figures before making a single targeted correction and writing the final review. This keeps the review evidence-",
+              "uses": 0,
+              "helped": 0,
+              "success": true
+            }
+          ]
+        },
+        "editor": {
+          "lessons": 2,
+          "from_failure": 0,
+          "uses": 1,
+          "helped": 1,
+          "avg_u": 0.583,
+          "top": [
+            {
+              "lesson": "For similar constrained writing tasks, gather source facts once, outline the required sections and word limits, then write the full draft in a single file operation and run one final validation pass; avoid many small edits unless validation reveals specific gaps.",
+              "uses": 1,
+              "helped": 1,
+              "success": true
+            },
+            {
+              "lesson": "For similar revision tasks, first read the target file and any style/word-count constraints, then make all requested edits in one write, and use a single verification script for final counts; avoid extra listing or re-reading unless the file path or content is uncertain.",
+              "uses": 0,
+              "helped": 0,
+              "success": true
+            }
+          ]
+        },
+        "fact_checker": {
+          "lessons": 1,
+          "from_failure": 0,
+          "uses": 0,
+          "helped": 0,
+          "avg_u": 0.5,
+          "top": [
+            {
+              "lesson": "For similar fact-check tasks, first extract every claim, assumption, and unit into a compact table, then run one consolidated calculation script for all break-even numbers before writing the verdict. Avoid redundant file listing and searching once the source evidence is identified, since the main ef",
+              "uses": 0,
+              "helped": 0,
+              "success": true
+            }
+          ]
+        },
+        "reporter": {
+          "lessons": 1,
+          "from_failure": 0,
+          "uses": 0,
+          "helped": 0,
+          "avg_u": 0.5,
+          "top": [
+            {
+              "lesson": "For similar evidence-brief tasks, first inventory and read all source files, then use a script to extract and structure the required categories before writing the final file once; avoid redundant file-listing calls and verify the output against the source. Keep distinct analyses separate and explici",
+              "uses": 0,
+              "helped": 0,
+              "success": true
+            }
+          ]
+        }
+      },
+      "timeline": [
+        1795612060.364671,
+        1795612087.621623,
+        1795612109.977955,
+        1795612145.2824252,
+        1795612229.244895
+      ],
+      "total": {
+        "lessons": 5,
+        "from_failure": 0,
+        "uses": 1,
+        "helped": 1,
+        "avg_u": 0.53
+      }
+    }
+  }
+}

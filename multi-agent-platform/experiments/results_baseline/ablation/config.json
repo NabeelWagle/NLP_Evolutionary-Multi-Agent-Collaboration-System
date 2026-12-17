@@ -1,0 +1,13 @@
+{
+  "scenarios": [
+    "/Users/thomasliu/PycharmProjects/NLP_Evolutionary-Multi-Agent-Collaboration-System/Mid_Test/scenario_1_software_engineering",
+    "/Users/thomasliu/PycharmProjects/NLP_Evolutionary-Multi-Agent-Collaboration-System/Mid_Test/scenario_2_newsroom",
+    "/Users/thomasliu/PycharmProjects/NLP_Evolutionary-Multi-Agent-Collaboration-System/Mid_Test/scenario_3_securities_fund",
+    "/Users/thomasliu/PycharmProjects/NLP_Evolutionary-Multi-Agent-Collaboration-System/multi-agent-platform/Final_Test/task_package_9_reusable_cup"
+  ],
+  "conditions": [
+    "cold"
+  ],
+  "repeats": 2,
+  "started": "2026-12-17 13:58:12"
+}
