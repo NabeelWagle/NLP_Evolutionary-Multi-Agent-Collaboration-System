@@ -1,0 +1,19 @@
+\begin{table}[t]
+\centering\small
+\caption{Human-in-the-loop behaviour in the human-in-the-loop runs, from the message logs. Q: questions asked (runs with $\geq$1 question). Plan / Critical: approval requests for the plan and for critical actions (delete, emptying a file, \texttt{git push}, HTML), with the human's denials.}
+\label{tab:hitl-behaviour}
+\setlength{\tabcolsep}{2.5pt}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{@{}lrcccr@{}}
+\toprule
+Team & Runs & Q (runs) & Plan (den.) & Critical (den.) & Wait (s) \\
+\midrule
+Fund & 2 & 2 (2) & 2 (0) & 0 (0) & 55 \\
+Newsroom & 2 & 3 (2) & 2 (0) & 1 (1) & 112 \\
+Software & 2 & 2 (2) & 2 (0) & 0 (0) & 87 \\
+In-class & 1 & 2 (1) & 1 (0) & 0 (0) & 69 \\
+\midrule
+\textbf{All} & 7 & 9 (7) & 7 (0) & 1 (1) & 83 \\
+\bottomrule
+\end{tabular}}
+\end{table}

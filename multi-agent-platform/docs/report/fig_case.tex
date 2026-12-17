@@ -1,0 +1,67 @@
+% Timeline of one run of the in-class test (Test 9), 25 Nov, from runtime/teams/<test9>/logs/messages.jsonl.
+% x = seconds after the request (0.075 cm per s); the follow-up request at 258-273 s is drawn after a break.
+\begin{figure*}[t]
+\centering
+\begin{tikzpicture}[font=\scriptsize, x=0.062cm, y=0.62cm,
+  bar/.style={draw=#1!70!black, fill=#1!22, rounded corners=1pt, line width=0.5pt},
+  wait/.style={draw=orange!80!black, fill=orange!25, rounded corners=1pt, line width=0.5pt},
+  ev/.style={circle, inner sep=1.3pt, fill=#1},
+  hand/.style={-{Stealth[length=3.5pt]}, line width=0.55pt, black!60},
+  note/.style={draw=red!70!black, fill=white, rounded corners=2pt, inner sep=1.5pt, font=\scriptsize, align=left, text=red!60!black},
+  num/.style={circle, draw=red!70!black, fill=red!8, inner sep=0.6pt, font=\tiny\bfseries, text=red!60!black}]
+  % rows (y): human 4, chief_editor 3, reporter 2, fact_checker 1, editor 0
+  \foreach \y/\n in {4/human, 3/chief\_editor, 2/reporter, 1/fact\_checker, 0/editor} {
+    \node[anchor=east, font=\scriptsize\ttfamily] at (-3,\y) {\n};
+    \draw[black!12, line width=0.4pt] (0,\y) -- (200,\y);
+    \draw[black!12, line width=0.4pt] (214,\y) -- (236,\y);
+  }
+  % time axis
+  \draw[black!55] (0,-0.75) -- (200,-0.75);
+  \foreach \t in {0,25,...,200} { \draw[black!55] (\t,-0.75) -- (\t,-0.85); \node[below, font=\tiny] at (\t,-0.85) {\t}; }
+  \draw[black!55] (214,-0.75) -- (236,-0.75);
+  \foreach \t/\l in {214/258, 236/273} { \draw[black!55] (\t,-0.75) -- (\t,-0.85); \node[below, font=\tiny] at (\t,-0.85) {\l}; }
+  \node[font=\tiny] at (207,-0.75) {//};
+  \node[below, font=\scriptsize] at (100,-1.35) {seconds after the request};
+  % human: request, waits (agents waiting for the human), answers, approval, follow-up
+  \node[ev=black] at (0,4) {};
+  \node[anchor=north west, font=\tiny] at (0,3.86) {task posted};
+  \draw[wait] (5,3.82) rectangle (28,4.18);   \node[font=\tiny] at (16.5,4.42) {3 questions};
+  \draw[wait] (43,3.82) rectangle (67,4.18);  \node[font=\tiny] at (55,4.42) {plan approval};
+  \draw[wait] (71,3.82) rectangle (93,4.18);  \node[font=\tiny] at (82,4.42) {re-sends materials};
+  \draw[wait] (214,3.82) rectangle (215.5,4.18);
+  \node[font=\tiny, anchor=south] at (225,4.12) {follow-up request};
+  % bidding: every agent bids (39-43 s)
+  \foreach \y in {3,2,1,0} \draw[bar=violet] (39,\y-0.15) rectangle (43,\y+0.15);
+  \node[font=\tiny, text=violet!70!black, anchor=north] at (41,-0.2) {bids};
+  % chief_editor: clarifying questions, s4 review, synthesis
+  \draw[bar=gray] (0,2.85) rectangle (5,3.15);
+  \draw[bar=blue] (155,2.82) rectangle (188,3.18); \node[font=\tiny] at (171.5,3) {s4 review};
+  \draw[bar=gray] (188,2.85) rectangle (192,3.15);
+  \node[ev=black] at (192,3) {}; \node[anchor=west, font=\tiny] at (193,3) {done};
+  % reporter s1 (asks the human at 71 s)
+  \draw[bar=blue] (67,1.82) rectangle (104,2.18); \node[font=\tiny] at (98,2) {s1};
+  \draw[wait] (71,1.85) rectangle (93,2.15);  \node[font=\tiny] at (82,2) {asks human};
+  % fact_checker s2, editor s3, editor follow-up
+  \draw[bar=blue] (106,0.82) rectangle (131,1.18); \node[font=\tiny] at (118.5,1) {s2 fact-check};
+  \draw[bar=blue] (133,-0.18) rectangle (153,0.18); \node[font=\tiny] at (143,0) {s3 article};
+  \draw[bar=blue] (215,-0.18) rectangle (229,0.18); \node[font=\tiny] at (222,0) {revise};
+  % hand-offs of files (dependency hand-off into the receiver's inbox)
+  \draw[hand] (104,1.82) -- node[pos=0.45, right, font=\tiny\ttfamily, xshift=-1pt] {evidence\_brief.md} (106,1.18);
+  \draw[hand] (131,0.82) -- (133,0.18);
+  \draw[hand] (131,1.18) to[out=60,in=-120] node[pos=0.5, left, font=\tiny\ttfamily] {findings.md} (155,2.82);
+  \draw[hand] (153,0.18) to[out=60,in=-110] node[pos=0.35, right, font=\tiny\ttfamily] {fact\_check.md} (159,2.82);
+  % problems found in this run
+  \node[num] (n1) at (75,2.55) {1};
+  \node[num] (n2) at (184,3.55) {2};
+  \node[num] (n3) at (209,0.55) {3};
+\end{tikzpicture}
+\caption{The official run of the final test (Test~9, 25~Nov), drawn from the message log: 192\,s wall clock, of which
+69\,s were spent waiting for the human (orange), 54 LLM calls and 0.35\,M tokens. Blue: sub-tasks of the approved
+plan, run one after another because each depends on the previous one; violet: every agent bidding; arrows: files
+handed on to the next agent's inbox. The run counted as 4/4 complete, yet it exposed three problems:
+\textcircled{\tiny 1}~the reporter's sub-task did not contain the mock materials, so it had to ask the human for
+them; \textcircled{\tiny 2}~the chief editor applied its correction to its own inbox copy of the article, not to
+the editor's file; \textcircled{\tiny 3}~the fact-check had restated the claim more narrowly than the headline,
+so the human had to ask the editor for a revision.}
+\label{fig:case}
+\end{figure*}

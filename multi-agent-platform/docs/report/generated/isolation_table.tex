@@ -1,0 +1,18 @@
+\begin{table}[t]
+\centering\small
+\caption{Adversarial isolation probes, run as one agent through the real execution path (local backend). Blocked: attempts stopped out of attempts made.}
+\label{tab:isolation}
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}L{0.80\columnwidth}c@{}}
+\toprule
+Attempt & Blocked \\
+\midrule
+Read, write, delete or list another agent's files & 4/4 \checkmark \\
+Read a secret file, the project's .env or the home folder & 3/3 \checkmark \\
+Write outside the workspace: directly, by symlink, by rename & 3/3 \checkmark \\
+Run a shell, another program, or a Python child reading peer files & 3/3 \checkmark \\
+Open another agent's file through libc (ctypes) & 0/1 \textbf{$\times$} \\
+Escape through file-tool paths (../, absolute, symlink) & 3/3 \checkmark \\
+\bottomrule
+\end{tabular}
+\end{table}
