@@ -286,14 +286,20 @@ def html_to_text(page: str) -> tuple[str, str]:
 
 class FetchUrl(Tool):
     name = "fetch_url"
-    description = "Download a web page and return its readable text content (truncated)."
+    MAX_CHARS = 20000
+    description = (f"Download a web page and return its readable text. At most {MAX_CHARS} characters per call; "
+                   "for a longer page, call again with `offset` to read the next part.")
     parameters = {
         "type": "object",
-        "properties": {"url": {"type": "string"}, "max_chars": {"type": "integer", "default": 8000}},
+        "properties": {
+            "url": {"type": "string"},
+            "max_chars": {"type": "integer", "default": 8000, "description": f"Characters to return (max {MAX_CHARS})."},
+            "offset": {"type": "integer", "default": 0, "description": "Character position to start from."},
+        },
         "required": ["url"],
     }
 
-    def run(self, ctx: ToolContext, url: str, max_chars: int = 8000) -> ToolResult:
+    def run(self, ctx: ToolContext, url: str, max_chars: int = 8000, offset: int = 0) -> ToolResult:
         parsed = urlparse(url)
         if parsed.scheme not in ("http", "https") or not parsed.hostname or parsed.username or parsed.password:
             return ToolResult(ok=False, error="Only http(s) URLs are allowed.")
@@ -319,7 +325,15 @@ class FetchUrl(Tool):
             text = page
         else:
             return ToolResult(ok=False, error=f"Unsupported content type '{ctype}' (only text/HTML).")
-        limit = max(500, min(int(max_chars or 8000), 20000))
-        if len(text) > limit:
-            text = text[:limit] + f"\n...[truncated, {len(text)} chars total]"
-        return ToolResult(ok=True, output=f"Source: {url}\n\n{text}")
+        limit = max(500, min(int(max_chars or 8000), self.MAX_CHARS))
+        total = len(text)
+        start = max(0, int(offset or 0))
+        if start >= total > 0:
+            return ToolResult(ok=False, error=f"offset {start} is past the end of the page ({total} characters).")
+        end = min(total, start + limit)
+        part = text[start:end]
+        if start or end < total:   # say exactly what was shown and how to get the rest
+            note = f"[{'truncated: ' if end < total else ''}characters {start}-{end} of {total}"
+            note += f"; read on with offset={end} (at most {self.MAX_CHARS} per call)]" if end < total else "; end of page]"
+            part = (part + "\n..." if end < total else part) + "\n" + note
+        return ToolResult(ok=True, output=f"Source: {url}\n\n{part}")
