@@ -106,9 +106,9 @@ where the system asks the human. Double arrows between agents: \texttt{delegate}
 \renewcommand{\@maketitle}{\old@maketitle\archfigure}
 \makeatother
 
-\title{\Large\bfseries Evolutionary Multi-Agent Collaboration System:\\ System Architecture}
+\title{\Large\bfseries Evolutionary Multi-Agent Collaboration System:\\ System Architecture\\[6pt]
+\normalsize\mdseries ARIN5202, The Hong Kong University of Science and Technology \quad$\cdot$\quad Final version, 18 December 2026}
 \author{Nabeel Wagle \qquad LIU Jiayu \qquad JI Guangning \qquad GU Tianyang\\
-ARIN5202, The Hong Kong University of Science and Technology\\ Final version, 17 December 2026\\
 {\small\url{https://github.com/NabeelWagle/NLP_Evolutionary-Multi-Agent-Collaboration-System}}}
 \date{}
 
@@ -196,7 +196,8 @@ and bids 0--10 on each one with a short reason. Sub-task \(s\) goes to
 \[
 \text{winner}(s)=\arg\max_a\big(\text{bid}_a(s)+0.5\cdot[a=p(s)]\big),
 \]
-where \(p(s)\) is the planner's pick, so the planner's choice only wins ties. The coordinator bids only on sub-tasks the planner gave it, so it cannot
+where \(p(s)\) is the planner's pick. Bids may have decimals, so another agent takes the sub-task only with a bid
+more than 0.5 higher than the planner's pick; a one-step plan skips the auction. The coordinator bids only on sub-tasks the planner gave it, so it cannot
 take a specialist's work. Bids and winners are posted in the group chat.
 
 \para{Approval and execution} (\cmd{controller.py}). The human approves the plan, or denies it and says what to
@@ -278,20 +279,24 @@ Each agent has its own \cmd{memory.jsonl}, never shared with other agents, teams
 (Figure~\ref{fig:mem}).
 
 \para{Learn.} After every task \cmd{reflect()} asks the LLM for a summary, the root cause of a failure, one reusable
-lesson and tags. A lesson at least 75\% similar to an existing one with the same outcome strengthens it (\cmd{seen}
-counter) instead of being added again.
+lesson and tags. A lesson whose word set overlaps an existing lesson with the same outcome by at least 75\%
+(Jaccard similarity) strengthens it (\cmd{seen} counter) instead of being added again.
 
 \para{Recall.} Before every task \cmd{retrieve()} scores lesson \(i\) of \(n\) (oldest first) by
 \[
 s_i = c_i\,(0.5+u_i)\,w_i\,\bigl(1+0.1\min(k_i-1,5)\bigr) + 0.05\,\tfrac{i-1}{n-1},
 \]
-where \(c_i\) is the TF-IDF cosine between the goal and the lesson, \(u_i\) its usefulness, \(w_i=1.15\) for a
+where \(c_i\) is the TF-IDF cosine between the goal and the lesson's record (its text, the task it came from and its
+tags; IDF over the agent's own lessons), \(u_i\) its usefulness, \(w_i=1.15\) for a
 lesson from a failure (avoiding known mistakes matters) and 1 otherwise, and \(k_i\) the number of times it was
-learned. Lessons with \(c_i<0.05\) are dropped before scoring, and the top 5 go into the system prompt. It is pure Python because
+learned; the last term is 0 when \(n=1\). Relevance dominates; \(0.5+u_i\) ranges from 0.5 to 1.5, so a lesson that
+keeps helping weighs up to three times as much as one that never does, and newer lessons get a bonus of at most
+0.05. Lessons with \(c_i<0.05\) are dropped before scoring, and the top 5 go into the system prompt. It is pure Python because
 DeepSeek and HKGAI have no embeddings endpoint.
 
 \para{Evolution.} After the task \cmd{mark\_used()} updates every lesson that was in the prompt:
-\(u=(\text{helped}+1)/(\text{uses}+2)\). Lessons that keep helping rise and unhelpful ones sink. Every 10 new
+\(u=(\text{helped}+1)/(\text{uses}+2)\), which starts at 1/2 for a new lesson. Lessons that keep helping rise and
+unhelpful ones sink. Every 10 new
 lessons the best do's and the pitfalls are written to \cmd{playbook.md}. The UI's ``Results and memory'' tab, the
 exports and the metrics show each agent's lessons with their usefulness.
 

@@ -116,7 +116,7 @@ presents 2-3 options and confirms one with the human.
 ### 4.3 Role negotiation by bidding
 Every agent receives the sub-task list with its own role, prompt and tools, and bids 0-10 on each sub-task
 with a short reason (posted as "My bids: ..."). Each sub-task goes to the highest bidder; the planner's pick
-gets +0.5 so it wins ties. The coordinator runs the auction and only bids on sub-tasks the planner gave it,
+gets +0.5; bids may have decimals, so another agent needs a bid more than 0.5 higher to take the sub-task. The coordinator runs the auction and only bids on sub-tasks the planner gave it,
 so a tech lead keeps its spec step but can't take specialists' work. Winners are announced
 ("s1 → @research with 10/10").
 
@@ -207,12 +207,13 @@ All of them record how long the human took (`wait_s`), so it can be left out of 
 - **Per-agent memory**: `agents/<id>/memory.jsonl` in the team's runtime folder (in the web UI, the chat's
   folder); never shared between agents, teams or chats. A `playbook.md` summary is generated from it.
 - **Learn**: after every task, `reflect()` asks the LLM for a summary, the root cause (for failures), one
-  reusable lesson and tags. A lesson that is at least 75% similar to an existing one from the same kind of
-  outcome strengthens it (`seen` counter) instead of being added again.
-- **Recall**: before every task, `retrieve()` scores lesson i of n (oldest first) as
+  reusable lesson and tags. A lesson whose word set overlaps an existing one from the same kind of outcome by
+  at least 75% (Jaccard similarity) strengthens it (`seen` counter) instead of being added again.
+- **Recall**: before every task, `retrieve()` compares the goal with each lesson's record (lesson text, the task
+  it came from and its tags) by TF-IDF cosine over the agent's own lessons, and scores lesson i of n (oldest first) as
   `cos(goal, lesson) × (0.5 + usefulness) × (1.15 if from a failure else 1) × (1 + 0.1·min(seen − 1, 5))
   + 0.05·(i − 1)/(n − 1)`; lessons whose cosine is below 0.05 are dropped before scoring, and the top-k (5) go
-  into the system prompt. Pure Python, because DeepSeek/HKGAI have no embeddings endpoint.
+  into the system prompt. The recency term is 0 when n = 1; a new lesson starts at usefulness 1/2. Pure Python, because DeepSeek/HKGAI have no embeddings endpoint.
 - **Evolution signal**: after the task, `mark_used(ids, success)` updates each injected lesson:
   usefulness = (helped + 1) / (uses + 2). Lessons that keep helping rise, unhelpful ones sink.
 - **Consolidation**: every 10 new lessons (and after an evaluation run), the most useful do's and the
