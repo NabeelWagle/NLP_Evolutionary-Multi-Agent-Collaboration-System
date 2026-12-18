@@ -54,8 +54,11 @@ def team_cfg(tmp_path):
 
 
 @pytest.fixture(autouse=True)
-def _fresh_search_state():
-    """web_search caches results and pauses failing backends per process; start each test clean."""
+def _fresh_search_state(monkeypatch):
+    """web_search caches results and pauses failing backends per process; start each test clean.
+    A SerpAPI key in a developer's .env must not change which backend the offline tests expect
+    (set to empty, not removed, so loading .env again cannot bring it back)."""
+    monkeypatch.setenv("SERPAPI_API_KEY", "")
     from mas_platform.tools import search
     search._CACHE.clear()
     search._SKIP_UNTIL.clear()
