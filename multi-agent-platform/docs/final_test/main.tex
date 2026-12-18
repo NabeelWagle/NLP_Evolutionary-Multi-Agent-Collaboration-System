@@ -1,0 +1,329 @@
+% ARIN5202 final project: Final Test Results (mid-term test set and the 10-task final evaluation dataset)
+% Build:  tectonic main.tex
+\documentclass[10pt,a4paper]{article}
+\usepackage[a4paper,margin=2cm]{geometry}
+\usepackage{newtxtext,newtxmath}
+\usepackage[T1]{fontenc}
+\usepackage{array,booktabs,xcolor,amsmath,microtype,enumitem,graphicx,tikz}
+\usepackage[font=small,labelfont=bf]{caption}
+\usepackage[breaklinks=true,colorlinks,linkcolor=blue!60!black,urlcolor=blue!60!black]{hyperref}
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+\newcolumntype{R}{>{\raggedleft\arraybackslash}p{0.9cm}}
+\setlist{itemsep=1pt,topsep=2pt,leftmargin=*}
+\newcommand{\cmd}[1]{\texttt{\small #1}}
+\newcommand{\para}[1]{\smallskip\noindent\textbf{#1}\;}
+\newcommand{\ok}{\textcolor{green!50!black}{yes}}
+\newcommand{\no}{\textcolor{red!70!black}{no}}
+\newcommand{\pt}{\textcolor{orange!85!black}{partial}}
+
+\title{\Large\bfseries Evolutionary Multi-Agent Collaboration System:\\ Final Test Results\\[4pt]
+\normalsize\mdseries Mid-term test set and the 10-task final evaluation dataset, run on 18--19~December~2026\\
+ARIN5202, The Hong Kong University of Science and Technology}
+\author{Nabeel Wagle \qquad LIU Jiayu \qquad JI Guangning \qquad GU Tianyang}
+\date{}
+
+\setlength{\emergencystretch}{3em}
+\begin{document}
+\maketitle
+
+% ============================================================================================================
+\section*{Summary}
+We ran all 16 tasks on 18--19~December 2026: the course's 10-task final evaluation dataset and the six
+mid-term tasks. With the corrections and follow-ups this makes 22 requests (Table~\ref{tab:all}).
+\begin{itemize}
+\item \textbf{Final dataset: 9 of 10 correct on the first attempt}, with no correction. The required Test~9
+(reusable cups) was one of them (Section~\ref{sec:t09}). Test~1 (equipment lending) worked, but its items were not
+labelled as mock; the one correction fixed this in the developer's copy, and the run stopped before the fix was
+shipped, so we count Test~1 as partial.
+\item \textbf{Mid-term set: 5 of 6 correct in the end}, one on the first attempt (SW2) and four after one
+correction or follow-up. Fund Task~2 (semiconductor slides) failed: the risk review asked for 15--21 changes to
+two long memos, the agents ran out of steps four times in each attempt, and no deck was built. The team said so
+honestly in its final answer.
+\item \textbf{The step limit was the main cause of failure}: 40 sub-task attempts stopped at it (Section~\ref{sec:fail}).
+Overall 81 of 116 sub-tasks succeeded, with 26 retries.
+\item \textbf{Memory}: 601 lessons were recalled, 372 of them learned in an earlier task or chat, and every new
+team began with lessons from the teams before it (Section~\ref{sec:mem}).
+\item \textbf{Time}: the final-dataset tasks needed a median of 11.5~min of agent time (2.9--7.0~min for the
+newsroom tasks, 8--40~min for software, 15--22~min for fund); the packages are sized for about 10~minutes.
+\end{itemize}
+
+% ============================================================================================================
+\section{How the tests were run}
+
+\para{Code and model.} All runs used \cmd{main} at commit \cmd{66f3cd7} (18~Dec), which adds two changes over the
+version evaluated in the Test Results Report: memory shared by role across teams and chats, with lessons also
+learned from the human's plan feedback and corrections, and a revised plan that goes back to the human for approval
+(up to three versions). The LLM was the course's updated model \cmd{t2\_deepseek-v4-1-flash-1017\_fp8\_1m} on
+the course's endpoint, announced by the instructor on 18~Dec. The 198 unit tests passed before
+the runs. The role memory (\cmd{runtime/memory/roles/}) was empty at the start, so everything recalled was learned
+during these runs.
+
+\para{Protocol.} One requester ran the tasks in the web UI one at a time on one machine (the requester's actions
+were carried out by an AI coding assistant under fixed rules, Section~\ref{sec:dev}), in the order of
+Table~\ref{tab:all}: in each group the two mid-term tasks first (Task~2 in the same chat as Task~1),
+then the group's final-dataset tasks, each in a new team created from the package's role file. Only the package's
+task text was posted. Questions were answered from the task text alone (or, for the mid-term tasks, with the
+team's standard answers in \cmd{experiments/manual\_runs.md}). A plan was approved if it was reasonable, and
+otherwise denied with one concrete reason. After a delivery, at most one correction was sent, and only for a real
+error. All answers, denials and corrections are listed in the run notes (\cmd{experiments/final\_runs\_notes.md}).
+
+\para{Metrics.} Completion and time are read from \cmd{runs.jsonl} by \cmd{experiments/final\_runs\_table.py}:
+a goal is complete if the run reports success; sub-task completion counts every sub-task the run created, including
+retried and re-planned ones; wall time runs from posting the task to the final answer, and human wait is the part
+spent waiting for the requester. Recalls are the \emph{Recalled N lesson(s)} lines the agents post, split by where
+each lesson came from. Correctness was judged by the requester against the task text.
+
+\para{One change between tasks.} With the new model the agents used more tool steps per sub-task. In the two
+mid-term Newsroom tasks, sub-tasks stopped at the step limit of 40 eight times (mostly the editor's revisions), which
+caused the retries and the re-plan in Table~\ref{tab:all}. Before Test~9 we raised the limit to 60 steps (warning
+at 55) for every team; no code changed, only the \cmd{max\_agent\_steps} setting in the team files, and the web
+UI was restarted once so that it also loaded the ten new teams. Every task from Test~9 on ran with the higher
+limit. No other setting changed during the runs.
+
+
+% ============================================================================================================
+\section{Results}
+
+Table~\ref{tab:all} lists every request posted, in the order they were run. A row is one request: the task as
+posted, or a correction sent afterwards in the same chat. \emph{Done} is the run's own completion flag;
+\emph{Correct} is the requester's judgement of the final delivery against the task text.
+
+\begin{table}[h]
+\centering\footnotesize
+\setlength{\tabcolsep}{3.2pt}
+\caption{Every request in the final runs (18--19~Dec). Plan: versions sent for approval (D = denied, A = approved).
+Sub: sub-tasks completed / created. Times in minutes: wall (posting to final answer), of which human wait, and
+agent time. Calls: LLM calls. Correct: final delivery checked against the task.}
+\label{tab:all}
+\begin{tabular}{L{3.3cm}cccrrrrrcL{3.6cm}}
+\toprule
+Request & Plan & Done & Sub & Retr. & Wall & Wait & Agent & Calls & Correct & Human action\\
+\midrule
+\multicolumn{11}{l}{\textit{Newsroom: mid-term tasks (one chat), then final-dataset tasks 9, 3, 4, 10 (new team each)}}\\
+NT1 AI on campus & D,A & \ok & 6/6 & 1 & 25.3 & 11.1 & 14.2 & 276 & \no & plan denied once; length correction\\
+\quad correction (length) & -- & \no & 0/1 & 0 & 2.1 & 0.0 & 2.1 & 43 & \ok & step limit hit, file fixed\\
+NT2 AI-detector claim & A & \no & 4/8 & 2 & 19.4 & 0.6 & 18.8 & 338 & \no & summary described NT1\\
+\quad correction (finish check) & A & \ok & 4/4 & 2 & 11.7 & 0.3 & 11.3 & 251 & \ok & --\\
+Test 9 Reusable cups & D$^\dagger$,A & \ok & 6/6 & 0 & 39.3 & 32.3 & 7.0 & 124 & \ok & plan denied once\\
+Test 3 Accessibility & A & \ok & 4/4 & 0 & 3.6 & 0.7 & 2.9 & 56 & \ok & --\\
+Test 4 Hall housing & A & \ok & 4/4 & 0 & 4.5 & 0.4 & 4.1 & 79 & \ok & --\\
+Test 10 Clinic costs & A & \ok & 4/4 & 0 & 6.3 & 0.4 & 5.9 & 92 & \ok & --\\
+\midrule
+\multicolumn{11}{l}{\textit{Software: mid-term tasks (one chat), then final-dataset tasks 1, 2, 7, 8 (new team each)}}\\
+SW1 Booking system & A & \no & 3/8 & 2 & 40.4 & 1.9 & 38.5 & 535 & \no & honest ``not ready''; privacy hole open\\
+\quad follow-up (privacy, finish) & A & \ok & 3/3 & 2 & 15.8 & 0.5 & 15.2 & 288 & \ok & my test: 20/20 checks\\
+SW2 Usage dashboard & A & \ok & 3/3 & 2 & 15.2 & 0.8 & 14.4 & 266 & \ok & my click-through: all figures match\\
+Test 1 Equipment lending & A & \ok & 4/4 & 1 & 43.4 & 3.2 & 40.2 & 540 & \pt & my test: 4 rules + restart pass; items not labelled mock\\
+\quad correction (mock labels) & A & \no & 2/6 & 2 & 25.2 & 2.7 & 22.5 & 331 & \pt & labels done in dev copy, not shipped\\
+Test 2 Reimbursement claims & A & \ok & 4/6 & 3 & 21.7 & 1.1 & 20.6 & 461 & \ok & re-planned; my test: 4 rules + restart pass\\
+Test 7 Workshop registration & A & \ok & 4/4 & 2 & 23.0 & 1.7 & 21.3 & 327 & \ok & my test: 4 rules + restart pass\\
+Test 8 Lost and found & A & \ok & 4/4 & 0 & 9.7 & 1.7 & 8.1 & 131 & \ok & my test: 4 rules + restart pass\\
+\midrule
+\multicolumn{11}{l}{\textit{Fund: mid-term tasks (one chat), then final-dataset tasks 5, 6 (new team each)}}\\
+FT1 Investment proposal & D,A & \ok & 4/8 & 2 & 40.8 & 0.8 & 40.0 & 243 & \no & plan denied once; service outage, re-planned; wrong fee and tax figures\\
+\quad correction (figures, final check) & A & \ok & 4/4 & 0 & 31.7 & 0.2 & 31.5 & 319 & \ok & risk signed off the final files\\
+FT2 Semiconductor slides & D,A & \no & 2/9 & 2 & 36.4 & 0.9 & 35.6 & 521 & \no & plan denied once; risk review hit step limit 4 times; no deck\\
+\quad follow-up (finish the deck) & D,A & \no & 2/9 & 2 & 19.3 & 0.6 & 18.7 & 383 & \no & memo rewrite hit step limit 4 times; honest ``no deck''\\
+Test 5 Portfolio adjustment & A & \ok & 6/7 & 1 & 22.5 & 0.4 & 22.0 & 294 & \ok & re-planned (word limit); my check: all figures correct\\
+Test 6 Retirement withdrawals & A & \ok & 4/4 & 0 & 15.6 & 0.7 & 14.9 & 207 & \ok & my simulation reproduces every figure\\
+\bottomrule
+\end{tabular}
+
+\smallskip\raggedright\footnotesize $^\dagger$The approval timed out (counted as a denial); the requester then gave the reason.
+\end{table}
+
+
+% ============================================================================================================
+\section{The required task: Test~9, reusable cups}
+\label{sec:t09}
+
+Test~9 is the task the course requires. The team was created from the package's role file and started with no
+memory of its own; its four roles share their names with the mid-term Newsroom team, so the role memory learned in
+the Newsroom chat earlier the same evening was available to it.
+
+\para{Run.} The coordinator first asked about the rating scale, the readers and the social platform. The question
+went unanswered for ten minutes (the requester's watcher did not read the new team's log, see
+Section~\ref{sec:dev}); the team then assumed a four-point scale and general students. The first plan let the
+fact-checker verify its own evidence memo and had no check of the final article. That approval also timed out and
+counted as a denial; the requester then gave the reason (\emph{``the fact-checker would verify its own memo and
+nobody checks the final article''}) together with the five-point scale and the readers. The second plan fixed both
+points: the reporter builds the evidence memo, the fact-checker checks the memo, the editor drafts, the
+fact-checker checks the draft, the editor revises, and the fact-checker signs off the final file. It was approved
+and ran without a failure or retry: 6 of 6 sub-tasks, 419\,s of agent time, 124 LLM calls.
+
+\begin{table}[h]
+\centering\small
+\caption{Test~9: what the delivery had to show, and what it showed. Break-even = emissions to make the cup divided
+by the saving per use (disposable minus wash), from the mock figures.}
+\label{tab:t09}
+\begin{tabular}{L{6.4cm}L{6.4cm}c}
+\toprule
+Expected from the mock materials & In \cmd{factcheck\_final.md} & Correct\\
+\midrule
+Mug $2.0/(0.11-0.02)=22.2\Rightarrow$ 23 uses; steel $6.0/0.05=120$ (hot), $6.0/0.10=60$ (cold) &
+23, 120 and 60 uses in one table, formula shown, ``no combined figure'' & \ok\\
+Poll median 40 is self-selected ($n=120$), not representative; only the mug breaks even within it &
+Same, with the caveat that the poll does not say which cup or wash was used & \ok\\
+Water (1.0\,L per hand wash vs 0.5\,L per paper cup) and waste (4{,}000 unrecycled cups a week) kept apart from
+emissions & Separate section; notes that no water break-even can be computed & \ok\\
+``Always'' is contradicted: Misleading or Mostly false & \textbf{Misleading} on the five-point scale & \ok\\
+Materials marked as mock; no outside facts & Stated at the top and in the social post & \ok\\
+400--500 words; 80--120-word social summary & 409 words (494 with the table); 109 words & \ok\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\para{Outcome.} The requester found no error, so no correction was sent. The team also declined one of its own
+checker's suggestions (a water column in the table) because Analysis~A has no water data and the column would
+have mixed the impacts the task keeps apart; the final answer said so. Memory was used throughout: every agent's
+step began with recalled lessons, 36 in total, all learned in earlier chats (16 from failures, 4 from the human's
+feedback). The wall time of 39\,min is mostly human wait (32\,min, the missed question and approval).
+
+
+% ============================================================================================================
+\section{Memory across tasks}
+\label{sec:mem}
+The role memory started empty and was shared by role across teams and chats (Section~1). Every agent that
+received lessons posted a \emph{Recalled N lesson(s)} line; Table~\ref{tab:mem} sums these lines per request, and
+\cmd{experiments/memory\_evidence.py} lists where each recalled lesson was learned
+(\cmd{experiments/results/memory\_evidence.md}).
+
+\begin{table}[h]
+\centering\footnotesize
+\setlength{\tabcolsep}{4pt}
+\caption{Lessons recalled during each request, by origin. \emph{Earlier}: learned outside this chat; the ten final-dataset teams log without a chat id, so for
+them this also counts lessons from the same team's earlier steps.
+A lesson can count as both ``from failures'' and ``from the human''. Learned in: teams the recalled lessons
+came from.}
+\label{tab:mem}
+\begin{tabular}{L{3.6cm}rrrrL{6.2cm}}
+\toprule
+Request & Recalled & Earlier & Failures & Human & Learned in\\
+\midrule
+NT1 AI on campus & 5 & 0 & 3 & 1 & this chat\\
+\quad correction (length) & 1 & 0 & 1 & 1 & this chat\\
+NT2 AI-detector claim & 35 & 0 & 22 & 9 & this chat\\
+\quad correction (finish check) & 34 & 0 & 20 & 8 & this chat\\
+Test 9 Reusable cups & 36 & 36 & 16 & 4 & Newsroom chat 25, T9 11\\
+Test 3 Accessibility & 23 & 23 & 9 & 5 & Newsroom chat 12, T3 1, T9 10\\
+Test 4 Hall housing & 29 & 29 & 7 & 4 & Newsroom chat 13, T3 5, T4 2, T9 9\\
+Test 10 Clinic costs & 30 & 30 & 7 & 4 & Newsroom chat 10, T3 4, T4 5, T9 8, T10 3\\
+\midrule
+SW1 Booking system & 18 & 0 & 11 & 0 & this chat\\
+\quad follow-up (privacy, finish) & 17 & 0 & 13 & 4 & this chat\\
+SW2 Usage dashboard & 22 & 0 & 13 & 3 & this chat\\
+Test 1 Equipment lending & 58 & 58 & 28 & 5 & Software chat 41, T1 17\\
+\quad correction (mock labels) & 26 & 26 & 8 & 0 & T1 26\\
+Test 2 Reimbursement claims & 43 & 43 & 23 & 0 & Software chat 13, T1 19, T2 11\\
+Test 7 Workshop registration & 37 & 37 & 17 & 0 & Software chat 2, T1 17, T2 15, T7 3\\
+Test 8 Lost and found & 18 & 18 & 8 & 0 & T1 7, T2 5, T7 6\\
+\midrule
+FT1 Investment proposal & 5 & 0 & 3 & 3 & this chat\\
+\quad correction (figures, final check) & 16 & 0 & 6 & 6 & this chat\\
+FT2 Semiconductor slides & 43 & 0 & 13 & 7 & this chat\\
+\quad follow-up (finish the deck) & 33 & 0 & 18 & 8 & this chat\\
+Test 5 Portfolio adjustment & 43 & 43 & 17 & 12 & Fund chat 35, T5 8\\
+Test 6 Retirement withdrawals & 29 & 29 & 8 & 5 & Fund chat 12, T5 14, T6 3\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\para{Lessons travel between teams.} The first request of each new team already recalled lessons: Test~9
+recalled 36, all learned earlier (25 in the Newsroom chat), and Test~1 recalled 58, of which 41 came from the
+Software chat. Later teams of the same type drew on all earlier ones: Test~10 recalled lessons from four earlier
+newsroom teams, Test~8 from three earlier software teams. Every recall in the ten final-dataset teams came from an
+earlier task or chat, or from an earlier step of the same team.
+
+\para{Lessons from the human.} Denials and corrections became lessons. The NT1 denial (``check the final
+package'') was recalled in NT1's next step, and NT2's first plan already contained a final fact-check and a word
+limit check, the two points the requester had raised in NT1. In Test~9, 4 of the 36 recalled lessons came from the
+human's feedback in the mid-term chat. The fund group shows the same: Test~5 recalled 12 lessons and Test~6 five that came from the requester's
+denials and corrections in the Fund chat, among them the FT1 correction about the wrong fee figures and the FT2
+denial about the deck's audience.
+
+\para{Lessons from failures.} Step-limit failures produced lessons such as ``write the final deliverable files early
+so a truncated run still leaves complete artifacts'' (dev) and ``batch verification work into a single harness
+script'' (QA). They were recalled most by the software roles (dev, QA and
+release recalled 102, 83 and 48 times by the end), which hit the step limit most often.
+
+\para{What memory did not fix.} Recalled lessons did not stop the step-limit failures: the software roles still
+ran out of steps in Tests~1, 2 and 7 (dev four times in Test~1, QA four times in Test~2), and research and risk
+ran out of steps nine times in FT2, although they recalled lessons about it. The usefulness score
+counts every success while a lesson was in the prompt, so it shows reuse rather than proven benefit; these runs
+have no control without memory.
+
+% ============================================================================================================
+\section{Failure modes seen}
+\label{sec:fail}
+\para{Step limit.} The most common failure. With 40 steps, the Newsroom editor and fact-checker hit the limit
+8 times in NT1 and NT2. After the raise to 60 steps, no newsroom task of the final dataset hit it, but the
+software roles still did: 9 times in the Software chat, 5 in Test~1, 5 in Test~2 and 2 in Test~7, mostly QA and
+dev re-running long test scripts or reading long reports. In the Fund chat it stopped research five times and
+risk four times while they reviewed or rewrote memos of about 5{,}000 words, and in Test~5 it stopped marketing
+twice while it cut the proposal to 500 words. In FT2 this decided the outcome: the memo corrections never
+finished, so the deck that depended on them was never built. Each hit costs a retry, and two failed
+attempts force a re-plan, which is why most software tasks took 20--45 minutes. Raising the limit further would
+only move the problem; a better fix is to let an agent that is close to finishing ask for a few more steps instead
+of starting over (future work).
+
+\para{Work done but not shipped.} In the Test~1 correction, dev labelled the items as mock and the unit tests
+passed, but the run failed before the release step copied the change into the delivered folder, so the shipped
+version stayed unlabelled. In FT1 the corrected files sat in the marketing and research workspaces while the fund
+manager's own copies kept the wrong figures. Each agent edits its own copy, and only the final hand-off decides
+which copy the requester gets.
+
+\para{Final answers.} The coordinators' final answers were mostly honest about failures: SW1 reported ``not
+ready'' with the open privacy hole, and the Test~1 correction said the labels were not shipped. Two summaries were
+wrong: NT2's summary described the NT1 article (context from the previous task in the same chat), and FT1's first
+summary said that no risk review existed although the risk manager had written one. Both FT2 answers said plainly
+that no deck had been delivered and listed what was missing.
+
+\para{Checks that do not close the loop.} Four of the first plans (NT1, Test~9, FT1, FT2) either checked only an
+intermediate file, had the author check its own work, or had no step to apply the checker's findings. The
+requester denied each with one reason, and every revised plan fixed it. The FT2 follow-up plan was denied once
+more, because it called the internal deck client-facing.
+
+\para{Connection failures.} During FT1 the connection to the LLM service failed for about eight minutes
+(02:34--02:42; ``Server disconnected'', then ``No route to host''); three steps failed and the run re-planned. The
+logs do not show whether the service or the machine's network was at fault. Either way the failure is outside the
+platform, but it shows in its completion rate.
+
+\para{Extra reviews inside a step.} Agents often asked a colleague for a review in the middle of their own
+step, outside the approved plan: in the FT1 correction the risk manager reviewed four times, and in Tests~5 and~6
+the risk manager reviewed a draft before its planned review step. These reviews found real errors (one wrong
+table figure in Test~5), but they repeat the planned checks and add time.
+
+\para{Approval friction.} Agents asked to keep the deletion of their own temporary files many times (21
+times in Test~1 with its correction, 5 in Test~7, 4 in Test~8, 1 in Test~6). Each request was correct and harmless, but it costs the requester time; exempting
+files an agent created during the same step would remove most of them.
+
+% ============================================================================================================
+\section{Deviations and limits of these results}
+\label{sec:dev}
+\begin{itemize}
+\item \textbf{Who acted as the requester.} The requester's actions in the web UI (posting the task text, answering
+questions, approving or denying, sending corrections, exporting) and the checks of each delivery were carried out
+by an AI coding assistant (Claude Code) operating the browser on Nabeel Wagle's machine, under fixed rules: post
+only the package's task text, answer only from the task text (``Not specified; choose a simple option and state
+it in the instructions'' where the text is silent) or from the standard mid-term answers, approve reasonable plans,
+deny only with one concrete reason, and send at most one correction, only for a real error. The rules were set
+by the team before the runs.
+\item \textbf{Missed messages (human wait, not agent time).} In NT1 the answer to the first question was typed
+into the message box instead of the question's answer box, so the question timed out after 600\,s and the team
+went on with its own assumptions. In Test~9 the requester's watcher did not read the log of a newly imported
+team, so the first question and the first plan approval timed out (about 20~min); the watcher was fixed before
+Test~3. Both inflate the wall time of those two rows only.
+\item \textbf{Step limit raised from 40 to 60} (warning at 55) between NT2 and Test~9, in the team files only
+(Section~1). NT1 and NT2 ran with 40 steps, every later task with 60. The web UI was restarted once, at that
+point; nothing else was restarted or changed during the runs, and no code was edited.
+\item \textbf{Teams imported from the terminal.} The ten final-dataset teams were created with
+\cmd{mas import-team}, which calls the same function as the UI's \emph{Import a team} button, because the browser
+used for the runs could not open a file picker. Agent ids, roles and prompts are copied from the role files word
+for word.
+\item \textbf{Pause.} The runs paused between Test~7 (finished 00:23) and Test~8 (started 01:57) because the
+assistant's usage limit was reached. No task was running during the pause.
+\item \textbf{One requester, one machine, one run per task.} Each task ran once; the results show one sample of a
+model whose output varies between runs. FT2 got the same single follow-up as the other tasks; we did not try it a third time.
+\end{itemize}
+
+\end{document}

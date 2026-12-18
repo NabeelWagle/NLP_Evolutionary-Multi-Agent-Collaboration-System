@@ -169,7 +169,7 @@ change is kept as the \emph{legacy} chat. The \cmd{general} team (\cmd{configs/a
 are imported from a test's role file (\cmd{mas import-team} or the UI): ids, roles and prompts are kept word for
 word, every agent gets the file, search, \cmd{run\_python} and \cmd{run\_tests} tools, and only the risky tools
 depend on the role (developer roles add \cmd{delete\_file}, release and deploy roles add the git tools; both still
-ask the human). Imported teams get more room: 40 steps, 16k-token replies and longer code timeouts. The team's
+ask the human). Imported teams get more room: 60 steps (a warning at 55), 16k-token replies and longer code timeouts. The team's
 coordinator (\cmd{manager} in the general team, otherwise the first agent) handles small talk, asks the planner's
 questions, asks for plan approval, runs the bidding and writes the final summary.
 
@@ -455,7 +455,7 @@ run log, so it can claim work that did not happen; the human's review is still n
 verification step can find errors that no later step fixes, because plans do not end with check, fix and
 re-check. (3) Each agent edits its own copy of shared files, so a fix in one copy can be lost. (4) A lesson
 reaches only agents with the same role id, not teammates, and corrections are recognised by keywords. (5) The workspace guard is an application-level boundary; Docker is the stronger
-option. (6) Long steps can reach the step limit (15 in the general team, 40 in scenario teams), and a retry costs
+option. (6) Long steps can reach the step limit (15 in the general team, 60 in scenario teams), and a retry costs
 time; execution time also depends on the HKGAI service's latency and disconnects. (7) \cmd{git\_push} needs a
 \cmd{GITHUB\_TOKEN} and is unit-tested with fake remotes. (8) Shared role memory can bring a lesson into an unrelated task, and its benefit has not
 been measured against runs without memory.

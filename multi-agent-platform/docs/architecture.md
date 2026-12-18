@@ -65,7 +65,7 @@ Code lives in `multi-agent-platform/src/mas_platform/`; contracts between module
   Other teams are `configs/teams/<name>.yaml`: `title`, `coordinator`, `agents[{id, role, description, tools}]`
   and optional overrides of `llm`, `runtime`, `sandbox`, `orchestration`. Only the general team ships with
   the repository; scenario teams are created by importing a test's role file and stay on the local machine
-  (`configs/teams/*.yaml` is gitignored). Imported teams get more room than the general team (40 steps,
+  (`configs/teams/*.yaml` is gitignored). Imported teams get more room than the general team (60 steps with a warning at 55,
   16k-token replies, longer code timeouts). The Mid Test teams (`software`, `newsroom`, `fund`) were built this
   way.
 - **Per-team runtime**: a team other than `general` runs in `runtime/teams/<name>/`, so chat history,
