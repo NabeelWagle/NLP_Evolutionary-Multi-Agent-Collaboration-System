@@ -67,14 +67,15 @@ execution time, failure modes and how the agents' memory evolved during testing.
 attempts in November, re-runs after fixes, an automated run on 7~Dec, and a final round on 17~Dec in which every
 official task was run on the final code with a human requester, and every delivery was then checked against the
 task and its sources. On first attempts the system completed 5 of 6 mid-term goals in November and 5 of 7
-official tasks on the final code (24/35 sub-tasks); the two failures came from a service outage and from step
-limits, and every official task was completed on a later attempt. We therefore separate two properties. In
+official tasks on the final code (24/35 sub-tasks; 4 of 7 if an attempt that delivered nothing is counted as
+failed); the two failures came from a service outage and from step limits, and every official task was completed on
+a later attempt. We therefore separate two properties. In
 \emph{completion} the system is reliable but not perfect: no run crashed, and every task was eventually completed.
 \emph{Correctness} needs the human: on review, 6 of the 7 delivered results contained a factual error or a broken
 requirement, and the human's plan denials and revision requests corrected them. The mistakes fall into five
 recurring types: unsupported content, dropped or altered requirements, misread numbers, reports that claim more
-than was done, and steps left unfinished; most are coordination and verification failures of the platform rather
-than reasoning failures of the model. Memory accumulates and is reused within a conversation (100 lesson uses in
+than was done, and steps left unfinished. Some are the model's own errors (invented quotes, misread numbers); they
+reach the delivery because the platform's checks do not catch them. Memory accumulates and is reused within a conversation (100 lesson uses in
 the Software chat, including lessons learned from its own failures), but each new chat starts empty, a lesson
 stays with the agent that learned it, and the human's corrections are not turned into lessons.
 \end{abstract}
@@ -234,20 +235,22 @@ the fixes hold, not how the system does on new tasks.
 \emph{first attempt}, which the total counts; indented rows are later attempts. \emph{Sub-tasks}: succeeded /
 created in the run. \emph{Review}: what checking the first complete delivery against the task and its sources
 found. Times in seconds. Final test~9 and the first two Newsroom attempts ran before the delegate and paging
-fixes. Newsroom T2 was posted to a new chat rather than after Task~1.}
+fixes. Newsroom T2 was posted to a new chat rather than after Task~1. $^\dagger$Checked by us against the outputs
+and sources after delivery (evaluation log). Newsroom T1's first attempt is logged as complete but delivered none of
+the options it describes; counted as failed, first attempts complete 4 of 7 goals.}
 \label{tab:r4}
 \setlength{\tabcolsep}{3pt}
 \begin{tabular}{@{}L{0.085\textwidth}cccL{0.5\textwidth}L{0.13\textwidth}@{}}
 \toprule
 Task & Sub-tasks & Goal & Wall (agent) & Review of the first complete delivery & Revision \\
 \midrule
-Final test 9 & 5/5 & \checkmark & 688 (650) & Correct break-even figures and verdict (\emph{Misleading}), but ``most students keep their cup 40+ times'' misreads a median; overstated waste and water claims; two different social summaries & asked; 3/3, 394\,s, all fixed \\
+Final test 9 & 5/5 & \checkmark & 688 (650) & Correct break-even figures and verdict (\emph{Misleading}), but ``most students keep their cup 40+ times'' misreads a median; overstated waste and water claims; two different social summaries & asked; 3/3, 394\,s; all five corrections applied$^\dagger$ \\
 Software T1 & 4/4 & \checkmark & 511 (410) & 6 of QA's 30 tests fail: five booking rules missing; bookings kept in memory, lost on restart; summary says ``all rules enforced'' & asked; logged 3/6 but successful; 31/31 tests pass, invented room names \\
 Software T2 & 2/7 & $\times$ & 526 (441) & Dashboard works (43 tests pass, admin-only), but QA hit the step limit four times and the release step never ran; summary says ``Failures: none'' & -- \\
 \quad re-run & 3/3 & \checkmark & 566 (504) & Dashboard works and is committed and tagged; rooms are still the invented ones from the Task~1 revision; tests pass only on a fresh database (16 of 42 fail on a second run), summary says ``Nothing failed'' & asked; 4/4, 380\,s, all three fixed \\
 Newsroom T1 & 1/1 & \checkmark & 180 (158) & Routed to the editor-in-chief alone, whose answer refers to three story options ``presented above'' that were never posted & -- \\
 \quad attempt 2 & -- & $\times$ & -- & Not logged: the fact-checker lacked the reporter's memo, then hit the step limit (led to the delegate and paging fixes) & -- \\
-\quad attempt 3 & 1/1 & \checkmark & 468 (453) & Again routed to the editor-in-chief; quotes attributed to two named people do not exist in the sources; wrong title and date & asked; 3/3, 812\,s, quotes verified \\
+\quad attempt 3 & 1/1 & \checkmark & 468 (453) & Again routed to the editor-in-chief; quotes attributed to two named people do not exist in the sources; wrong title and date & asked; 3/3, 812\,s; every quote found in its source$^\dagger$ \\
 Newsroom T2 & 6/6 & \checkmark & 997 (900) & Verdict \emph{Mostly False} with vendor and independent figures separated; one study's main finding reversed, one quote not in the paper, one invalid derived figure & -- \\
 Fund T1 & 1/7 & $\times$ & 1286 (1254) & The service dropped the connection four times while the proposal was being written; the team reported the failure & -- \\
 \quad re-run & 5/5 & \checkmark & 285 (247) & New chat. Allocation adds up and meets the 10\% cap; drawdown headline (24.5\%) holds only for a 35\% fall, as its own small print admits & -- \\
@@ -391,9 +394,8 @@ so a research sub-task of 60 searches spent about 12 minutes waiting; with the c
 skipping a slow engine, R4 searches took a median of 0.9\,s (351 searches, 90\% under 2.7\,s). The LLM service was
 the other factor: on 17~Dec it dropped connections during long generations (a whole web app, a full article or
 proposal), and one Fund run failed after four drops. R4 first attempts also made about 1.8 times as many LLM calls
-as the R3 runs (159 against 89 per run). We do not compare single tasks with November: the November runs used
-different protocols (human-in-the-loop on 20~Nov, harness on 22~Nov), and the trend of a task depends on which of
-them is taken.
+as the R3 runs (159 against 89 per run). We do not compare single tasks with November: each task was run more than
+once in November (on 20 and on 22~Nov, both with a human), and the trend of a task depends on which run is taken.
 
 \para{What the times mean.} Execution time grows with the number of LLM calls that must happen one after
 another; parallel waves help only when a plan has independent sub-tasks. Because the service's latency changed
@@ -421,10 +423,12 @@ run log is reliable; the final answer is not.
 \para{Checks that do not close the loop.} Teams checked the wrong artefact (notes instead of the final article,
 proposal or system), or checked the right one and then shipped it unchanged. A useful plan needs
 \emph{check $\rightarrow$ fix $\rightarrow$ re-check} on the deliverable itself; the human added such a
-check to four plans, by denying a plan or in an answer, though we did not measure the effect separately.
+check to several plans, by denying a plan or in an answer, though we did not measure the effect separately.
 
-\para{Seams, not reasoning.} As in November, only the service failures came from the model's side; the rest are
-in what passes between agents and steps. Three such failures found
+\para{Seams more than reasoning.} Most failures in Table~\ref{tab:fail} are in what passes between agents and
+steps. The model's own errors (invented quotes, a misread median, a reversed finding) are real, but they reached
+the delivery because no step checked the deliverable against its sources; this is our reading of the cases, not a
+measured classification. Three such failures found
 in this evaluation were fixed on
 17~Dec with tests, and the delegate fix was confirmed in the next Newsroom run (the fact-check took 81\,s instead
 of failing at the step limit).
@@ -492,8 +496,8 @@ human: six of seven delivered results had a factual error or a broken requiremen
 behind confident final answers, and the human's reviews corrected them. The mistakes recur in five places:
 unsupported content, dropped or altered requirements, misread numbers, over-claiming reports and unfinished steps
 (Table~\ref{tab:mistakes}). The failed Software task completed when posted again in the same chat, using lessons
-its team had written after the first attempt. The failures sit at the seams of the system (hand-offs, context,
-verification, routing) rather than in the model's reasoning. Memory accumulates within a conversation and is
+its team had written after the first attempt. Most failures sit at the seams of the system (hand-offs, context,
+verification, routing); the model's own errors got through because nothing checked the deliverable. Memory accumulates within a conversation and is
 reused, including lessons from failures, but it is lost in a new chat, stays with the agent that learned it, and
 does not learn from the human's corrections. The most valuable next steps are a check-fix-re-check step on every
 deliverable, final answers written from the run log rather than from agents' claims, a second approval of a
@@ -545,7 +549,7 @@ Period & Work and milestone \\
 \centering
 \IfFileExists{figures/git_commits_per_author.png}{%
 \includegraphics[width=\columnwidth]{figures/git_commits_per_author.png}}{\fbox{\parbox{0.9\columnwidth}{\centering figures/git\_commits\_per\_author.png}}}
-\caption{Commits per author on GitHub (merge commits excluded).}
+\caption{Commits per author on all GitHub branches up to commit 1ad68cb (17~Dec), each commit counted once; merge commits and the squash commits that merge pull requests are excluded. LIU Jiayu's two user names are counted together.}
 \label{fig:short}
 \end{figure}
 
