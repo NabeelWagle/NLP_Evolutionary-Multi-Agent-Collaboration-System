@@ -66,7 +66,9 @@ tasks each) and the closed final test (Test~9), in the four areas the course ask
 execution time, failure modes and how the agents' memory evolved during testing. We report four rounds: first
 attempts in November, re-runs after fixes, an automated run on 7~Dec, and a final round on 17~Dec in which every
 official task was run on the final code with a human requester, and every delivery was then checked against the
-task and its sources. On first attempts the system completed 5 of 6 mid-term goals in November and 5 of 7
+task and its sources.
+
+On first attempts the system completed 5 of 6 mid-term goals in November and 5 of 7
 official tasks on the final code (24/35 sub-tasks; 4 of 7 if an attempt that delivered nothing is counted as
 failed); the two failures came from a service outage and from step limits, and every official task was completed on
 a later attempt. We therefore separate two properties. In
@@ -205,25 +207,6 @@ and protocols (Table~\ref{tab:rounds}).}
 \label{fig:overview}
 \end{figure}
 
-\begin{table}[t]
-\centering\small
-\caption{Execution time summary. R3: 28 HITL runs, 20--25~Nov (test-set teams and our own scenarios). R4: first
-attempts of the 7 official tasks, 17~Dec.}
-\label{tab:time}
-\setlength{\tabcolsep}{4pt}
-\begin{tabular}{@{}lcc@{}}
-\toprule
- & R3 (Nov) & R4 (17 Dec) \\
-\midrule
-Wall clock mean / median (s) & 739 / 500 & 698 / 688 \\
-Agent time, mean (s) & 676 & 640 \\
-Waiting for the human, share & 8.5\% & 8.4\% \\
-LLM calls per run, mean & 89 & 159 \\
-Tokens per run, mean & 1.2\,M & 2.3\,M \\
-\bottomrule
-\end{tabular}
-\end{table}
-
 Figure~\ref{fig:overview} gives the completion rates of all rounds.
 
 \para{First attempts (R1, R2).} On the mid-term set the system completed 5 of 6 goals and 27 of 30 sub-tasks
@@ -247,26 +230,127 @@ and sources after delivery (evaluation log). Newsroom T1's first attempt is logg
 the options it describes; counted as failed, first attempts complete 4 of 7 goals.}
 \label{tab:r4}
 \setlength{\tabcolsep}{3pt}
-\begin{tabular}{@{}L{0.085\textwidth}cccL{0.5\textwidth}L{0.13\textwidth}@{}}
+\begin{tabular}{@{}L{0.118\textwidth}cccL{0.43\textwidth}L{0.167\textwidth}@{}}
 \toprule
-Task & Sub-tasks & Goal & Wall (agent) & Review of the first complete delivery & Revision \\
+Task & Sub-tasks & Goal & Wall (agent) & Review of the first complete delivery & Revision asked \\
 \midrule
-Final test 9 & 5/5 & \checkmark & 688 (650) & Correct break-even figures and verdict (\emph{Misleading}), but ``most students keep their cup 40+ times'' misreads a median; overstated waste and water claims; two different social summaries & asked; 3/3, 394\,s; all five corrections applied$^\dagger$ \\
-Software T1 & 4/4 & \checkmark & 511 (410) & 6 of QA's 30 tests fail: five booking rules missing; bookings kept in memory, lost on restart; summary says ``all rules enforced'' & asked; logged 3/6 but successful; 31/31 tests pass, invented room names \\
+Final test 9 & 5/5 & \checkmark & 688 (650) & Correct break-even figures and verdict (\emph{Misleading}), but ``most students keep their cup 40+ times'' misreads a median; overstated waste and water claims; two different social summaries & 3/3, 394\,s; all five fixes applied$^\dagger$ \\
+Software T1 & 4/4 & \checkmark & 511 (410) & 6 of QA's 30 tests fail: five booking rules missing; bookings kept in memory, lost on restart; summary says ``all rules enforced'' & 3/6 logged, succeeded; 31/31 tests pass; rooms invented \\
 Software T2 & 2/7 & $\times$ & 526 (441) & Dashboard works (43 tests pass, admin-only), but QA hit the step limit four times and the release step never ran; summary says ``Failures: none'' & -- \\
-\quad re-run & 3/3 & \checkmark & 566 (504) & Dashboard works and is committed and tagged; rooms are still the invented ones from the Task~1 revision; tests pass only on a fresh database (16 of 42 fail on a second run), summary says ``Nothing failed'' & asked; 4/4, 380\,s, all three fixed \\
+\quad re-run & 3/3 & \checkmark & 566 (504) & Dashboard works and is committed and tagged; rooms are still the invented ones from the Task~1 revision; tests pass only on a fresh database (16 of 42 fail on a second run), summary says ``Nothing failed'' & 4/4, 380\,s; all three fixed \\
 Newsroom T1 & 1/1 & \checkmark & 180 (158) & Routed to the editor-in-chief alone, whose answer refers to three story options ``presented above'' that were never posted & -- \\
 \quad attempt 2 & -- & $\times$ & -- & Not logged: the fact-checker lacked the reporter's memo, then hit the step limit (led to the delegate and paging fixes) & -- \\
-\quad attempt 3 & 1/1 & \checkmark & 468 (453) & Again routed to the editor-in-chief; quotes attributed to two named people do not exist in the sources; wrong title and date & asked; 3/3, 812\,s; every quote found in its source$^\dagger$ \\
+\quad attempt 3 & 1/1 & \checkmark & 468 (453) & Again routed to the editor-in-chief; quotes attributed to two named people do not exist in the sources; wrong title and date & 3/3, 812\,s; every quote in its source$^\dagger$ \\
 Newsroom T2 & 6/6 & \checkmark & 997 (900) & Verdict \emph{Mostly False} with vendor and independent figures separated; one study's main finding reversed, one quote not in the paper, one invalid derived figure & -- \\
 Fund T1 & 1/7 & $\times$ & 1286 (1254) & The service dropped the connection four times while the proposal was being written; the team reported the failure & -- \\
 \quad re-run & 5/5 & \checkmark & 285 (247) & New chat. Allocation adds up and meets the 10\% cap; drawdown headline (24.5\%) holds only for a 35\% fall, as its own small print admits & -- \\
 Fund T2 & 5/5 & \checkmark & 700 (667) & After the Fund T1 re-run. 15 self-contained HTML slides; the team's check found two errors that no step fixed; applied the fund's view to the Task~1 client, breaking that client's drawdown limit & -- \\
 \midrule
-\textbf{First attempts} & \textbf{24/35} & \textbf{5/7} & 4889 & factual error or broken requirement in 6 of 7 deliveries & 4 asked, 4 completed \\
+\textbf{First attempts} & \textbf{24/35} & \textbf{5/7} & 4889 & factual error or broken requirement in 6 of 7 deliveries & 4, all completed \\
 \bottomrule
 \end{tabular}
 \end{table*}
+
+\para{Final code (R4).} Table~\ref{tab:r4} gives every official task on the final code. On first attempts 5 of
+7 goals and 24 of 35 sub-tasks completed (GCR 71\%, SCR 69\%). The two failures differ in kind: Fund Task~1 lost
+its proposal to four service disconnects, and Software Task~2 delivered a working dashboard but recorded five
+failed sub-tasks after QA hit the step limit, and never ran its release step. Newsroom Task~1 counted as complete
+on its first attempt only because the router sent it to one agent, which claimed options it had not posted; its
+second attempt did not finish and exposed two hand-off failures that we fixed (Sec.~\ref{sec:failures}). Every
+task was completed on a later attempt: Fund Task~1 in a new chat (5/5, 285\,s), Newsroom Task~1 on its third
+attempt, and Software Task~2 when posted again in the same chat (3/3, 566\,s), this time with the release step and
+using lessons from the first attempt (Sec.~\ref{sec:memory}). The automated re-run of the same day completed all 7
+tasks that finished (25/25 sub-tasks: Software twice, Fund and Test~9 once); we stopped it while Newsroom was still
+running because web search was throttled (Sec.~\ref{sec:time}).
+
+\para{Completion versus correctness.} The two properties differ. \emph{Completion}, whether the team finishes
+the work it planned, is reliable but not perfect: no run crashed in any round, first attempts completed 5 of 6
+mid-term goals in November and 5 of 7 official tasks on the final code, and every official task was completed when
+tried again. The first-attempt failures came from the service and from step budgets, not from wrong answers.
+\emph{Correctness}, whether the deliverable is right, is weaker: review of the first complete delivery of each
+task found a factual error or a broken requirement in six of seven. Each was caught by the human, and every
+revision the human asked for was carried out (four of four, Table~\ref{tab:r4}). In short, the system reliably \emph{does} the work, and
+the human is needed to make it \emph{right}. Table~\ref{tab:mistakes} summarises where the mistakes occur.
+
+\begin{table}[t]
+\centering\small
+\caption{Common mistake types in the first complete delivery of each official task (R4), found by review.
+Count: deliveries with at least one mistake of the type (of 7).}
+\label{tab:mistakes}
+\setlength{\tabcolsep}{2.5pt}
+\begin{tabular}{@{}L{0.29\columnwidth}L{0.55\columnwidth}c@{}}
+\toprule
+Mistake type & Examples & Count \\
+\midrule
+Unsupported content & invented quotes; a quote not in the paper; unsourced figures; claims beyond the evidence (``eliminates'' campus waste) & 4 \\ \addlinespace[3pt]
+Requirement dropped or altered & five booking rules and persistence missing; requester's rooms replaced; an invented exception to a rule; Task~1's client used in Task~2 & 3 \\ \addlinespace[3pt]
+Numbers misread & a median read as ``most''; a vendor's 4\% turned into a 64\% claim; a drawdown valid only for a mild crash & 3 \\ \addlinespace[3pt]
+Report claims more than was done & ``all claims verified'' with invented quotes; ``all rules enforced'' with 6 failing tests; ``Failures: none''; ``verified'' with open findings & 4 \\ \addlinespace[3pt]
+Step left unfinished & release step never ran; errors found by a check never fixed & 2 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+
+
+\FloatBarrier
+% =============================================================================
+\section{Execution Times}
+\label{sec:time}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{figures/fig_time_dec17.pdf}
+\caption{Execution time of the first complete delivery of every official task on the final code (R4): agent time,
+time waiting for the human, and the revision round where one was asked for. Labels: total seconds.}
+\label{fig:time}
+\end{figure}
+
+\begin{table}[t]
+\centering\small
+\caption{Execution time summary. R3: 28 HITL runs, 20--25~Nov (test-set teams and our own scenarios). R4: first
+attempts of the 7 official tasks, 17~Dec.}
+\label{tab:time}
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lcc@{}}
+\toprule
+ & R3 (Nov) & R4 (17 Dec) \\
+\midrule
+Wall clock mean / median (s) & 739 / 500 & 698 / 688 \\
+Agent time, mean (s) & 676 & 640 \\
+Waiting for the human, share & 8.5\% & 8.4\% \\
+LLM calls per run, mean & 89 & 159 \\
+Tokens per run, mean & 1.2\,M & 2.3\,M \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+
+Figure~\ref{fig:time} and Table~\ref{tab:time} give the execution times. A complete delivery took between 285\,s
+(Fund T1) and 997\,s (Newsroom T2); a revision round added 394--812\,s, so a task that needed one took 18--21
+minutes in all. First attempts averaged 698\,s. The time is spent by the agents: waiting for the human was under
+10\% of the wall clock in both rounds, and mattered only for short tasks.
+
+\para{Web search and the service.} Web search was the largest single factor we could measure. In the automated
+re-run, parallel jobs got the free search engine throttled and searches took a median of 12.5\,s (319 searches),
+so a research sub-task of 60 searches spent about 12 minutes waiting; with the course's search API, a cache and
+skipping a slow engine, R4 searches took a median of 0.9\,s (351 searches, 90\% under 2.7\,s). The LLM service was
+the other factor: on 17~Dec it dropped connections during long generations (a whole web app, a full article or
+proposal), and one Fund run failed after four drops. R4 first attempts also made about 1.8 times as many LLM calls
+as the R3 runs (159 against 89 per run). We do not compare single tasks with November: each task was run more than
+once in November (on 20 and on 22~Nov, both with a human), and the trend of a task depends on which run is taken.
+
+\para{What the times mean.} Execution time grows with the number of LLM calls that must happen one after
+another; parallel waves help only when a plan has independent sub-tasks. Because the service's latency changed
+during the day, our times measure the environment as much as the system, and differences between runs of less
+than a factor of two should not be read as improvements.
+
+
+
+\FloatBarrier
+% =============================================================================
+\section{Failure Modes}
+\label{sec:failures}
 
 \begin{table*}[t]
 \centering\small
@@ -315,105 +399,6 @@ Human effort & Every delete of a test database (3 files) asks for approval & R4 
 \end{tabular}
 \end{table*}
 
-\para{Final code (R4).} Table~\ref{tab:r4} gives every official task on the final code. On first attempts 5 of
-7 goals and 24 of 35 sub-tasks completed (GCR 71\%, SCR 69\%). The two failures differ in kind: Fund Task~1 lost
-its proposal to four service disconnects, and Software Task~2 delivered a working dashboard but recorded five
-failed sub-tasks after QA hit the step limit, and never ran its release step. Newsroom Task~1 counted as complete
-on its first attempt only because the router sent it to one agent, which claimed options it had not posted; its
-second attempt did not finish and exposed two hand-off failures that we fixed (Sec.~\ref{sec:failures}). Every
-task was completed on a later attempt: Fund Task~1 in a new chat (5/5, 285\,s), Newsroom Task~1 on its third
-attempt, and Software Task~2 when posted again in the same chat (3/3, 566\,s), this time with the release step and
-using lessons from the first attempt (Sec.~\ref{sec:memory}). The automated re-run of the same day completed all 7
-tasks that finished (25/25 sub-tasks: Software twice, Fund and Test~9 once); we stopped it while Newsroom was still
-running because web search was throttled (Sec.~\ref{sec:time}).
-
-\para{Completion versus correctness.} The two properties differ. \emph{Completion}, whether the team finishes
-the work it planned, is reliable but not perfect: no run crashed in any round, first attempts completed 5 of 6
-mid-term goals in November and 5 of 7 official tasks on the final code, and every official task was completed when
-tried again. The first-attempt failures came from the service and from step budgets, not from wrong answers.
-\emph{Correctness}, whether the deliverable is right, is weaker: review of the first complete delivery of each
-task found a factual error or a broken requirement in six of seven. Each was caught by the human, and every
-revision the human asked for was carried out (four of four, Table~\ref{tab:r4}). In short, the system reliably \emph{does} the work, and
-the human is needed to make it \emph{right}. Table~\ref{tab:mistakes} summarises where the mistakes occur.
-
-\begin{table}[t]
-\centering\small
-\caption{Common mistake types in the first complete delivery of each official task (R4), found by review.
-Count: deliveries with at least one mistake of the type (of 7).}
-\label{tab:mistakes}
-\setlength{\tabcolsep}{2.5pt}
-\begin{tabular}{@{}L{0.29\columnwidth}L{0.55\columnwidth}c@{}}
-\toprule
-Mistake type & Examples & Count \\
-\midrule
-Unsupported content & invented quotes; a quote not in the paper; unsourced figures; claims beyond the evidence (``eliminates'' campus waste) & 4 \\
-Requirement dropped or altered & five booking rules and persistence missing; requester's rooms replaced; an invented exception to a rule; Task~1's client used in Task~2 & 3 \\
-Numbers misread & a median read as ``most''; a vendor's 4\% turned into a 64\% claim; a drawdown valid only for a mild crash & 3 \\
-Report claims more than was done & ``all claims verified'' with invented quotes; ``all rules enforced'' with 6 failing tests; ``Failures: none''; ``verified'' with open findings & 4 \\
-Step left unfinished & release step never ran; errors found by a check never fixed & 2 \\
-\bottomrule
-\end{tabular}
-\end{table}
-
-
-
-% =============================================================================
-\section{Execution Times}
-\label{sec:time}
-
-\begin{figure}[t]
-\centering
-\includegraphics[width=\columnwidth]{figures/fig_time_dec17.pdf}
-\caption{Execution time of the first complete delivery of every official task on the final code (R4): agent time,
-time waiting for the human, and the revision round where one was asked for. Labels: total seconds.}
-\label{fig:time}
-\end{figure}
-
-\begin{table}[t]
-\centering\small
-\caption{Memory in each R4 chat at the end of 17~Dec, summed over the team's agents. Recalls: lessons placed
-into a prompt (helped: that sub-task succeeded).}
-\label{tab:mem4}
-\setlength{\tabcolsep}{1.5pt}
-\begin{tabular}{@{}llccc@{}}
-\toprule
-Chat & Tasks posted & Lessons & From fail. & Recalls (helped) \\
-\midrule
-Final test 9 & T + revision & 8 & 0 & 7 (7) \\
-Newsroom & T1 + revision & 10 & 1 & 12 (9) \\
-Newsroom & T2 (new chat) & 11 & 3 & 13 (13) \\
-Software & T1, T2$\times$2, 2 rev. & 34 & 13 & 100 (51) \\
-Fund & T1, T2 & 13 & 0 & 9 (9) \\
-\bottomrule
-\end{tabular}
-\end{table}
-
-
-
-Figure~\ref{fig:time} and Table~\ref{tab:time} give the execution times. A complete delivery took between 285\,s
-(Fund T1) and 997\,s (Newsroom T2); a revision round added 394--812\,s, so a task that needed one took 18--21
-minutes in all. First attempts averaged 698\,s. The time is spent by the agents: waiting for the human was under
-10\% of the wall clock in both rounds, and mattered only for short tasks.
-
-\para{Web search and the service.} Web search was the largest single factor we could measure. In the automated
-re-run, parallel jobs got the free search engine throttled and searches took a median of 12.5\,s (319 searches),
-so a research sub-task of 60 searches spent about 12 minutes waiting; with the course's search API, a cache and
-skipping a slow engine, R4 searches took a median of 0.9\,s (351 searches, 90\% under 2.7\,s). The LLM service was
-the other factor: on 17~Dec it dropped connections during long generations (a whole web app, a full article or
-proposal), and one Fund run failed after four drops. R4 first attempts also made about 1.8 times as many LLM calls
-as the R3 runs (159 against 89 per run). We do not compare single tasks with November: each task was run more than
-once in November (on 20 and on 22~Nov, both with a human), and the trend of a task depends on which run is taken.
-
-\para{What the times mean.} Execution time grows with the number of LLM calls that must happen one after
-another; parallel waves help only when a plan has independent sub-tasks. Because the service's latency changed
-during the day, our times measure the environment as much as the system, and differences between runs of less
-than a factor of two should not be read as improvements.
-
-
-
-% =============================================================================
-\section{Failure Modes}
-\label{sec:failures}
 
 
 
@@ -450,9 +435,30 @@ restored the requester's rooms and made the tests independent. A denied plan is 
 a second approval, so the human never sees whether the feedback was applied before the work starts. Human-in-the-loop
 control is what turned completed runs into correct ones.
 
+\FloatBarrier
 % =============================================================================
 \section{How Memory Evolved During Testing}
 \label{sec:memory}
+
+\begin{table}[t]
+\centering\small
+\caption{Memory in each R4 chat at the end of 17~Dec, summed over the team's agents. Recalls: lessons placed
+into a prompt (helped: that sub-task succeeded).}
+\label{tab:mem4}
+\setlength{\tabcolsep}{1.5pt}
+\begin{tabular}{@{}llccc@{}}
+\toprule
+Chat & Tasks posted & Lessons & From fail. & Recalls (helped) \\
+\midrule
+Final test 9 & T + revision & 8 & 0 & 7 (7) \\
+Newsroom & T1 + revision & 10 & 1 & 12 (9) \\
+Newsroom & T2 (new chat) & 11 & 3 & 13 (13) \\
+Software & T1, T2$\times$2, 2 rev. & 34 & 13 & 100 (51) \\
+Fund & T1, T2 & 13 & 0 & 9 (9) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
 
 
 
@@ -494,6 +500,7 @@ before the deadline because of the service's disconnects, so we cannot yet say w
 the team faster or better; the evidence above shows that lessons are learned, including from failures, and
 recalled where they apply.
 
+\FloatBarrier
 % =============================================================================
 \section{Conclusion}
 In completion, the platform is reliable but not perfect: no run crashed, first attempts completed 5 of 6
