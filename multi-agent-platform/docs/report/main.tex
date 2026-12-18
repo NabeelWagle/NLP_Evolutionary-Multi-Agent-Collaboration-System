@@ -50,9 +50,9 @@
   \node[chip=cyan]  at ([xshift=0.88cm,yshift=-0.25cm]#1.center) {workspace/};
 }
 
-\title{\Large\bfseries Evolutionary Multi-Agent Collaboration System:\\ Test Results and Performance Report}
+\title{\Large\bfseries Evolutionary Multi-Agent Collaboration System:\\ Test Results and Performance Report\\[6pt]
+\normalsize\mdseries ARIN5202, The Hong Kong University of Science and Technology}
 \author{Nabeel Wagle \qquad LIU Jiayu \qquad JI Guangning \qquad GU Tianyang\\
-ARIN5202, The Hong Kong University of Science and Technology\\
 {\small\url{https://github.com/NabeelWagle/NLP_Evolutionary-Multi-Agent-Collaboration-System}}}
 \date{}
 
@@ -87,7 +87,7 @@ The course project asks for a platform on which a human works with a team of LLM
 chats, autonomous decomposition and delegation, questions and approvals from the human, a private memory per
 agent that improves with experience, an isolated sandbox per agent, and tools for search, files, code and git.
 Systems of this kind build on agents that interleave reasoning and tool
-calls~\cite{yao2023react,schick2023toolformer}, teams of role-playing
+calls~\cite{yao2023react}, teams of role-playing
 agents~\cite{li2023camel,wu2023autogen,hong2024metagpt,qian2024chatdev} and memories of past
 experience~\cite{shinn2023reflexion,zhao2024expel}. Many of their failures come from system design and from
 misalignment between agents rather than from a single agent~\cite{cemri2025mast}.
@@ -106,7 +106,8 @@ the evolution of the agents' memory during testing (Sec.~\ref{sec:memory}).
 Figure~\ref{fig:arch} gives the architecture. A message that names an agent goes to it; otherwise one LLM call
 (the router) decides whether one agent answers or the team works on it. For team work the coordinator asks the
 human 1--3 questions if key information is missing; the planner returns 1--6 sub-tasks with dependencies; every
-agent bids 0--10 on each sub-task (the coordinator only on those the planner gave it), and the highest bid wins,
+agent bids 0--10 on each sub-task (the coordinator only on those the planner gave it), as in the contract net
+protocol~\cite{smith1980contract}, and the highest bid wins,
 with a bonus of 0.5 for the planner's choice. The human approves the plan or denies it with feedback; a denied
 plan is re-planned once and then runs without a second approval or new bidding. Sub-tasks run in dependency waves (at most three in parallel), with one retry per
 sub-task and one re-plan per goal; each agent runs a function-calling loop of at most 40 tool steps. Deleting or
@@ -116,9 +117,11 @@ audit hook~\cite{pep578} (in our probes it blocked \IsoBlocked\ of \IsoAttacks\ 
 The LLM is the HKGAI API (\cmd{t2\_hkgai-v3\_fp8\_1m\_e7}).
 
 \para{Memory.} After every sub-task the agent writes one lesson, from a success or a failure, to its own
-\cmd{memory.jsonl}; a lesson that shares at least 75\% of its words with an existing one of the same outcome
-strengthens it (its count $k$ rises) instead. Before a task, each of the agent's $n$ lessons $\ell_i$ is compared
-with the goal by the TF-IDF cosine $c_i$; lessons with $c_i<0.05$ are dropped and the rest ranked by
+\cmd{memory.jsonl}; a lesson whose word set overlaps an existing lesson of the same outcome by at least 75\%
+(Jaccard similarity) strengthens it (its count $k$ rises) instead. Before a task, each of the agent's $n$ lessons
+$\ell_i$ (numbered oldest first; its text includes the task it came from and its tags) is compared with the new goal
+by the TF-IDF cosine $c_i$, computed over the agent's own lessons; lessons with $c_i<0.05$ are dropped and the rest
+ranked by
 \begin{equation}
 \begin{aligned}
 \mathrm{score}(\ell_i)={}&c_i\,(0.5+u_i)\,w_i\,\big(1+0.1\min(k_i{-}1,5)\big)\\
@@ -126,13 +129,17 @@ with the goal by the TF-IDF cosine $c_i$; lessons with $c_i<0.05$ are dropped an
 \end{aligned}
 \label{eq:recall}
 \end{equation}
-where $w_i=1.15$ for a lesson learned from a failure and 1 otherwise; the top~5 go into the prompt. A lesson's
-usefulness is
+where $w_i=1.15$ for a lesson learned from a failure and 1 otherwise, and the last term is 0 when $n=1$. Relevance
+$c_i\in[0,1]$ dominates; $0.5+u_i$ ranges from 0.5 to 1.5, so a lesson that keeps helping weighs up to three times
+as much as one that never does; $w_i$ slightly prefers lessons from failures; learning a lesson again adds up to
+50\%; and newer lessons get a bonus of at most 0.05. Like the memory of generative agents~\cite{park2023generative}, the
+score combines relevance and recency, with usefulness in place of importance. The top~5 go into the prompt. A lesson's usefulness is
 \begin{equation}
 u_i=\frac{h_i+1}{m_i+2},
 \label{eq:u}
 \end{equation}
-where $m_i$ counts the sub-tasks whose prompt contained the lesson and $h_i$ those that succeeded. In the web UI
+where $m_i$ counts the sub-tasks whose prompt contained the lesson and $h_i$ those that succeeded; a new lesson
+starts at $u_i=1/2$. In the web UI
 each chat has its own memory (since 13~Dec), so lessons carry over between tasks posted to the same chat only.
 
 % =============================================================================
@@ -266,8 +273,8 @@ Fund T2 & 5/5 & \checkmark & 700 (667) & After the Fund T1 re-run. 15 self-conta
 \caption{Failure modes found during testing, grouped by cause. \emph{Seen}: where it appeared (R1--R4,
 Table~\ref{tab:rounds}). \emph{Status}: fixed (with the fix), or open.}
 \label{tab:fail}
-\setlength{\tabcolsep}{3.2pt}
-\begin{tabular}{@{}L{0.12\textwidth}L{0.42\textwidth}L{0.09\textwidth}L{0.31\textwidth}@{}}
+\setlength{\tabcolsep}{2.8pt}
+\begin{tabular}{@{}L{0.105\textwidth}L{0.385\textwidth}L{0.14\textwidth}L{0.315\textwidth}@{}}
 \toprule
 Cause & Failure & Seen & Status \\
 \midrule
@@ -288,7 +295,7 @@ Cause & Failure & Seen & Status \\
  & The final answer claims work not done or contradicts the run log (``Failures: none'', ``all rules enforced'', options ``presented above'' never posted) & R4 all teams & open \\
 \midrule
 \multirow{4}{=}{Planning and routing}
- & The router sent a multi-step research task to one agent (no plan, no approval) & R4 Newsroom, 3 of 3 & open \\
+ & The router sent a multi-step research task to one agent in all three runs (no plan, no approval) & R4 Newsroom & open \\
  & A plan re-made after the human's denial runs without a second approval or new bidding & R4 (code) & open \\
  & Frontend and backend planned in parallel without an interface; roles mis-assigned by bids & R4 Software, Fund & human gave the API / denied the plan \\
  & Code changed to fit a test (an invented exception to the 30-day rule) & R4 Software & open \\
@@ -532,15 +539,15 @@ Jiayu; \cmd{tguaf} = GU Tianyang; \cmd{UMJISHEN} = JI Guangning.
 \caption{Project timeline and milestones (from the commit history and contribution log).}
 \label{tab:timeline}
 \setlength{\tabcolsep}{3pt}
-\begin{tabular}{@{}L{0.21\columnwidth}L{0.75\columnwidth}@{}}
+\begin{tabular}{@{}L{0.26\columnwidth}L{0.7\columnwidth}@{}}
 \toprule
 Period & Work and milestone \\
 \midrule
-20 Oct--6 Nov & Repository, module split and interfaces. \\
-7--13 Nov & Core runtime; routing, HITL and negotiation; tools and sandbox; memory and evaluation harness; web UI. \emph{Milestone:} every requirement runs end to end. \\
-15--20 Nov & Mid-term test set (R1); fixes for hand-off, git release, step budget, context and HTML. \\
-22 Nov--7 Dec & Harness runs; final test in class (R2); fixes from it; automated run (R3). \\
-8--17 Dec & Architecture document, UI, evaluation tooling; final-code evaluation (R4) and its fixes; this report. \\
+\mbox{20 Oct--6 Nov} & Repository, module split and interfaces. \\
+\mbox{7--13 Nov} & Core runtime; routing, HITL and negotiation; tools and sandbox; memory and evaluation harness; web UI. \emph{Milestone:} every requirement runs end to end. \\
+\mbox{15--20 Nov} & Mid-term test set (R1); fixes for hand-off, git release, step budget, context and HTML. \\
+\mbox{22 Nov--7 Dec} & Harness runs; final test in class (R2); fixes from it; automated run (R3). \\
+\mbox{8--17 Dec} & Architecture document, UI, evaluation tooling; final-code evaluation (R4) and its fixes; this report. \\
 \bottomrule
 \end{tabular}
 \end{table}
