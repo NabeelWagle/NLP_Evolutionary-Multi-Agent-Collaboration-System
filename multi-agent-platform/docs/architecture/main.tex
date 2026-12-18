@@ -52,7 +52,7 @@
   \node[stage, box=orange] (clarify) at (4.75,-2.2)  {\textbf{Clarify}\\\scriptsize 1--3 questions\\\scriptsize if needed};
   \node[stage]             (plan)    at (6.9,-2.2)   {\textbf{Plan}\\\scriptsize 1--6 sub-tasks\\\scriptsize + dependencies};
   \node[stage]             (bid)     at (9.05,-2.2)  {\textbf{Bid}\\\scriptsize agents score\\\scriptsize 0--10};
-  \node[stage, box=orange] (approve) at (11.2,-2.2)  {\textbf{Approve}\\\scriptsize human approves\\\scriptsize the first plan};
+  \node[stage, box=orange] (approve) at (11.2,-2.2)  {\textbf{Approve}\\\scriptsize human approves\\\scriptsize every version};
   \node[stage]             (exec)    at (13.35,-2.2) {\textbf{Execute}\\\scriptsize parallel waves,\\\scriptsize retry, re-plan};
   \node[stage]             (synth)   at (15.5,-2.2)  {\textbf{Synthesize}\\\scriptsize coordinator's\\\scriptsize final answer};
   \foreach \a/\b in {clarify/plan, plan/bid, bid/approve, approve/exec, exec/synth} \draw[arr] (\a) -- (\b);
@@ -127,7 +127,8 @@ detail is \cmd{docs/architecture.md}.
 
 \noindent\textbf{Owners.} Nabeel Wagle (core, teams, UI), LIU Jiayu (orchestration, human-in-the-loop; final-code
 evaluation, fixes from it and this final version), JI Guangning (tools, sandbox), GU Tianyang (memory, evaluation
-harness). Code: \cmd{multi-agent-platform/src/mas\_platform/}.
+harness). Changes of 18~Dec: re-approval of revised plans (Nabeel Wagle); memory shared by role, lessons from the
+human's feedback and reported recalls (LIU Jiayu). Code: \cmd{multi-agent-platform/src/mas\_platform/}.
 
 % =============================================================================
 \section{Requirements and where they are implemented}
@@ -144,8 +145,8 @@ Requirement & Implementation \\
 \midrule
 2.1 1-on-1 and group chats & Message bus channels \cmd{dm:<agent>} and \cmd{group:main}; web UI and CLI (Sec.~\ref{sec:team}) \\
 2.1 Decomposition, role negotiation, delegation & Planner \(\rightarrow\) bidding \(\rightarrow\) dependency waves; \cmd{delegate} and \cmd{share\_file} (Sec.~\ref{sec:orch}) \\
-2.1 Human-in-the-loop & Planner questions, clarify check, \cmd{ask\_human}, plan approval, critical-action approval, delete guards (Sec.~\ref{sec:hitl}) \\
-2.2 Per-agent memory and evolution & \cmd{memory.jsonl} per agent, reflection after every task, TF-IDF recall, usefulness scores (Sec.~\ref{sec:mem}) \\
+2.1 Human-in-the-loop & Planner questions, clarify check, \cmd{ask\_human}, approval of every plan version, critical-action approval, delete guards (Sec.~\ref{sec:hitl}) \\
+2.2 Per-agent memory and evolution & \cmd{memory.jsonl} per role, shared across teams and chats; reflection after every task and lessons from the human's feedback; TF-IDF recall, usefulness scores (Sec.~\ref{sec:mem}) \\
 2.2 Isolated environments & Private workspace per agent, copies only, workspace guard, optional Docker (Sec.~\ref{sec:sandbox}) \\
 2.3 Tools & Tool gateway with 16 tools: search, file CRUD, code and tests, git (Sec.~\ref{sec:tools}) \\
 2.4 Plain-text formats & \cmd{.md}/\cmd{.txt}; HTML only on request or approval; PDF/Word/PPT/Excel refused (Sec.~\ref{sec:tools}) \\
@@ -179,7 +180,7 @@ produced, so follow-ups (``make it shorter'', ``extend the booking system'') bui
 bids, results and delegations are posted in the group chat, so the human can watch the team work.
 
 % =============================================================================
-\section{Routing and orchestration (LIU Jiayu)}
+\section{Routing and orchestration (LIU Jiayu; plan re-approval by Nabeel Wagle)}
 \label{sec:orch}
 \para{Routing} (\cmd{router.py}). \cmd{@agent} sends a message straight to that agent. Otherwise one JSON LLM call
 picks the coordinator for small talk, the agent who did the earlier work for a follow-up, one agent for a one-step
@@ -201,7 +202,9 @@ more than 0.5 higher than the planner's pick; a one-step plan skips the auction.
 take a specialist's work. Bids and winners are posted in the group chat.
 
 \para{Approval and execution} (\cmd{controller.py}). The human approves the plan, or denies it and says what to
-change, which produces a new plan; that plan runs without a second approval and without new bidding. Sub-tasks run in dependency waves, independent ones in parallel
+change; the planner makes a new plan from the feedback, every agent bids on it again and it goes back to the
+human (Nabeel Wagle, 18~Dec; before, a re-made plan ran unapproved). After three denied versions the run stops and
+is logged as failed, not crashed; the feedback also becomes a lesson (Sec.~\ref{sec:mem}). Sub-tasks run in dependency waves, independent ones in parallel
 (\cmd{max\_workers}). Each sub-task receives the results of its direct dependencies, copies of the files from every
 earlier step it builds on (in \cmd{inbox/<agent>/}, oldest first), the human's original request word for word (up to
 20,000 characters) and the human's answers. When a reviewer edits a teammate's file, the edits are copied back to
@@ -241,8 +244,8 @@ Direct and DM requests get one cheap check first (\cmd{human/clarify.py}: ``writ
 \(\rightarrow\) ``What's your friend's name?''); requests of three words or fewer skip it. During work any agent
 can call \cmd{ask\_human}.
 
-\para{Permission.} The human approves the first plan of every team request (\cmd{human.approve\_plans}); a plan
-re-made after a denial is not shown again. \cmd{delete\_file} and
+\para{Permission.} The human approves every version of the plan of a team request, up to three
+(\cmd{human.approve\_plans}). \cmd{delete\_file} and
 \cmd{git\_push} always need approval through the tool gateway, and so does a write that would empty a non-empty
 file. Before \cmd{run\_python} or \cmd{run\_tests} the workspace is backed up (up to 50\,MB); if the code deleted or
 emptied files, the human is asked whether to keep the change, and on a denial the files are restored. Each UI
@@ -251,14 +254,14 @@ every decision is logged. \cmd{WebHuman}, \cmd{CLIHuman} and \cmd{AutoHuman} (fo
 the human took, so that time is left out of the agents' execution time.
 
 % =============================================================================
-\section{Memory and evolution (GU Tianyang)}
+\section{Memory and evolution (GU Tianyang; shared role memory and human-feedback lessons by LIU Jiayu)}
 \label{sec:mem}
 
 \begin{figure}[t]
 \centering
 \begin{tikzpicture}[font=\scriptsize]
   \node[cylinder, shape border rotate=90, aspect=0.22, draw=green!45!black, fill=green!14, minimum width=1.6cm,
-        minimum height=1.05cm, align=center] (mem) at (0,0) {memory.jsonl\\(one per agent)};
+        minimum height=1.05cm, align=center] (mem) at (0,0) {memory.jsonl\\(one per role)};
   \node[box=green, minimum width=2.5cm] (recall)  at (0,1.45)   {\textbf{Recall}\\top 5 lessons by\\TF-IDF $\times$ usefulness};
   \node[box=blue,  minimum width=2.5cm] (act)     at (2.55,0)   {\textbf{Act}\\lessons go into\\the system prompt};
   \node[box=green, minimum width=2.5cm] (reflect) at (0,-1.45)  {\textbf{Reflect}\\one new lesson, merged\\if ${\ge}75\%$ similar};
@@ -271,23 +274,33 @@ the human took, so that time is left out of the agents' execution time.
   \draw[arr, densely dashed] (reflect) -- (mem);
   \draw[arr, densely dashed] (score) -- (mem);
 \end{tikzpicture}
-\caption{The memory loop around every task. Score updates the lessons that were in the prompt. Dashed arrows read from or write to the agent's own memory file.}
+\caption{The memory loop around every task. Score updates the lessons that were in the prompt. Dashed arrows read from or write to the memory file of the agent's role, which agents with the same id share across teams and chats.}
 \label{fig:mem}
 \end{figure}
 
-Each agent has its own \cmd{memory.jsonl}, never shared with other agents, teams or (in the web UI) chats
-(Figure~\ref{fig:mem}).
+\para{Where memory lives} (\cmd{memory/scope.py}, 18~Dec, LIU Jiayu). The setting \cmd{memory.scope} chooses
+one memory file per agent and chat (\cmd{chat}), per agent and team (\cmd{team}) or per role (\cmd{role}, the
+default): \cmd{runtime/memory/roles/<id>/memory.jsonl}, shared by every agent with that id in every team and chat
+(Figure~\ref{fig:mem}). Role ids are the same in all teams of one type (e.g.\ every Newsroom team has a
+\cmd{fact\_checker}), so what a role learns is available in the next task of that type. Only lessons are shared;
+workspaces, history and run logs stay per chat. Each lesson records its team, chat and run; writers of one file
+take a lock. Until 18~Dec memory was per agent and chat.
 
 \para{Learn.} After every task \cmd{reflect()} asks the LLM for a summary, the root cause of a failure, one reusable
 lesson and tags. A lesson whose word set overlaps an existing lesson with the same outcome by at least 75\%
 (Jaccard similarity) strengthens it (\cmd{seen} counter) instead of being added again.
+
+\para{Learning from the human} (18~Dec, LIU Jiayu). When the human denies a plan, the feedback becomes a lesson in
+the coordinator's memory. When a group-chat message after a delivered run corrects the work (it contains words
+such as ``revise'', ``fix'', ``wrong'', ``missing'' or ``do not say''), it becomes a lesson for every agent of the
+team. Both are stored as lessons from failures ($w_i=1.15$) tagged \cmd{human-feedback}.
 
 \para{Recall.} Before every task \cmd{retrieve()} scores lesson \(i\) of \(n\) (oldest first) by
 \[
 s_i = c_i\,(0.5+u_i)\,w_i\,\bigl(1+0.1\min(k_i-1,5)\bigr) + 0.05\,\tfrac{i-1}{n-1},
 \]
 where \(c_i\) is the TF-IDF cosine between the goal and the lesson's record (its text, the task it came from and its
-tags; IDF over the agent's own lessons), \(u_i\) its usefulness, \(w_i=1.15\) for a
+tags; IDF over the lessons in its memory file), \(u_i\) its usefulness, \(w_i=1.15\) for a
 lesson from a failure (avoiding known mistakes matters) and 1 otherwise, and \(k_i\) the number of times it was
 learned; the last term is 0 when \(n=1\). Relevance dominates; \(0.5+u_i\) ranges from 0.5 to 1.5, so a lesson that
 keeps helping weighs up to three times as much as one that never does, and newer lessons get a bonus of at most
@@ -299,6 +312,10 @@ DeepSeek and HKGAI have no embeddings endpoint.
 unhelpful ones sink. Every 10 new
 lessons the best do's and the pitfalls are written to \cmd{playbook.md}. The UI's ``Results and memory'' tab, the
 exports and the metrics show each agent's lessons with their usefulness.
+
+\para{Visible recall} (18~Dec, LIU Jiayu). When lessons go into a prompt, the agent posts ``Recalled $N$ lesson(s)
+from memory: $X$ from earlier tasks or chats, $Y$ from failures, $Z$ from the human's feedback'', with each lesson's
+origin in a \cmd{lessons\_recalled} event; \cmd{experiments/memory\_evidence.py} tabulates them per run and role.
 
 % =============================================================================
 \section{Workspace isolation and sandbox (JI Guangning; workspace guard by Nabeel Wagle)}
@@ -391,7 +408,7 @@ From these, \cmd{scenario\_metrics} reports the task and sub-task completion rat
 (total, mean, median and p90, wall clock and agents only), human waiting time, retries, re-plans, LLM calls and
 tokens, and each agent's lessons before and after. The metrics appear in the UI, in \cmd{mas --team X metrics} and
 in every export (\cmd{transcript.md}, \cmd{metrics.md}, outputs, memory). A reset archives the chat and the
-workspaces but keeps memory.
+workspaces but keeps memory; role memory lies outside the team folder and is never archived.
 
 % =============================================================================
 \section{UI and LLM backbone (Nabeel Wagle)}
@@ -410,11 +427,11 @@ the unit tests offline.
 \section{Changes from testing and known limitations}
 \label{sec:limits}
 Testing on the mid-term and final test sets changed the design; Table~\ref{tab:changes} lists the changes made on
-17~December. The Test Results and Performance Report gives the evidence for each.
+17 and 18~December. The Test Results and Performance Report gives the evidence for each.
 
 \begin{table}[t]
 \centering\footnotesize
-\caption{Design changes made after the final evaluation runs (17 Dec, LIU Jiayu); the last three have unit tests.}
+\caption{Design changes made after the final evaluation runs: 17~Dec by LIU Jiayu, 18~Dec by the member named. All but the first have unit tests.}
 \label{tab:changes}
 \begin{tabular}{@{}L{2.55cm}L{4.95cm}@{}}
 \toprule
@@ -424,6 +441,11 @@ New HKGAI key rejected (401) & base URL \cmd{test-new-api.hkchat.app}; host allo
 Searches took 12--13\,s under parallel load & SerpAPI first, cache, skip a slow or failing backend; now 0.4--3\,s \\
 Delegated tasks arrived without their files & files named in the task travel with it (Sec.~\ref{sec:orch}) \\
 Pages silently cut at 20,000 characters & \cmd{fetch\_url} paging with \cmd{offset} \\
+\midrule
+Re-made plan ran unapproved & every version re-bid and re-approved (Nabeel Wagle) \\
+A new chat started with empty memory & memory per role across teams and chats (LIU Jiayu) \\
+Human corrections were not learned & plan feedback and corrections stored as lessons (LIU Jiayu) \\
+Memory use was not visible & recalls posted with their origin (LIU Jiayu) \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -431,12 +453,11 @@ Pages silently cut at 20,000 characters & \cmd{fetch\_url} paging with \cmd{offs
 \para{Known limitations.} (1) The final answer is written by the coordinator from the agents' reports, not from the
 run log, so it can claim work that did not happen; the human's review is still needed for correctness. (2) A
 verification step can find errors that no later step fixes, because plans do not end with check, fix and
-re-check. (3) Each agent edits its own copy of shared files, so a fix in one copy can be lost. (4) Lessons are
-per agent and per chat, and reflection summarises the agent's own sub-task, so a teammate's lesson or a human's
-correction is not learned. (5) The workspace guard is an application-level boundary; Docker is the stronger
+re-check. (3) Each agent edits its own copy of shared files, so a fix in one copy can be lost. (4) A lesson
+reaches only agents with the same role id, not teammates, and corrections are recognised by keywords. (5) The workspace guard is an application-level boundary; Docker is the stronger
 option. (6) Long steps can reach the step limit (15 in the general team, 40 in scenario teams), and a retry costs
 time; execution time also depends on the HKGAI service's latency and disconnects. (7) \cmd{git\_push} needs a
-\cmd{GITHUB\_TOKEN} and is unit-tested with fake remotes. (8) A plan re-made after the human denies one runs without
-a second approval or new bidding, so the human does not see whether the feedback was applied.
+\cmd{GITHUB\_TOKEN} and is unit-tested with fake remotes. (8) Shared role memory can bring a lesson into an unrelated task, and its benefit has not
+been measured against runs without memory.
 
 \end{document}

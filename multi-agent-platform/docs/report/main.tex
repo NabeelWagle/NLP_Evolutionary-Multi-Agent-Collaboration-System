@@ -80,6 +80,11 @@ than was done, and steps left unfinished. Some are the model's own errors (inven
 reach the delivery because the platform's checks do not catch them. Memory accumulates and is reused within a conversation (100 lesson uses in
 the Software chat, including lessons learned from its own failures), but each new chat starts empty, a lesson
 stays with the agent that learned it, and the human's corrections are not turned into lessons.
+
+These R4 results were measured before two changes made on 18~Dec in response to them: a plan revised after the
+human's denial is now bid on again and goes back to the human for approval (Nabeel Wagle), and memory is now
+shared by role across teams and chats and also learns from the human's plan feedback and corrections, with every
+recall reported together with where the lesson came from (LIU Jiayu).
 \end{abstract}
 
 % =============================================================================
@@ -110,8 +115,9 @@ Figure~\ref{fig:arch} gives the architecture. A message that names an agent goes
 human 1--3 questions if key information is missing; the planner returns 1--6 sub-tasks with dependencies; every
 agent bids 0--10 on each sub-task (the coordinator only on those the planner gave it), as in the contract net
 protocol~\cite{smith1980contract}, and the highest bid wins,
-with a bonus of 0.5 for the planner's choice. The human approves the plan or denies it with feedback; a denied
-plan is re-planned once and then runs without a second approval or new bidding. Sub-tasks run in dependency waves (at most three in parallel), with one retry per
+with a bonus of 0.5 for the planner's choice. The human approves the plan or denies it with feedback. In the R4 runs a denied plan
+was re-planned once and then ran without a second approval or new bidding; since 18~Dec every revised plan is bid
+on again and goes back to the human, up to three versions, after which the run stops. Sub-tasks run in dependency waves (at most three in parallel), with one retry per
 sub-task and one re-plan per goal; each agent runs a function-calling loop of at most 40 tool steps. Deleting or
 emptying a file and \cmd{git push} wait for the human. Each agent has a private workspace guarded by a Python
 audit hook~\cite{pep578} (in our probes it blocked \IsoBlocked\ of \IsoAttacks\ escape attempts); the platform has
@@ -141,8 +147,12 @@ u_i=\frac{h_i+1}{m_i+2},
 \label{eq:u}
 \end{equation}
 where $m_i$ counts the sub-tasks whose prompt contained the lesson and $h_i$ those that succeeded; a new lesson
-starts at $u_i=1/2$. In the web UI
-each chat has its own memory (since 13~Dec), so lessons carry over between tasks posted to the same chat only.
+starts at $u_i=1/2$. In the R4 runs
+each chat in the web UI had its own memory (since 13~Dec), so lessons carried over between tasks posted to the same
+chat only. Since 18~Dec the memory file belongs to a role: agents with the same id (e.g.\ every newsroom
+\cmd{fact\_checker}) share one file across teams and chats, each lesson records the team, chat and run it came
+from, the human's plan feedback and corrections are stored as lessons, and every recall is posted in the chat with
+the origin of each lesson (Sec.~\ref{sec:memory}).
 
 % =============================================================================
 \section{Evaluation Setup}
@@ -380,7 +390,7 @@ Cause & Failure & Seen & Status \\
 \midrule
 \multirow{4}{=}{Planning and routing}
  & The router sent a multi-step research task to one agent in all three runs (no plan, no approval) & R4 Newsroom & open \\
- & A plan re-made after the human's denial runs without a second approval or new bidding & R4 (code) & open \\
+ & A plan re-made after the human's denial ran without a second approval or new bidding & R4 (code) & fixed 18~Dec: re-bid and re-approved \\
  & Frontend and backend planned in parallel without an interface; roles mis-assigned by bids & R4 Software, Fund & human gave the API / denied the plan \\
  & Code changed to fit a test (an invented exception to the 30-day rule) & R4 Software & open \\
 \midrule
@@ -431,8 +441,9 @@ plans, 11 for deleting temporary test data); the human denied 5 requests, giving
 and asked for 3 revisions after delivery. The denials and revisions produced four agents instead of one, a check
 of the final deliverable, a fix of fabricated quotes, and the missing rules and persistence. The Software re-run
 took two more plan denials, five approvals (one HTML file, four deletions of test data) and one revision, which
-restored the requester's rooms and made the tests independent. A denied plan is re-planned and then runs without
-a second approval, so the human never sees whether the feedback was applied before the work starts. Human-in-the-loop
+restored the requester's rooms and made the tests independent. In R4 a denied plan was re-planned and then ran without
+a second approval, so the human never saw whether the feedback was applied before the work started; since 18~Dec
+the revised plan goes back to the human (Sec.~\ref{sec:system}). Human-in-the-loop
 control is what turned completed runs into correct ones.
 
 \FloatBarrier
@@ -491,6 +502,19 @@ Software and Fund runs could. (3) \emph{Context also carries over when it should
 reused Task~1's client portfolio (Table~\ref{tab:fail}). (4) \emph{Repeated learning never fired}: no lesson in any
 R4 chat was learned twice ($k=1$ throughout), so the strengthening term of Eq.~\ref{eq:recall} played no part.
 
+\para{Changes after R4 (18~Dec, LIU Jiayu).} The first two limits were addressed in the code. (1) The human's
+feedback on a denied plan is stored as a lesson in the coordinator's memory, and a group-chat message that
+corrects delivered work (it contains words such as ``revise'', ``fix'', ``wrong'' or ``missing'') is stored as a
+lesson for every agent of the team; both count as lessons from failures ($w_i=1.15$) and are tagged
+\cmd{human-feedback}. (2) Memory is now kept per role (\cmd{memory.scope: role}): the four role ids are the same in
+every team of one type, so a Newsroom fact-checker in the final evaluation recalls what the fact-checkers of the
+mid-term tasks learned, while workspaces, chat history and run logs stay per chat. A lesson still reaches only
+agents with the same role id, not teammates. To make memory use visible, an agent that receives lessons posts
+``Recalled $N$ lesson(s) from memory: $X$ from earlier tasks or chats, $Y$ from failures, $Z$ from the human's
+feedback'' with the origin of each lesson, and \cmd{experiments/memory\_evidence.py} summarises these events per
+run and per role. Limits (3) and (4) are unchanged. The numbers in this section were measured before these
+changes.
+
 \para{Usefulness is not evidence of benefit.} Since $h_i$ in Eq.~\ref{eq:u} counts every success while a lesson
 was in the prompt and most sub-tasks succeed anyway, a lesson whose every use succeeded has $u=(m+1)/(m+2)$: 0.67,
 0.75, \ldots, 0.9 after eight uses; this was the case for 27 of the 53 lessons used in R4. High usefulness scores
@@ -511,30 +535,34 @@ behind confident final answers, and the human's reviews corrected them. The mist
 unsupported content, dropped or altered requirements, misread numbers, over-claiming reports and unfinished steps
 (Table~\ref{tab:mistakes}). The failed Software task completed when posted again in the same chat, using lessons
 its team had written after the first attempt. Most failures sit at the seams of the system (hand-offs, context,
-verification, routing); the model's own errors got through because nothing checked the deliverable. Memory accumulates within a conversation and is
-reused, including lessons from failures, but it is lost in a new chat, stays with the agent that learned it, and
-does not learn from the human's corrections. The most valuable next steps are a check-fix-re-check step on every
-deliverable, final answers written from the run log rather than from agents' claims, a second approval of a
-re-made plan, lessons written from human feedback, memory shared across a team's agents and chats, and a completed
-memory ablation.
+verification, routing); the model's own errors got through because nothing checked the deliverable. In the R4 runs memory accumulated within a
+conversation and was reused, including lessons from failures, but it was lost in a new chat, stayed with the agent
+that learned it, and did not learn from the human's corrections. On 18~Dec three of the next steps we had
+identified were implemented: a revised plan is approved again, memory is shared by role across teams and chats,
+and the human's feedback becomes lessons. The most valuable remaining steps are a check-fix-re-check step on every
+deliverable, final answers written from the run log rather than from agents' claims, and a completed memory
+ablation.
 
 \FloatBarrier
 % =============================================================================
 \section*{Project Management and Contributions}
 \label{sec:team}
-Development ran on feature branches merged through pull requests from 20~Oct to 17~Dec (Figs.~\ref{fig:short}
+Development ran on feature branches merged through pull requests from 20~Oct to 18~Dec (Figs.~\ref{fig:short}
 and~\ref{fig:git}); Table~\ref{tab:timeline} gives the milestones.
 
 \para{Division of work.} We split the system by module along interfaces agreed in the first weeks.
 \emph{Nabeel Wagle} built the core runtime (LLM client, agent loop, message bus, CLI, web UI), bidding, plan
 approval, team import and the run log, integrated the modules, and wrote the System Architecture Document and
-the first draft of this report. \emph{LIU Jiayu} built routing, the human-in-the-loop policy, parallel waves,
+the first draft of this report; on 18~Dec he made every revised plan go back to the human for approval, with new
+bidding and a limit of three versions. \emph{LIU Jiayu} built routing, the human-in-the-loop policy, parallel waves,
 retry and re-planning; he tested the Software scenario and the final test and fixed the hand-off and git failures
 they exposed; on 17~Dec he connected the platform to the course's new API gateway, wrote the evaluation tooling,
 ran and reviewed the final-code evaluation of every official task as the human requester (R4), fixed the
 search, delegation and page-fetch failures it exposed, restructured and wrote the final version of this report
 (Sections 3--8, Tables~\ref{tab:rounds}--\ref{tab:mem4}, Figures~\ref{fig:overview}--\ref{fig:time}), and updated the
-System Architecture Document to the final code. \emph{JI Guangning} built the tools with workspace isolation, the Python and
+System Architecture Document to the final code; on 18~Dec he made memory shared by role across teams and chats,
+turned the human's plan feedback and corrections into lessons, made each recall visible with the lesson's origin,
+and wrote the memory evidence script. \emph{JI Guangning} built the tools with workspace isolation, the Python and
 pytest sandboxes and the UI dashboard. \emph{GU Tianyang} built memory and evolution and the evaluation harness,
 wrote the development set, ran the full test-case evaluation and additional example runs.
 
@@ -555,6 +583,7 @@ Period & Work and milestone \\
 \mbox{15--20 Nov} & Mid-term test set (R1); fixes for hand-off, git release, step budget, context and HTML. \\
 \mbox{22 Nov--7 Dec} & Harness runs; final test in class (R2); fixes from it; automated run (R3). \\
 \mbox{8--17 Dec} & Architecture document, UI, evaluation tooling; final-code evaluation (R4) and its fixes; this report. \\
+\mbox{18 Dec} & Changes from R4: plan re-approval; memory shared by role, lessons from the human's feedback, recalls reported with their origin. \\
 \bottomrule
 \end{tabular}
 \end{table}

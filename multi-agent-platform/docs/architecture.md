@@ -7,6 +7,8 @@ the human when needed, works in isolated sandboxes with real tools, and learns f
 Owners: Member 1 Nabeel Wagle (core, teams, UI), Member 2 LIU Jiayu (orchestration, human-in-the-loop; final-code
 evaluation, fixes from it and the final version of this document),
 Member 3 JI Guangning (tools, sandbox), Member 4 GU Tianyang (memory, evaluation harness).
+Changes of 18 Dec: re-approval of revised plans (Nabeel Wagle); memory shared by role, lessons from the
+human's feedback and reported recalls (LIU Jiayu).
 Code lives in `multi-agent-platform/src/mas_platform/`; contracts between modules are in
 [interfaces.md](interfaces.md), how evaluation is run in [evaluation_protocol.md](evaluation_protocol.md).
 
@@ -17,7 +19,7 @@ Code lives in `multi-agent-platform/src/mas_platform/`; contracts between module
 | 2.1 1-on-1 and group chats | Message bus channels `dm:<agent>` and `group:main` (§3); web UI and CLI |
 | 2.1 Autonomous decomposition, role negotiation, delegation | Planner → bidding → dependency waves (§4); `delegate` and `share_file` tools (§4.6) |
 | 2.1 Human-in-the-loop: clarification and permission | Planner questions, direct-request clarify, `ask_human`, plan approval, critical-action approval, delete guards (§6) |
-| 2.2 Per-agent memory and evolution | `memory.jsonl` per agent, reflection after every task, TF-IDF recall, usefulness scores, playbook (§7) |
+| 2.2 Per-agent memory and evolution | `memory.jsonl` per role, shared across teams and chats; reflection after every task and lessons from the human's feedback; TF-IDF recall, usefulness scores, playbook (§7) |
 | 2.2 Isolated environments | Private workspace per agent, explicit sharing only, workspace guard for local runs, optional Docker (§8) |
 | 2.3 Tools: search, file CRUD, code + tests, git | Tool gateway with 16 tools (§9) |
 | 2.4 Plain-text formats | Documents are `.md` / `.txt`; HTML only when the human asks for it or approves it; PDF/Word/PPT/Excel always refused (§9) |
@@ -31,7 +33,7 @@ Code lives in `multi-agent-platform/src/mas_platform/`; contracts between module
  Human ── web UI (Gradio) / CLI ──────────────────────────────────────────────┐
    │  pick a team · group chat · private DMs · answer questions · approve      │
    ▼                                                                           │
- Platform (one per team: own agents, chat history, workspaces, memory)         │
+ Platform (one per team: own agents, chat history, workspaces; memory by role) │
    │                                                                           │
    ├─ group message ─► Router ──@agent / small request──► one Agent ──┐        │
    │                     │                                            │        │
@@ -49,7 +51,7 @@ Code lives in `multi-agent-platform/src/mas_platform/`; contracts between module
    │                       tools: gateway (files, search, code, git) ──critical─► approve
    │                              built-ins (finish, ask_human, delegate,      │
    │                                         share_file, send_message)         │
-   │                       after: reflect → lesson in its own memory.jsonl     │
+   │                       after: reflect → lesson in its role's memory.jsonl  │
    ├─ DM ──────────────► Agent.chat (same loop, DM history as context)          │
    ▼                                                                           │
  Message bus (logs/messages.jsonl) · run log (logs/runs.jsonl) → metrics ──────┘
@@ -67,9 +69,9 @@ Code lives in `multi-agent-platform/src/mas_platform/`; contracts between module
   16k-token replies, longer code timeouts). The Mid Test teams (`software`, `newsroom`, `fund`) were built this
   way.
 - **Per-team runtime**: a team other than `general` runs in `runtime/teams/<name>/`, so chat history,
-  workspaces, memory and metrics never mix between teams.
+  workspaces and metrics never mix between teams. Memory is shared by role across teams (§7).
 - **Per-chat runtime (web UI)**: each "New chat" of a team has its own folder
-  `runtime/teams/<team>/conversations/<chat>/` with its own history, workspaces, memory and run log
+  `runtime/teams/<team>/conversations/<chat>/` with its own history, workspaces and run log
   (`ui/conversations.py`). A second task posted in the same chat builds on the first; a new chat starts clean.
   Data from before this change is kept as the `legacy` chat. `load_settings(team=...)`, `mas --team X ...`,
   `MAS_TEAM`, or the team picker in the UI choose the team.
@@ -99,7 +101,7 @@ Code lives in `multi-agent-platform/src/mas_platform/`; contracts between module
 - **Agents talking to each other**: assignments, bids, results and delegations are posted in the group chat,
   so the human sees the collaboration; `send_message` lets an agent post to a channel itself.
 
-## 4. Orchestration: routing, planning, negotiation, delegation (LIU Jiayu)
+## 4. Orchestration: routing, planning, negotiation, delegation (LIU Jiayu; plan re-approval by Nabeel Wagle)
 
 ### 4.1 Routing (`orchestration/router.py`)
 `@agent message` goes straight to that agent. Otherwise one JSON LLM call (with the recent conversation)
@@ -121,8 +123,11 @@ so a tech lead keeps its spec step but can't take specialists' work. Winners are
 ("s1 → @research with 10/10").
 
 ### 4.4 Plan approval and execution (`orchestration/controller.py`)
-The human approves the plan (or denies and says what to change, which triggers a new plan; that plan runs
-without a second approval and without new bidding). Sub-tasks then
+The human approves the plan, or denies it and says what to change. The feedback is added to the planner's
+context, the planner makes a new plan, every agent bids on it again, and the new version goes back to the human
+(Nabeel Wagle, 18 Dec; before that, a re-made plan ran without a second approval or new bidding). After three
+denied versions (`max_plan_revisions`) the run stops before any work starts and is logged as failed, not as a
+crash. The feedback is also stored as a lesson for the coordinator (§7). Sub-tasks then
 run in dependency waves; independent ones run in parallel (`max_workers`). Each sub-task gets the results of
 its direct dependencies as context. The files produced by every earlier step it builds on (directly or
 through other steps) are copied into its `inbox/<agent>/`, oldest first so a later version of a file wins.
@@ -186,7 +191,7 @@ instead of a made-up one-step plan.
 - **During work**: agents can call `ask_human` at any time.
 
 ### 6.2 Permission
-- **Plan approval** before the team starts (`human.approve_plans`); a plan re-made after a denial is not shown again.
+- **Plan approval** before the team starts (`human.approve_plans`): every version of the plan, up to three.
 - **Critical tools**: `delete_file`, `git_push` (config `human.critical_tools`, plus tools marked critical)
   always need approval through the ToolGateway.
 - **Emptying a file counts as deleting it**: a `write_file`/`update_file` that would leave an existing
@@ -202,15 +207,28 @@ instead of a made-up one-step plan.
 `CLIHuman` (terminal), `AutoHuman` (evaluation: approves and answers from a per-task answer list).
 All of them record how long the human took (`wait_s`), so it can be left out of agent execution time.
 
-## 7. Memory and evolution (GU Tianyang)
+## 7. Memory and evolution (GU Tianyang; shared role memory and human-feedback lessons by LIU Jiayu)
 
-- **Per-agent memory**: `agents/<id>/memory.jsonl` in the team's runtime folder (in the web UI, the chat's
-  folder); never shared between agents, teams or chats. A `playbook.md` summary is generated from it.
+- **Where memory lives** (`memory/scope.py`, 18 Dec, LIU Jiayu): `memory.scope` in `configs/system.yaml`
+  chooses `chat` (one file per agent and chat: `<chat>/agents/<id>/memory.jsonl`), `team` (per agent and team:
+  `runtime/teams/<team>/agents/<id>/memory.jsonl`) or `role` (the default: `runtime/memory/roles/<id>/memory.jsonl`,
+  shared by every agent with that id in every team and chat). The four role ids are the same in all teams of one
+  type (Newsroom `chief_editor`, `reporter`, `fact_checker`, `editor`; Software `lead`, `dev`, `qa`, `release`;
+  Fund `fund_manager`, `research`, `risk`, `marketing`), so what a role learns in one task is available in the
+  next task of that type. Only lessons are shared; workspaces, chat history and run logs stay per chat. Each
+  lesson records the team, chat and run it was learned in. Agents writing the same file at the same time take a
+  lock per file. A `playbook.md` summary is generated from it. Until 18 Dec each agent had its own memory per
+  chat; the R4 results in the Test Results Report were measured that way.
 - **Learn**: after every task, `reflect()` asks the LLM for a summary, the root cause (for failures), one
   reusable lesson and tags. A lesson whose word set overlaps an existing one from the same kind of outcome by
   at least 75% (Jaccard similarity) strengthens it (`seen` counter) instead of being added again.
+- **Learning from the human** (18 Dec, LIU Jiayu): when the human denies a plan, the feedback becomes a lesson
+  in the coordinator's memory. When a group-chat message after a delivered run corrects the work (it contains
+  words such as "revise", "fix", "wrong", "missing" or "do not say"; `looks_like_correction`), it becomes a lesson
+  for every agent of the team. Both are stored as lessons from failures (weight 1.15) tagged `human-feedback`;
+  messages shorter than 12 characters are ignored.
 - **Recall**: before every task, `retrieve()` compares the goal with each lesson's record (lesson text, the task
-  it came from and its tags) by TF-IDF cosine over the agent's own lessons, and scores lesson i of n (oldest first) as
+  it came from and its tags) by TF-IDF cosine over the lessons in its memory file, and scores lesson i of n (oldest first) as
   `cos(goal, lesson) × (0.5 + usefulness) × (1.15 if from a failure else 1) × (1 + 0.1·min(seen − 1, 5))
   + 0.05·(i − 1)/(n − 1)`; lessons whose cosine is below 0.05 are dropped before scoring, and the top-k (5) go
   into the system prompt. The recency term is 0 when n = 1; a new lesson starts at usefulness 1/2. Pure Python, because DeepSeek/HKGAI have no embeddings endpoint.
@@ -220,6 +238,11 @@ All of them record how long the human took (`wait_s`), so it can be left out of 
   pitfalls are written to `playbook.md`.
 - **Visible to the human**: the UI "Results" tab lists each agent's latest lessons with usage and
   usefulness; exports include `memory/<agent>.md`; metrics show lessons before/after a run (§10).
+- **Visible recall** (18 Dec, LIU Jiayu): when lessons go into a prompt, the agent posts "Recalled N lesson(s)
+  from memory: X from earlier tasks or chats, Y from failures, Z from the human's feedback" in the chat, with a
+  `lessons_recalled` event listing each lesson and its origin (team, chat, run). `experiments/memory_evidence.py`
+  turns these events and the role memory files into `experiments/results/memory_evidence.md`: a per-run table
+  (recalls and where they came from) and a per-role table (lessons, failures, human feedback, teams, uses).
 
 ## 8. Workspace isolation and sandbox (JI Guangning; workspace guard by Nabeel Wagle)
 
@@ -298,7 +321,8 @@ retrying with ever larger limits.
 - **Export for grading** (`mas --team X export` or the UI button): `transcript.md` (whole dialogue), `metrics.md`
   and `metrics.json`, `team.md`, `outputs/<agent>/...`, `memory/<agent>.md`, plus a zip.
 - **Clean runs**: `mas --team X reset` (UI "Start fresh") archives chat, run log, checkpoints and workspaces to
-  `archive/<time>/`, keeping memory so its evolution across the test set is visible.
+  `archive/<time>/`, keeping memory so its evolution across the test set is visible; role memory lies outside
+  the team folder and is never archived.
 
 ## 11. User interface (Nabeel Wagle)
 
@@ -324,7 +348,8 @@ Configuration accepts only HTTPS hosts of HKGAI (`*.hkgai.net`, `*.hkchat.app`) 
 
 ```
 multi-agent-platform/runtime/                 (gitignored)
-├─ agents/<id>/workspace/ , memory.jsonl , playbook.md     general team
+├─ memory/roles/<id>/memory.jsonl                            role memory (default scope), shared by all teams
+├─ agents/<id>/workspace/ , playbook.md                      general team
 ├─ logs/messages.jsonl , logs/runs.jsonl
 ├─ checkpoints/<run>.json                                    task state of each team run
 ├─ export/<time>/ (+ .zip)                                   exports for grading
@@ -334,7 +359,8 @@ multi-agent-platform/runtime/                 (gitignored)
 
 ## 14. Changes from testing and known limitations
 
-Changes made on 17 Dec after the final evaluation runs (LIU Jiayu); the last three have unit tests; the evidence is in
+Changes made on 17 Dec (LIU Jiayu) and 18 Dec (member named) after the final evaluation runs; all but the first
+have unit tests; the evidence is in
 the Test Results and Performance Report (`docs/report/`) and `experiments/test_log_2026-12-17.md`:
 
 | Problem found | Change |
@@ -343,6 +369,10 @@ the Test Results and Performance Report (`docs/report/`) and `experiments/test_l
 | Searches took 12–13 s under parallel load | SerpAPI first, cache, skip a slow or failing backend; now 0.4–3 s |
 | Delegated tasks arrived without their files | files named in the task travel with it (§4.6) |
 | Pages silently cut at 20,000 characters | `fetch_url` paging with `offset` |
+| A re-made plan ran without approval (R4) | every version re-bid and re-approved; stop after three (18 Dec, Nabeel Wagle) |
+| A new chat started with empty memory | memory per role across teams and chats (18 Dec, LIU Jiayu) |
+| Human corrections were not learned | plan feedback and corrections stored as lessons (18 Dec, LIU Jiayu) |
+| Memory use was not visible | recalls posted with each lesson's origin; `experiments/memory_evidence.py` (18 Dec, LIU Jiayu) |
 
 Known limitations:
 
@@ -351,13 +381,14 @@ Known limitations:
 - A verification step can find errors that no later step fixes, because plans do not end with check → fix →
   re-check.
 - Each agent edits its own copy of shared files, so a fix made in one copy can be lost.
-- Lessons are per agent and per chat, and reflection summarises the agent's own sub-task, so a teammate's
-  lesson or a human's correction is not learned.
+- Reflection summarises the agent's own sub-task, so a lesson reaches only agents with the same role id, not
+  teammates, and a correction is recognised by keywords, so one phrased without them is not learned.
 - The local workspace guard is an application-level boundary (Python audit hook); Docker is the stronger
   option when it is available.
 - `git_push` needs a `GITHUB_TOKEN`; it is unit-tested with fake remotes.
-- A plan re-made after the human denies one runs without a second approval or new bidding, so the human does
-  not see whether the feedback was applied.
+- Shared role memory can bring a lesson from one task into an unrelated one; only the relevance threshold
+  filters it, and whether recalled lessons make the team faster or better has not yet been measured against runs
+  without memory.
 - Long scenario steps can reach the step limit (15 in the general team, 40 in scenario teams); the step warning
   and the progress note keep the retry short, but a retry still costs time.
 - Execution time depends on the HKGAI service's latency and disconnects, which vary during the day.

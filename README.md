@@ -20,8 +20,12 @@ human requester on 17 Dec; details in the report):
 - *Correctness:* checking each delivery against the task and its sources found a factual error or a broken
   requirement in 6 of 7; the human's plan denials and revision requests corrected them. Common mistakes:
   unsupported content, dropped requirements, misread numbers, reports that claim more than was done, unfinished steps.
-- *Memory:* lessons accumulate and are reused within a chat, including lessons from failures (100 uses in the
-  Software chat); each new chat starts empty.
+- *Memory:* in those runs lessons accumulated and were reused within a chat, including lessons from failures
+  (100 uses in the Software chat), but each new chat started empty.
+
+Changes of 18 Dec, made after these runs: a revised plan is bid on again and goes back to the human for approval
+(Nabeel Wagle); memory is shared by role across teams and chats, the human's plan feedback and corrections become
+lessons, and every recall is shown in the chat with where each lesson came from (LIU Jiayu).
 
 Evidence: the evaluation log [`experiments/test_log_2026-12-17.md`](multi-agent-platform/experiments/test_log_2026-12-17.md)
 records every run, review and fix; two independent audits of the documents against the code and logs are in
@@ -35,8 +39,8 @@ records every run, review and fix; two independent audits of the documents again
 |---|---|
 | **Group chat and DMs** | One group chat with all agents, and a private chat with each agent. History survives restarts. |
 | **Autonomous teamwork** | A goal is planned into sub-tasks. The agents bid 0-10 on the sub-tasks and the best fit wins. Independent sub-tasks run in parallel. Agents can `delegate` work to a specialist and `share_file` with each other. |
-| **Human in the loop** | Agents ask you when key information is missing, and you approve the team's plan before work starts (if you deny it, you say what to change and the plan is re-made once). Deleting files, emptying files, deletes done by code, and git pushes always need your permission. |
-| **Memory and evolution** | After every task, each agent writes a lesson (from success or failure) into its own memory. Before a new task it recalls the most relevant lessons, and lessons that keep helping rank higher over time. |
+| **Human in the loop** | Agents ask you when key information is missing, and you approve the team's plan before work starts (if you deny it, you say what to change; the team re-plans, bids again and asks you again, up to three versions). Deleting files, emptying files, deletes done by code, and git pushes always need your permission. |
+| **Memory and evolution** | After every task, each agent writes a lesson (from success or failure) into its role's memory, which agents with the same role share across teams and chats. Your plan feedback and corrections become lessons too. Before a new task an agent recalls the most relevant lessons (the chat shows how many and where they came from), and lessons that keep helping rank higher over time. |
 | **Isolated sandboxes** | Each agent has its own private folder. Its code can't read other agents' files or the API key, and files only move when an agent shares them. |
 | **Real tools** | Web search (the course's SerpAPI first, with free fallbacks) and page fetching (long pages in parts); reading, writing, updating and deleting files; running Python and pytest; git commit, tag, pull and push. |
 | **Any team** | The general team ships with the project. Any other team is created by importing a test's role file (roles, prompts, tools) in one step. |
@@ -51,7 +55,7 @@ asks you first. PDF, Word, PowerPoint and Excel are never generated.
 ## How it works
 
 ```
- You ─ web UI / CLI ─► Team (its own chat history, private folders and memory)
+ You ─ web UI / CLI ─► Team (its own chat history and private folders; memory shared by role)
                          │
    group message ──► Router ──@agent or small request──► one agent
                          │
@@ -66,7 +70,7 @@ asks you first. PDF, Word, PowerPoint and Excel are never generated.
    each agent: LLM loop with function calling
      prompt = role + team + environment + recalled lessons + rules
      tools  = files, web, Python/pytest, git   (risky actions ask you first)
-     after the task → reflect → new lesson in its own memory
+     after the task → reflect → new lesson in its role's memory
 ```
 
 - **Coordinator:** each team has one, for example the technical lead, the editor-in-chief or the fund manager.
@@ -74,8 +78,9 @@ asks you first. PDF, Word, PowerPoint and Excel are never generated.
 - **Context between tasks:** every request gets the recent conversation plus a list of the files the team has
   already produced. So Task 2 ("add a dashboard to the booking system") builds on Task 1.
 - **Memory recall:** TF-IDF similarity × usefulness score × extra weight for lessons from failures.
-  Usefulness = (times it helped + 1) / (times used + 2). In the web UI each chat has its own memory, so post a
-  test's Task 2 in the same chat as Task 1.
+  Usefulness = (times it helped + 1) / (times used + 2). Memory is kept per role (`memory.scope: role` in
+  `configs/system.yaml`, stored in `runtime/memory/roles/<id>/`), so a lesson learned in one chat or team reaches
+  the same role elsewhere; `experiments/memory_evidence.py` summarises what was recalled and learned.
 - **Sandbox:** by default, code runs locally inside the agent's folder. A guard loaded into every Python process
   blocks file access outside that folder and blocks starting other programs. Docker can be switched on for
   stronger isolation.
@@ -186,7 +191,7 @@ same group. All commands run inside `multi-agent-platform/`.
 Agent ids, roles and prompts are copied word for word, and the first agent becomes the coordinator. Tools
 are chosen per role. Check the result in `configs/teams/lab.yaml`.
 
-In the web UI, post Task 2 in the **same chat** as Task 1: context and memory are kept per chat.
+In the web UI, post Task 2 in the **same chat** as Task 1: context is kept per chat (memory is shared by role across chats).
 
 **2. Clean start** (only needed if the team was used before; memory is kept):
 ```bash
