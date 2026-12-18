@@ -5,3 +5,4 @@ __pycache__/
 handoff/
 handoff_zips/
 .claude/settings.local.json
+.idea/
