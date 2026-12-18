@@ -42,5 +42,6 @@ sandbox:
 
 memory:
   enabled: true
+  scope: role                # chat | team | role: role = lessons shared by every team's agent with the same id
   top_k: 5                   # lessons injected into each agent prompt
   consolidate_every: 10      # rebuild playbook.md every N new lessons

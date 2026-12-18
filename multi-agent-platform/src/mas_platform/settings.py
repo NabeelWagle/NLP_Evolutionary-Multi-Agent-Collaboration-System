@@ -79,6 +79,9 @@ class OrchestrationSettings(BaseModel):
 
 class MemorySettings(BaseModel):
     enabled: bool = True
+    # chat: per conversation; team: shared by a team's conversations; role: shared by every team that has a
+    # role with the same agent id (e.g. all newsroom fact-checkers), across teams and conversations
+    scope: Literal["chat", "team", "role"] = "role"
     top_k: int = 5
     consolidate_every: int = 10            # write playbook.md every N new lessons
 

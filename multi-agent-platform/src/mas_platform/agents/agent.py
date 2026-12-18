@@ -21,7 +21,7 @@ from typing import TYPE_CHECKING, Any, Callable
 from ..core.events import DEFAULT_GROUP, MessageBus
 from ..core.runlog import active_task
 from ..core.schemas import AgentOutcome, MessageKind, Task, ToolResult
-from ..memory import JsonMemoryStore, format_lessons, reflect, retrieve
+from ..memory import JsonMemoryStore, format_lessons, memory_file, origin, reflect, retrieve
 from ..settings import AgentSpec
 from ..tools.gateway import ToolContext, ToolGateway
 
@@ -138,9 +138,10 @@ class Agent:
         self.delegate_fn: DelegateFn | None = None
         self.workspace = sandbox.workspace(self.id)
         self.memory = JsonMemoryStore(
-            self.id, sandbox.agent_dir(self.id) / "memory.jsonl",
+            self.id, memory_file(settings.memory.scope, sandbox.root, self.id),
             consolidate_every=settings.memory.consolidate_every,
         )
+        self.origin = origin(sandbox.root)   # team / conversation this agent works in (lesson provenance)
 
     # ------------------------------------------------------------------ prompt
     def system_prompt(self, goal: str) -> str:
@@ -170,6 +171,8 @@ class Agent:
         if context:
             user_msg += f"\n\n## Context from teammates / previous steps\n{context}"
         system, used_lessons = self._build_prompt(task.goal)
+        if used_lessons:
+            self._post_recall(used_lessons, task, channel)
         messages: list[dict[str, Any]] = [
             {"role": "system", "content": system},
             {"role": "user", "content": user_msg},
@@ -377,11 +380,32 @@ class Agent:
         try:
             record = reflect(self.llm, self.id, goal, outcome)
             record.metadata["run_id"] = run_id or outcome.task_id
+            record.metadata.update(self.origin)
             record.metadata["sources"] = [{"run_id": run_id or outcome.task_id,
-                                           "task_id": outcome.task_id, "ts": record.ts}]
+                                           "task_id": outcome.task_id, "ts": record.ts, **self.origin}]
             self.memory.add(record)
         except Exception as e:
             print(f"[{self.id}] memory write failed: {e}")
+
+    def _post_recall(self, lessons: list, task: Task, channel: str) -> None:
+        """Show which lessons were placed in the prompt and where they were learned (evidence of memory use)."""
+        here = self.origin
+        items = []
+        for r in lessons:
+            src = {k: r.metadata.get(k) for k in ("team", "chat", "run_id")}
+            items.append({"id": r.id, "from_failure": not r.success,
+                          "human_feedback": r.metadata.get("human_feedback"),
+                          "same_chat": bool(src.get("chat")) and src.get("chat") == here.get("chat"),
+                          "team": src.get("team"), "chat": src.get("chat"), "run_id": src.get("run_id"),
+                          "task_goal": r.task_goal[:120], "lesson": r.lesson[:200]})
+        other = sum(1 for i in items if not i["same_chat"])
+        human = sum(1 for i in items if i["human_feedback"])
+        failed = sum(1 for i in items if i["from_failure"])
+        text = (f"Recalled {len(items)} lesson(s) from memory: {other} from earlier tasks or chats, "
+                f"{failed} from failures, {human} from the human's feedback.")
+        self.bus.post(channel, self.id, text, kind=MessageKind.SYSTEM, task_id=task.id,
+                      metadata={"event": "lessons_recalled", "run_id": task.metadata.get("run_id") or task.id,
+                                "agent": self.id, "here": here, "lessons": items})
 
     # ------------------------------------------------------------------ 1-on-1 chat
     def clarify(self, text: str, history: str, channel: str) -> str:

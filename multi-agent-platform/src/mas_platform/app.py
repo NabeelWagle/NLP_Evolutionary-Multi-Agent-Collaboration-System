@@ -39,6 +39,7 @@ class Platform:
         The recent group conversation is passed along so follow-ups work."""
         from .core.schemas import Task
         self.sandbox.begin_request(text)   # HTML only if this request asks for it (or the human approves it)
+        self.learn_from_correction(text)
         history = self.bus.transcript(DEFAULT_GROUP, limit=16, max_chars=600)
         files = self.team_files()
         agent_id, msg = self.router.route(text, history=history)
@@ -53,6 +54,25 @@ class Platform:
             record_single(self.sandbox.root.parent, "direct", agent_id, msg, out, clock, self.human, self.llm)
             return out
         return self.controller.run_goal(text, context=(history + files).strip())
+
+    def learn_from_correction(self, text: str) -> int:
+        """If this message corrects work the team already delivered in this chat ("Please revise ...",
+        "... is wrong"), store it as a lesson for every agent of the team. Returns the number of lessons."""
+        if not self.settings.memory.enabled:
+            return 0
+        from .core.runlog import read_runs, runs_path
+        from .memory import looks_like_correction, record_human_feedback
+        runs = [r for r in read_runs(runs_path(self.sandbox.root.parent)) if r.get("kind") in ("team", "direct")]
+        if not runs or not looks_like_correction(text):
+            return 0
+        agents = [self.registry.get(a) for a in self.registry.ids()]
+        try:
+            return record_human_feedback([a.memory for a in agents], text, str(runs[-1].get("goal", "")),
+                                         "revision", {"run_id": runs[-1].get("run_id"),
+                                                      **getattr(agents[0], "origin", {})})
+        except Exception as e:   # memory is best effort; never block the request
+            print(f"[platform] correction not saved to memory: {e}")
+            return 0
 
     def team_files(self, per_agent: int = 25) -> str:
         """What the team has already produced (so a second task can build on the first one)."""

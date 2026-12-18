@@ -44,6 +44,12 @@ def _transcript(log: Path) -> str:
     return "\n".join(lines)
 
 
+def _memory_path(settings: Settings, agent_id: str) -> Path:
+    """The memory file this team's agent uses (per chat, per team, or shared by role; see memory/scope.py)."""
+    from .memory import memory_file
+    return memory_file(settings.memory.scope, settings.runtime_path / "agents", agent_id)
+
+
 def team_metrics(settings: Settings) -> tuple[dict, str]:
     """Metrics (completion rate, execution time, memory evolution) for everything this team has run."""
     from .core.runlog import read_runs, runs_path
@@ -58,7 +64,7 @@ def team_metrics(settings: Settings) -> tuple[dict, str]:
                 messages.append(json.loads(raw))
             except json.JSONDecodeError:
                 continue
-    memory = {a.id: JsonMemoryStore(a.id, root / "agents" / a.id / "memory.jsonl").all() for a in settings.agents}
+    memory = {a.id: JsonMemoryStore(a.id, _memory_path(settings, a.id)).all() for a in settings.agents}
     m = scenario_metrics(runs, messages, memory)
     return m, scenario_report_markdown(settings.team_title, m, runs)
 
@@ -89,7 +95,7 @@ def export_team(settings: Settings, out_root: Path | None = None) -> tuple[Path,
             dst = folder / "outputs" / a.id / rel
             dst.parent.mkdir(parents=True, exist_ok=True)
             shutil.copy2(ws / rel, dst)
-        store = JsonMemoryStore(a.id, root / "agents" / a.id / "memory.jsonl")
+        store = JsonMemoryStore(a.id, _memory_path(settings, a.id))
         records = store.all()
         mem = [f"# Memory of {a.id}", "", f"{len(records)} lessons learned", ""]
         for r in records:
@@ -112,7 +118,9 @@ def reset_team(settings: Settings, wipe_memory: bool = False) -> Path:
     for a in settings.agents:
         moves.append(root / "agents" / a.id / "workspace")
         if wipe_memory:
-            moves += [root / "agents" / a.id / "memory.jsonl", root / "agents" / a.id / "playbook.md"]
+            mem = _memory_path(settings, a.id)
+            if mem.is_relative_to(root):   # shared (role) memory belongs to every team: never archived here
+                moves += [mem, mem.parent / "playbook.md"]
     for src in moves:
         if src.exists():
             dst = archive / src.relative_to(root)

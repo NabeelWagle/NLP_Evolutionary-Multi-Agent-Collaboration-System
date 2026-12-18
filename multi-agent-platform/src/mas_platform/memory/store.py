@@ -6,7 +6,7 @@ Interface used by the agent runtime:
     store.mark_used(ids, success)        -> None   (evolution signal: was the lesson in context when we succeeded?)
     store.consolidate()                  -> Path   (writes playbook.md: the agent's best lessons)
 
-File: runtime/agents/<id>/memory.jsonl (+ playbook.md). Small, so we rewrite it on updates.
+File: <scope folder>/<id>/memory.jsonl (+ playbook.md), see scope.py. Small, so we rewrite it on updates.
 """
 from __future__ import annotations
 
@@ -54,13 +54,25 @@ def similarity(a: str, b: str) -> float:
     return len(wa & wb) / len(wa | wb)
 
 
+_PATH_LOCKS: dict[str, threading.RLock] = {}
+_PATH_LOCKS_GUARD = threading.Lock()
+
+
+def _lock_for(path: Path) -> threading.RLock:
+    """One lock per memory file, shared by every store that opens it (memory can be shared by several
+    teams and chats running in parallel threads)."""
+    key = str(Path(path).resolve())
+    with _PATH_LOCKS_GUARD:
+        return _PATH_LOCKS.setdefault(key, threading.RLock())
+
+
 class JsonMemoryStore:
     def __init__(self, agent_id: str, path: Path, consolidate_every: int = CONSOLIDATE_EVERY):
         self.agent_id = agent_id
         self.path = Path(path)
         self.path.parent.mkdir(parents=True, exist_ok=True)
         self.consolidate_every = consolidate_every
-        self._lock = threading.RLock()
+        self._lock = _lock_for(self.path)
 
     # ------------------------------------------------------------------ io
     def all(self) -> list[MemoryRecord]:
@@ -76,7 +88,7 @@ class JsonMemoryStore:
         return out
 
     def _write(self, records: list[MemoryRecord]) -> None:
-        tmp = self.path.with_suffix(".tmp")
+        tmp = self.path.with_suffix(f".{threading.get_ident()}.tmp")
         tmp.write_text("".join(r.model_dump_json() + "\n" for r in records))
         tmp.replace(self.path)
 

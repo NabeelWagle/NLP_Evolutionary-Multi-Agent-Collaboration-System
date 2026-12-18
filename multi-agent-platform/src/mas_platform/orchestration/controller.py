@@ -73,6 +73,7 @@ class Controller:
         self.llm = llm
         self.manager_id = manager_id
         self.human = human
+        self.learn_enabled = getattr(getattr(settings, "memory", None), "enabled", True)
         orch = getattr(settings, "orchestration", None)
         self.negotiate = getattr(orch, "negotiate", True)
         self.parallel = getattr(orch, "parallel", True)
@@ -150,6 +151,7 @@ class Controller:
                     extra += f"\nThe human rejected the previous plan. Feedback: {feedback}"
                     qa += f"\nThe human's feedback on the plan: {feedback}"
                     self.sandbox.note_human_text(feedback)
+                    self._learn_from_human(feedback, goal, run_id)
                     plan = self._negotiate(self.planner.plan(goal, extra_context=extra), channel, root.id)
             self.bus.post(channel, self.manager_id, self._plan_text(plan), kind=MessageKind.SYSTEM, task_id=root.id)
             self._context = "\n\n".join(p for p in (context, qa.strip()) if p)
@@ -207,6 +209,18 @@ class Controller:
             plan=plan.model_dump() if plan else None, error=root.error,
             retries=sum(t.metadata.get("attempts", 1) - 1 for t in subtasks), replanned=replanned,
         )
+
+    def _learn_from_human(self, feedback: str, goal: str, run_id: str) -> None:
+        """The human's feedback on a rejected plan becomes a lesson for the coordinator, who plans."""
+        if not self.learn_enabled:
+            return
+        try:
+            from ..memory import record_human_feedback
+            agent = self.registry.get(self.manager_id)
+            record_human_feedback([agent.memory], feedback, goal, "plan",
+                                  {"run_id": run_id, **getattr(agent, "origin", {})})
+        except Exception as e:   # memory is best effort; never break the run
+            print(f"[controller] plan feedback not saved: {e}")
 
     def _negotiate(self, plan: Plan, channel: str, task_id: str) -> Plan:
         """Every agent bids on the plan's sub-tasks (also on a plan revised after the human's feedback)."""
