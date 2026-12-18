@@ -8,9 +8,24 @@ to each other, ask you when something is unclear or risky, run real tools in the
 Built for ARIN5202 (HKUST) on the **HKGAI** LLM API (DeepSeek also works). The UI is minimal (Gradio); the
 work is in the orchestration backend.
 
-**Submission documents (PDF):** [System Architecture Document](ARIN5202_Architecture_Document.pdf) ·
+**Submission documents (PDF, final versions of 18 Dec 2026):**
+[System Architecture Document](ARIN5202_Architecture_Document.pdf) ·
 [Test Results and Performance Report](ARIN5202_Final_Report.pdf)
 (LaTeX sources in `multi-agent-platform/docs/architecture/` and `multi-agent-platform/docs/report/`).
+
+**Results at a glance** (every official task of the mid-term set and the final test, run on the final code with a
+human requester on 17 Dec; details in the report):
+- *Completion:* first attempts completed 5 of 7 tasks (24 of 35 sub-tasks); the two failures came from a service
+  outage and from step limits, and every task was completed on a later attempt. No run crashed.
+- *Correctness:* checking each delivery against the task and its sources found a factual error or a broken
+  requirement in 6 of 7; the human's plan denials and revision requests corrected them. Common mistakes:
+  unsupported content, dropped requirements, misread numbers, reports that claim more than was done, unfinished steps.
+- *Memory:* lessons accumulate and are reused within a chat, including lessons from failures (100 uses in the
+  Software chat); each new chat starts empty.
+
+Evidence: the evaluation log [`experiments/test_log_2026-12-17.md`](multi-agent-platform/experiments/test_log_2026-12-17.md)
+records every run, review and fix; two independent audits of the documents against the code and logs are in
+[`experiments/`](multi-agent-platform/experiments/); exports of example runs are in [`evaluation-exports/`](evaluation-exports/).
 
 ---
 
@@ -19,11 +34,11 @@ work is in the orchestration backend.
 | Capability | What you see |
 |---|---|
 | **Group chat and DMs** | One group chat with all agents, and a private chat with each agent. History survives restarts. |
-| **Autonomous teamwork** | A goal is planned into sub-tasks. Every agent bids 0-10 on each sub-task and the best fit wins. Independent sub-tasks run in parallel. Agents can `delegate` work to a specialist and `share_file` with each other. |
-| **Human in the loop** | Agents ask you when key information is missing, and you approve the team's plan before work starts. Deleting files, emptying files, deletes done by code, and git pushes always need your permission. |
+| **Autonomous teamwork** | A goal is planned into sub-tasks. The agents bid 0-10 on the sub-tasks and the best fit wins. Independent sub-tasks run in parallel. Agents can `delegate` work to a specialist and `share_file` with each other. |
+| **Human in the loop** | Agents ask you when key information is missing, and you approve the team's plan before work starts (if you deny it, you say what to change and the plan is re-made once). Deleting files, emptying files, deletes done by code, and git pushes always need your permission. |
 | **Memory and evolution** | After every task, each agent writes a lesson (from success or failure) into its own memory. Before a new task it recalls the most relevant lessons, and lessons that keep helping rank higher over time. |
 | **Isolated sandboxes** | Each agent has its own private folder. Its code can't read other agents' files or the API key, and files only move when an agent shares them. |
-| **Real tools** | Web search and page fetching; reading, writing, updating and deleting files; running Python and pytest; git commit and push. |
+| **Real tools** | Web search (the course's SerpAPI first, with free fallbacks) and page fetching (long pages in parts); reading, writing, updating and deleting files; running Python and pytest; git commit, tag, pull and push. |
 | **Any team** | The general team ships with the project. Any other team is created by importing a test's role file (roles, prompts, tools) in one step. |
 | **Metrics** | Every request is logged with task completion rate and execution time, and the export includes the full transcript, outputs, memory and metrics. |
 
@@ -42,8 +57,8 @@ asks you first. PDF, Word, PowerPoint and Excel are never generated.
                          │
                          └─ bigger goal ─► Controller
                                1. Planner: sub-tasks + who + dependencies   (asks you first if needed)
-                               2. Bidding: every agent scores every sub-task, best fit wins
-                               3. You approve the plan
+                               2. Bidding: agents score the sub-tasks, best fit wins
+                               3. You approve the plan (or deny it with feedback: re-planned once)
                                4. Sub-tasks run in dependency waves (parallel), results and files passed on;
                                   failed steps are retried, then re-planned
                                5. The coordinator writes a short final answer
@@ -59,7 +74,8 @@ asks you first. PDF, Word, PowerPoint and Excel are never generated.
 - **Context between tasks:** every request gets the recent conversation plus a list of the files the team has
   already produced. So Task 2 ("add a dashboard to the booking system") builds on Task 1.
 - **Memory recall:** TF-IDF similarity × usefulness score × extra weight for lessons from failures.
-  Usefulness = (times it helped + 1) / (times used + 2).
+  Usefulness = (times it helped + 1) / (times used + 2). In the web UI each chat has its own memory, so post a
+  test's Task 2 in the same chat as Task 1.
 - **Sandbox:** by default, code runs locally inside the agent's folder. A guard loaded into every Python process
   blocks file access outside that folder and blocks starting other programs. Docker can be switched on for
   stronger isolation.
@@ -67,7 +83,9 @@ asks you first. PDF, Word, PowerPoint and Excel are never generated.
 Full design: [System Architecture Document](multi-agent-platform/docs/architecture.md) ([PDF](multi-agent-platform/docs/architecture/main.pdf)) ·
 module contracts: [interfaces](multi-agent-platform/docs/interfaces.md) ·
 evaluation: [evaluation protocol](multi-agent-platform/docs/evaluation_protocol.md) ·
-results: [Test Results and Performance Report](multi-agent-platform/docs/performance_report.md).
+results: [Test Results and Performance Report](multi-agent-platform/docs/report/main.pdf) and the
+[evaluation log](multi-agent-platform/experiments/test_log_2026-12-17.md)
+(the November results are in [performance_report.md](multi-agent-platform/docs/performance_report.md)).
 
 ---
 
@@ -105,7 +123,8 @@ Open `multi-agent-platform/.env`, which `start.sh` just created, and paste your 
 ```
 LLM_API_KEY=your-key
 ```
-HKGAI is already the default in `configs/system.yaml`. For DeepSeek, also set
+HKGAI (`https://test-new-api.hkchat.app`) is already the default in `configs/system.yaml`. For faster web search,
+also add the course's search key as `SERPAPI_API_KEY=...`; without it the free search engines are used. For DeepSeek, also set
 `LLM_BASE_URL=https://api.deepseek.com` and `LLM_MODEL=deepseek-chat` (see `.env.example`).
 
 ### 5. Start it
@@ -167,6 +186,8 @@ same group. All commands run inside `multi-agent-platform/`.
 Agent ids, roles and prompts are copied word for word, and the first agent becomes the coordinator. Tools
 are chosen per role. Check the result in `configs/teams/lab.yaml`.
 
+In the web UI, post Task 2 in the **same chat** as Task 1: context and memory are kept per chat.
+
 **2. Clean start** (only needed if the team was used before; memory is kept):
 ```bash
 .venv/bin/mas --team lab reset
@@ -222,7 +243,7 @@ Run inside `multi-agent-platform/`. Every command takes `--team <name>` (default
 
 | File | What's in it |
 |---|---|
-| `multi-agent-platform/.env` | API key (`LLM_API_KEY`), optional `LLM_BASE_URL`, `LLM_MODEL`, `GITHUB_TOKEN` for git push. Never committed. |
+| `multi-agent-platform/.env` | API key (`LLM_API_KEY`), optional `LLM_BASE_URL`, `LLM_MODEL`, `SERPAPI_API_KEY` for web search, `GITHUB_TOKEN` for git push. Never committed. |
 | `configs/system.yaml` | model, step limits, parallelism, human-in-the-loop policy (plan approval, critical tools), sandbox backend and timeouts, memory |
 | `configs/agents.yaml` | the general team |
 | `configs/teams/<name>.yaml` | imported teams: title, coordinator, agents (id, role, prompt, tools), optional limits. Created by the import, kept on your machine (not in git) |
@@ -256,7 +277,8 @@ multi-agent-platform/
 │  ├─ export.py             export, metrics, reset
 │  ├─ app.py, cli.py, settings.py
 ├─ evaluation/dev_tasks/    practice task set for the harness
-├─ docs/                    architecture, interfaces, evaluation protocol, design notes
+├─ experiments/             evaluation scripts, results, the 17 Dec evaluation log and the audits
+├─ docs/                    architecture, report (LaTeX + PDF), interfaces, evaluation protocol, design notes
 ├─ docker/                  image for the optional Docker sandbox
 └─ tests/                   unit tests (mock LLM, no network)
 ```
@@ -268,7 +290,7 @@ multi-agent-platform/
 | Member | Area |
 |---|---|
 | Nabeel Wagle | core runtime (LLM client, agent loop, bus, CLI), teams and import, web UI, metrics and export, workspace guard |
-| LIU Jiayu | orchestration (routing, planning, negotiation, parallel execution, recovery) and human-in-the-loop |
+| LIU Jiayu | orchestration (routing, planning, negotiation, parallel execution, recovery) and human-in-the-loop; final-code evaluation, the fixes it led to, and the final report and architecture document |
 | JI Guangning | tools (web, files, code, git) and sandbox isolation (Docker backend) |
 | GU Tianyang | memory and evolution, evaluation harness |
 
@@ -280,7 +302,8 @@ multi-agent-platform/
 |---|---|
 | `permission denied: ./start.sh` | `chmod +x start.sh` |
 | "No API key" | put `LLM_API_KEY=...` in `multi-agent-platform/.env` (or `.env` at the repo root) |
-| `401` / `404` from the API | check the key; the base URL is the server only, `/v1` is added automatically |
+| `401` / `404` from the API | check the key; the course's HKGAI keys use `https://test-new-api.hkchat.app` (the default); the base URL is the server only, `/v1` is added automatically |
+| Web search is slow | add `SERPAPI_API_KEY` to `.env`; without it, parallel agents can get the free search engines throttled |
 | Port 7860 already in use | stop the old UI (`Ctrl+C` in its terminal), or `.venv/bin/mas ui --port 7861` |
 | An agent says it hit the step limit | the controller retries automatically; raise `runtime.max_agent_steps` in the team file if it keeps happening |
 | Tests are slow or time out | antivirus software that scans every new process (e.g. Surfshark's) slows them down; pause it and rerun |
