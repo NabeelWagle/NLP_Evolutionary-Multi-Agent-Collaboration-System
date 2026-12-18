@@ -24,6 +24,8 @@ ROUNDS = [
 ]
 
 # First complete delivery of each official task on 17 Dec, then the revision round if one was asked for:
+# Wall-clock totals from runs.jsonl where rounding the parts would change the label (688.45 + 393.66 s).
+TOTAL = {"Final test 9": 1082}
 # (label, agent s, human wait s, revision wall s)
 DEC17 = [
     ("Final test 9", 650, 39, 394),
@@ -72,7 +74,7 @@ def times(plt, out: Path) -> None:
         if rev:
             ax.barh(y, rev, left=agent + wait + 2 * gap, height=0.6, color=COND_COLOR["warm"], alpha=0.55,
                     linewidth=0, zorder=2, label="Revision round" if label == "Newsroom T1" else None)
-        ax.text(agent + wait + (rev + 2 * gap if rev else gap) + 12, y, f"{agent + wait + rev:.0f}",
+        ax.text(agent + wait + (rev + 2 * gap if rev else gap) + 12, y, f"{TOTAL.get(label, agent + wait + rev):.0f}",
                 va="center", fontsize=6, color=TEXT)
     ax.set_yticks(range(len(data)))
     ax.set_yticklabels([d[0] for d in data], fontsize=6.8)
