@@ -1,7 +1,7 @@
 # mas_platform
 
 How to install and run the project: see the [main README](../README.md#how-to-run-mac--linux) (short version: `./start.sh`).
-How a test case is run: [main README](../README.md#running-a-test-case-role-file--tasks) and
+How a test case is run: [main README](../README.md#running-a-test-case) and
 [docs/evaluation_protocol.md](docs/evaluation_protocol.md).
 
 ## Code map (`src/mas_platform/`)
