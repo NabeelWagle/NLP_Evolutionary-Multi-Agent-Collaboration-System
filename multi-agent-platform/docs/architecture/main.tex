@@ -437,7 +437,8 @@ that did not happen.
 \item Plans do not have to end with check, fix and re-check. In the final runs the human denied four first plans for
 this.
 \item A lesson reaches only agents with the same role id, it can turn up in an unrelated task, and human corrections are
-recognised by keywords. We have no comparison against runs without memory.
+recognised by keywords. The planner does not read lessons. In a trial where it did, memory gave better plans and fewer
+step-limit stops but took more time (Final Report, ``Does memory help?'').
 \item The workspace guard has known gaps (Sec.~\ref{sec:sandbox}); Docker is the stronger option.
 \item \cmd{git\_push} needs a \cmd{GITHUB\_TOKEN} and is tested only against fake remotes.
 \item Run time depends on the LLM service's latency and dropped connections.

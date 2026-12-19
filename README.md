@@ -29,7 +29,9 @@ Everything to hand in is in [`final_submission/`](final_submission/):
 | ✅ | 🟡 partial | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
 
 *Passed* means the final delivery was checked against the task and found correct. The agents recalled 601 lessons, 287
-of them learned by another team. Charts and every request are in `ARIN5202_Final_Test_Results.pdf`; the exported chats
+of them learned by another team. In a later trial that also let the planner read saved
+lessons, 16 of 18 newsroom and fund plans had a final check and a fix step with memory, against 1 of
+18 without ([all runs](multi-agent-platform/experiments/results/memory_onoff.md)). Charts and every request are in `ARIN5202_Final_Test_Results.pdf`; the exported chats
 are in [`evaluation-exports/`](evaluation-exports/).
 
 ## How it works (in short)

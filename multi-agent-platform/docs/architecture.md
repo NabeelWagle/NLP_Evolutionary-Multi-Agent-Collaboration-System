@@ -390,8 +390,8 @@ Known limitations:
   Docker is the stronger option when it is available.
 - `git_push` needs a `GITHUB_TOKEN`; it is unit-tested with fake remotes.
 - Shared role memory can bring a lesson from one task into an unrelated one; only the relevance threshold
-  filters it, and whether recalled lessons make the team faster or better has not yet been measured against runs
-  without memory.
+  filters it. The planner does not read lessons. In a trial where it did (`experiments/results/memory_onoff.md`), memory
+  gave better plans and fewer step-limit stops but took more time.
 - Long scenario steps can reach the step limit (15 in the general team, 60 in scenario teams); the step warning
   and the progress note keep the retry short, but a retry still costs time.
 - Execution time depends on the HKGAI service's latency and disconnects, which vary during the day.

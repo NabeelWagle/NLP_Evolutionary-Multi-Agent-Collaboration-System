@@ -113,6 +113,66 @@ Approvals for deleting own temporary files & 31 requests & 1 (21), 7 (5), 8 (4),
 \end{tabular}
 \end{table}
 
+\clearpage
+\section{With and without memory}
+\label{sec:mem}
+After the runs above, on 19~December, we ran some of the tasks again with memory on and off. These runs do not change
+the 9/10 and 5/6. They used a trial version with one change: in the runs above only the agents read their lessons, and in
+the trial the planner read the coordinator's lessons too. Before each run we removed every lesson learned in that same task. Plans were
+approved automatically and no correction was sent. We fixed the rules first and judged plans and deliveries without
+knowing whether memory was on.
+
+\begin{table}[h]
+\centering\small
+\caption{First plans, three per task and setting. Good: somebody other than the author checks the final file, and a step applies
+what a check finds.}
+\label{tab:memplan}
+\begin{tabular}{@{}lcc@{}}
+\toprule
+Good first plans & Memory on & Memory off\\
+\midrule
+Newsroom (Tests 3, 4, 9, 10) & \textbf{11/12} & 1/12\\
+Fund (Tests 5, 6) & \textbf{5/6} & 0/6\\
+Software (Tests 1, 2, 7, 8) & 0/12 & 0/12\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[h]
+\centering\small
+\setlength{\tabcolsep}{4.5pt}
+\caption{Full runs, two per task and setting (sums).}
+\label{tab:memrun}
+\begin{tabular}{@{}lcccccccccc@{}}
+\toprule
+ & \multicolumn{2}{c}{Correct} & \multicolumn{2}{c}{Step-limit stops} & \multicolumn{2}{c}{Retries} & \multicolumn{2}{c}{Agent min} & \multicolumn{2}{c@{}}{LLM calls}\\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(lr){6-7}\cmidrule(lr){8-9}\cmidrule(l){10-11}
+Memory & on & off & on & off & on & off & on & off & on & off\\
+\midrule
+1 Equipment lending & 2/2 & 2/2 & 1 & 3 & 1 & 4 & 32 & 39 & 330 & 368\\
+2 Reimbursement claims & 2/2 & 2/2 & 3 & 5 & 3 & 4 & 42 & 32 & 563 & 575\\
+5 Portfolio adjustment & 2/2 & 1/2 & 3 & 2 & 3 & 2 & 80 & 38 & 888 & 375\\
+7 Workshop registration & 2/2 & 2/2 & 2 & 6 & 1 & 3 & 42 & 41 & 570 & 833\\
+\midrule
+Total & 8/8 & 7/8 & \textbf{9} & 16 & \textbf{8} & 13 & 195 & \textbf{150} & 2{,}351 & \textbf{2{,}151}\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{itemize}
+\item \textbf{Plans were better with memory} once the planner could read it. In newsroom and fund, 16 of 18 were good, against 1 of 18 without. Their
+coordinators had saved our feedback on denied plans. The software coordinator had none, and its plans did not improve.
+\item \textbf{Agents got stuck less often}: 9 step-limit stops against 16 and 8 retries against 13, better in three of the
+four tasks. Test~5 was slightly worse.
+\item \textbf{Memory did not save time.} It took 195 minutes against 150. Nearly all of the difference is Test~5, where the
+plans had 6 steps instead of 4 because of the added checks.
+\item \textbf{Final quality was about the same}, 8 of 8 against 7 of 8. The one miss, without memory, offered three options
+where the task asked for two and wrongly said the current portfolio could not pay the tuition.
+\item In Test~1 all four apps follow the rules. The one that labels its mock data most clearly was made without memory.
+\item With two runs per setting these are observations, not statistics. One Test~7 answer revealed its sub-task
+count, so that check was not fully blind.
+\end{itemize}
+
 \section{Reading these numbers}
 \begin{itemize}
 \item \emph{Passed}: the final delivery was checked against the task and found correct. \emph{Corrected}: passed after one
@@ -127,10 +187,10 @@ rules set beforehand: answer only from the task text or the mid-term standard an
 only with one concrete reason, send at most one correction.
 \item The step limit was 40 for N1 and N2 and 60 for every later task. No code changed between tasks.
 \item Role memory was empty before N1. The mid-term tasks of each type ran first, so the final-dataset teams could
-recall their lessons. There was no run without memory, so a recalled lesson is not proof that it helped.
+recall their lessons. Section~\ref{sec:mem} compares runs with and without memory.
 \end{itemize}
 
-\noindent{\small Answers, denials, corrections and checks for every request: \path{multi-agent-platform/experiments/final_runs_notes.md}. Exported chats: \path{evaluation-exports/}.}
+\noindent{\small Answers, denials, corrections and checks for every request: \path{multi-agent-platform/experiments/final_runs_notes.md}. Exported chats: \path{evaluation-exports/}. Memory runs: \path{multi-agent-platform/experiments/results/memory_onoff.md}.}
 
 \clearpage
 \section{Every request}
