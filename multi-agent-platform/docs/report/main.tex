@@ -148,7 +148,7 @@ built. The final answer said so. Over all 16 first attempts, 13 goals and 66 of 
 \para{Test~9, reusable cups.} The team checked the headline ``switching to a reusable cup is always better for the
 environment'' against four mock sources and called it \emph{Misleading}. A mug breaks even after 23 uses, a steel
 cup after 120 (hot wash) or 60 (cold wash); our own calculation gives the same three figures. In the first plan the
-fact-checker would have verified its own memo and nobody would have checked the article, so the human denied it. The
+fact-checker would have verified its own memo and nobody would have checked the article. Its approval timed out, which counts as a denial, and we then gave this reason. The
 second plan checked both and finished 6 of 6 sub-tasks in 7 minutes of agent time.
 
 The same task ran in class on 25~November, with the code of that day. The team completed 4 of 4 sub-tasks in 256\,s
@@ -227,7 +227,7 @@ Round & What ran & Fixed on \\
 \midrule
 R1 15--16 Nov & Mid-term set, first attempt, HITL & no \\
 R2 25 Nov & Final test, official run, HITL & no \\
-R3 20 Nov--7 Dec & Re-runs after fixes: 28 HITL runs of the test-set teams and our own scenarios; harness on 22~Nov and 7~Dec & yes \\
+R3 20 Nov--7 Dec & Re-runs after fixes: 28 HITL runs of the test-set teams and our own scenarios, the R2 run included; harness on 22~Nov and 7~Dec & yes \\
 R4 17 Dec & Code of 17~Dec: all 7 official tasks, HITL, each delivery reviewed; plus an automated re-run & yes \\
 R5 18--19 Dec & \textbf{Final evaluation dataset} (10 tasks) and the mid-term set again, HITL, updated model, each delivery checked & Test~9 and mid-term yes; other nine no \\
 \bottomrule
@@ -320,7 +320,7 @@ Fund T2 & 5/5 & \checkmark & 700 (667) & After the Fund T1 re-run. 15 self-conta
 \node[left,font=\footnotesize] at (-0.05,-4.48) {R5 mid-term$^\ast$};\fill[cone] (0,-4.46) rectangle (1.950,-4.28);\node[right,font=\scriptsize,text=csub] at (1.950,-4.37) {3/6};\fill[ctwo] (0,-4.68) rectangle (2.043,-4.50);\node[right,font=\scriptsize,text=csub] at (2.043,-4.59) {22/42};
 \draw[cgrey] (0,0.3)--(0,-4.78);
 \end{tikzpicture}
-\caption{Completion rate per round. $^\ast$First attempts.}
+\caption{Completion rate per round. $^\ast$First attempts. The 28 re-runs of R3 include the R2 run.}
 \label{fig:overview}
 \end{figure}
 
@@ -364,9 +364,9 @@ Cause & Failure & Seen & Status \\
 \midrule
 \multirow{4}{=}{Verification and reporting}
  & The check was run on the wrong artefact: research notes instead of the final article, proposal or system & R4 all teams & human denied plans to add a final check \\
- & A check found errors but no step fixed them & R4 Fund T2; R5 first plans & human denied such plans (four in R5) \\
+ & A check found errors but no step fixed them & R4 Fund T2; R5 first plans & such plans denied (four in R5) \\
  & Two fact-checks passed misstated sources (reversed finding, missing quote) & R4 Newsroom & open \\
- & The final answer claims work not done or contradicts the run log (``Failures: none'', ``all rules enforced'', options ``presented above'' never posted) & R4 all teams & open \\
+ & The final answer claims work not done or contradicts the run log (``Failures: none'', ``all rules enforced'', options ``presented above'' never posted) & R4 all teams; R5 N2, F1 & open \\
 \midrule
 \multirow{4}{=}{Planning and routing}
  & The router sent a multi-step research task to one agent in all three runs (no plan, no approval) & R4 Newsroom & open \\
@@ -378,12 +378,12 @@ Cause & Failure & Seen & Status \\
  & Agents used all 40 steps before saving; the retry started from scratch & R1 Newsroom & fixed: warning, save early, retry continues \\
  & A tool silently cut pages at 20{,}000 characters; agents retried with larger limits until out of steps & R4 Newsroom & fixed 17~Dec: paging with \cmd{offset} \\
  & A retried step forgot the human's answer and asked again & R4 Newsroom & open \\
- & Long rewrites (memos of 5{,}000 words, 15--21 required changes; long test runs) ran out of steps: 40 times in R5; Fund T2's deck was never built & R5 Software, Fund & open: let an agent ask for more steps \\
+ & Long rewrites (memos of 5{,}000 words, 15--21 required changes; long test runs) ran out of steps: 40 times in R5; Fund T2's deck was never built & R5 all teams & open: let an agent ask for more steps \\
 \midrule
 \multirow{3}{=}{Tools, LLM and service}
  & Missing release tools (tag, sync); HTML blocked when a task asked for slides & R1 & fixed: \cmd{git\_tag}, \cmd{git\_pull}; HTML on request \\
  & Search throttled under parallel jobs (12--13\,s per search) & R4 & fixed 17~Dec: search API, cache, skip slow engines \\
- & Service dropped connections during long generations & R4 & not ours; retries absorbed most \\
+ & Service dropped connections during long generations & R4; R5 Fund & not ours; retries absorbed most \\
 \midrule
 Human effort & Every delete of a test database or temporary file asks for approval (21 times in R5 Test~1) & R4, R5 Software & open: exempt temporary files \\
 \bottomrule
@@ -396,7 +396,7 @@ a retry, and two force a re-plan. Another raise would only move the problem. An 
 able to ask for a few more steps.
 
 In R4 the most frequent class was task verification. Teams checked the notes instead of the article, or found errors
-that no later step fixed. Four first plans in R5 still had this problem (9, N1, F1, F2); the human denied each with one
+that no later step fixed. Four first plans in R5 still had this problem (9, N1, F1, F2); each was denied with one
 reason, and every new plan fixed it. The model's own errors (invented quotes, a misread median, a reversed finding)
 are real, and better checks would have caught several of them. That is our reading of the cases, not a measurement. In the
 terms of MAST~\cite{cemri2025mast}, a study of why multi-agent systems fail, almost all failures in the table are system
@@ -447,7 +447,7 @@ A final-dataset task took a median of 11.5 minutes of agent time: 3--7 for newsr
 fund. Over all 16 tasks the mean wall time was 1{,}377\,s, about twice that of R4, with 1.8 times as many LLM calls
 (Table~\ref{tab:time}). The updated model used more steps per sub-task, and agents often asked a colleague for an extra
 review. Most of the human wait in tasks 9 and N1 was a question or approval that the requester missed. In R4 a complete
-delivery took 285--997\,s and a revision another 394--812\,s (Figure~\ref{fig:time}).
+delivery took 285--997\,s and a revision another 380--812\,s (Figure~\ref{fig:time}).
 
 Web search was the largest single factor we could measure. With parallel jobs the free search engine throttled us to a
 median of 12.5\,s per search (319 searches), so a sub-task with 60 searches waited about 12 minutes. The course's

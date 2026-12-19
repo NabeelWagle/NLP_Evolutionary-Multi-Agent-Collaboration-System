@@ -105,7 +105,7 @@ The same from the terminal, inside `multi-agent-platform/`:
 | `multi-agent-platform/configs/` | model, step limits, approval rules, memory settings |
 | `multi-agent-platform/docs/` | report, architecture document and final test results (LaTeX sources) |
 | `multi-agent-platform/experiments/` | evaluation scripts and run logs |
-| `evaluation-exports/` | exported chats of the test runs, and the role memory after the final test (`memory_roles_2026-12-19.zip`) |
+| `evaluation-exports/` | exported chats of the test runs, and the role memory after the final test (`memory_roles_2026-12-19.zip`); [its README](evaluation-exports/README.md) says which are results and which are examples |
 | `multi-agent-platform/runtime/` | chats, files and memory on your machine (not in git) |
 
 ## Troubleshooting
