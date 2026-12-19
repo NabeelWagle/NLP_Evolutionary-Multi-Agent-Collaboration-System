@@ -183,9 +183,10 @@ workspace and blocked \IsoBlocked\ of our \IsoAttacks\ escape attempts; the Syst
 remaining gaps. Deleting or emptying a file and \cmd{git push} wait for the human. The LLM is the HKGAI API:
 \cmd{t2\_hkgai-v3\_fp8\_1m\_e7} in R1--R4 and \path{t2_deepseek-v4-1-flash-1017_fp8_1m} in R5.
 
-Most of these parts follow earlier work: agents that interleave reasoning and tool calls~\cite{yao2023react},
-role-playing teams~\cite{li2023camel,wu2023autogen,hong2024metagpt,qian2024chatdev} and memory of past
-attempts~\cite{shinn2023reflexion,zhao2024expel}.
+Most of these parts follow earlier work. The agent loop is ReAct~\cite{yao2023react}, and agents that solve a task by
+talking to each other, with a human among them, are also the idea of AutoGen~\cite{wu2023autogen}. Our lessons are
+close to Reflexion~\cite{shinn2023reflexion}, where an agent writes down what to do better on the next try, and to
+ExpeL~\cite{zhao2024expel}, which carries such insights over to new tasks.
 
 \para{Memory.} Agents with the same role id (for example every newsroom \cmd{fact\_checker}) share one file,
 \cmd{memory.jsonl}, across teams and chats. In R4 each chat still had its own; the shared file came on
@@ -589,7 +590,7 @@ its findings are corrected here.
 \label{sec:team}
 The code, the run exports and the full commit history are on GitHub:
 \url{https://github.com/NabeelWagle/NLP_Evolutionary-Multi-Agent-Collaboration-System}.
-Development ran on feature branches, merged through pull requests, from 20~Oct to 19~Dec (86 commits without merges and squash commits, Figs.~\ref{fig:short}
+Development ran on feature branches, merged through pull requests, from 20~Oct to 19~Dec (98 commits without merges and squash commits, Figs.~\ref{fig:short}
 and~\ref{fig:git}); Table~\ref{tab:timeline} gives the milestones.
 
 \para{Division of work.} We split the system at the start into four modules with agreed interfaces: core
@@ -600,20 +601,12 @@ lists the final contribution of each member.
 User names in the history: \cmd{nabeel}/\cmd{Nabeel Wagle} = Nabeel Wagle; \cmd{Thomasliu04}/\cmd{Jiayu Liu} = LIU
 Jiayu; \cmd{tguaf} = GU Tianyang; \cmd{UMJISHEN} = JI Guangning.
 
-\medskip\noindent\begin{minipage}{\columnwidth}
+\begin{figure*}[t]
 \centering
-\begin{tikzpicture}
-\fill[blue!70!cyan!85!black] (0,-0.00) rectangle (4.715,-0.32);\node[left,font=\small] at (-0.05,-0.16) {LIU Jiayu};\node[right,font=\small] at (4.715,-0.16) {41};
-\fill[blue!70!cyan!85!black] (0,-0.50) rectangle (3.680,-0.82);\node[left,font=\small] at (-0.05,-0.66) {Nabeel Wagle};\node[right,font=\small] at (3.680,-0.66) {32};
-\fill[blue!70!cyan!85!black] (0,-1.00) rectangle (1.150,-1.32);\node[left,font=\small] at (-0.05,-1.16) {GU Tianyang};\node[right,font=\small] at (1.150,-1.16) {10};
-\fill[blue!70!cyan!85!black] (0,-1.50) rectangle (0.345,-1.82);\node[left,font=\small] at (-0.05,-1.66) {JI Guangning};\node[right,font=\small] at (0.345,-1.66) {3};
-\draw (0,0.08)--(0,-1.95)--(5.1,-1.95);
-\draw (0.000,-1.95)--(0.000,-2.03) node[below,font=\footnotesize]{0};\draw (1.150,-1.95)--(1.150,-2.03) node[below,font=\footnotesize]{10};\draw (2.300,-1.95)--(2.300,-2.03) node[below,font=\footnotesize]{20};\draw (3.450,-1.95)--(3.450,-2.03) node[below,font=\footnotesize]{30};\draw (4.600,-1.95)--(4.600,-2.03) node[below,font=\footnotesize]{40};
-\node[font=\small] at (2.5,-2.65) {Commits (all branches)};
-\end{tikzpicture}
-\captionof{figure}{Commits per author up to 9564aef (19~Dec), without merges.}
+\input{fig_commits}
+\caption{Commits per person and day, 20~Oct to 19~Dec (up to 09aaa33), without merges and squash commits. Below: when each test round ran.}
 \label{fig:short}
-\end{minipage}\medskip
+\end{figure*}
 
 \medskip\noindent\begin{minipage}{\columnwidth}
 \centering\small
@@ -638,9 +631,16 @@ Period & Work and milestone \\
 
 \begin{figure*}[p]
 \centering
-\includegraphics[height=0.93\textheight]{figures/git_commit_history.pdf}
-\caption{Git history of all branches up to 9564aef (19~Dec).}
+\input{fig_log_1}
+\caption{Git history of all branches up to 09aaa33 (19~Dec), the merge of the final runs into main. Newest first. Every commit ID and pull request number links to its page on GitHub.}
 \label{fig:git}
+\end{figure*}
+
+\begin{figure*}[p]
+\centering
+\ContinuedFloat
+\input{fig_log_2}
+\caption{Git history, continued: back to the first commit on 20~Oct. To check it on GitHub: \href{https://github.com/NabeelWagle/NLP_Evolutionary-Multi-Agent-Collaboration-System/commits/main}{all commits on main}, \href{https://github.com/NabeelWagle/NLP_Evolutionary-Multi-Agent-Collaboration-System/pulls?q=is:merged}{merged pull requests}.}
 \end{figure*}
 
 % ---- last page: final contributions, then the references ----
@@ -650,26 +650,25 @@ Period & Work and milestone \\
 \captionof{table}{Final contribution of each member.}
 \label{tab:contrib}
 \setlength{\tabcolsep}{5pt}
-\begin{tabular}{@{}L{0.12\textwidth}L{0.74\textwidth}c@{}}
+\begin{tabular}{@{}L{0.12\textwidth}L{0.84\textwidth}@{}}
 \toprule
-Member & Final contribution & Commits \\
+Member & Final contribution \\
 \midrule
 Nabeel Wagle & Core runtime (LLM client, agent loop, message bus, CLI) and baseline versions of the other modules;
 bidding, clarification and plan approval; web UI, team import, run log and export; running without Docker; recovery
 from the step limit; integration. System Architecture Document and first draft of this report. Re-approval of every
-revised plan. R5 on the final evaluation dataset and the mid-term set; Final Test Results document and the R5 parts of this report. Trial with memory on and off. & 32 \\
+revised plan. R5 on the final evaluation dataset and the mid-term set; Final Test Results document and the R5 parts of this report. Trial with memory on and off. \\
 \addlinespace
 LIU Jiayu & Routing, human-in-the-loop policy, parallel waves, retry and re-planning; file hand-off between agents
 and git release fixes; connection to the course's new API gateway and search API. Evaluation tooling; R4 as the
 human requester, with the review of every delivery. Final version of this report up to R4 and update of
 the System Architecture Document. Memory shared by role, lessons from the human's feedback, visible recall and the
-memory evidence script. & 41 \\
+memory evidence script. \\
 \addlinespace
-JI Guangning & Web, file and git tools with workspace isolation; Python and pytest sandboxes; UI design improvements.
-& 3 \\
+JI Guangning & Web, file and git tools with workspace isolation; Python and pytest sandboxes; UI design improvements. \\
 \addlinespace
 GU Tianyang & Memory evolution (retrieval, usefulness scores, playbooks) and the evaluation harness; development task
-set; search fallback and file format checks; full test-case evaluation and example runs. & 10 \\
+set; search fallback and file format checks; full test-case evaluation and example runs. \\
 \bottomrule
 \end{tabular}
 \end{center}
