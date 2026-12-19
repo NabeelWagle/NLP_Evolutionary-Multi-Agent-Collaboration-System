@@ -1,0 +1,774 @@
+{
+ "runs": [
+  {
+   "task": "t01_equipment_lending",
+   "memory": "off",
+   "run": 1,
+   "correct": "correct",
+   "note": "",
+   "subtasks": [
+    4,
+    4
+   ],
+   "step_limit_stops": 1,
+   "retries": 2,
+   "replanned": false,
+   "agent_min": 13.0,
+   "llm_calls": 120,
+   "tokens": 2076834,
+   "lessons_recalled": 0
+  },
+  {
+   "task": "t01_equipment_lending",
+   "memory": "off",
+   "run": 2,
+   "correct": "correct",
+   "note": "",
+   "subtasks": [
+    4,
+    4
+   ],
+   "step_limit_stops": 2,
+   "retries": 2,
+   "replanned": false,
+   "agent_min": 26.1,
+   "llm_calls": 248,
+   "tokens": 4652028,
+   "lessons_recalled": 0
+  },
+  {
+   "task": "t01_equipment_lending",
+   "memory": "on",
+   "run": 1,
+   "correct": "correct",
+   "note": "",
+   "subtasks": [
+    4,
+    4
+   ],
+   "step_limit_stops": 0,
+   "retries": 0,
+   "replanned": false,
+   "agent_min": 15.5,
+   "llm_calls": 163,
+   "tokens": 3357029,
+   "lessons_recalled": 20
+  },
+  {
+   "task": "t01_equipment_lending",
+   "memory": "on",
+   "run": 2,
+   "correct": "correct",
+   "note": "",
+   "subtasks": [
+    4,
+    4
+   ],
+   "step_limit_stops": 1,
+   "retries": 1,
+   "replanned": false,
+   "agent_min": 16.0,
+   "llm_calls": 167,
+   "tokens": 3170400,
+   "lessons_recalled": 26
+  },
+  {
+   "task": "t02_reimbursement_claims",
+   "memory": "off",
+   "run": 1,
+   "correct": "correct",
+   "note": "",
+   "subtasks": [
+    4,
+    4
+   ],
+   "step_limit_stops": 1,
+   "retries": 1,
+   "replanned": false,
+   "agent_min": 8.9,
+   "llm_calls": 139,
+   "tokens": 2219578,
+   "lessons_recalled": 0
+  },
+  {
+   "task": "t02_reimbursement_claims",
+   "memory": "off",
+   "run": 2,
+   "correct": "correct",
+   "note": "app never shows that members are mock, README does",
+   "subtasks": [
+    4,
+    4
+   ],
+   "step_limit_stops": 4,
+   "retries": 3,
+   "replanned": false,
+   "agent_min": 23.0,
+   "llm_calls": 436,
+   "tokens": 8795602,
+   "lessons_recalled": 0
+  },
+  {
+   "task": "t02_reimbursement_claims",
+   "memory": "on",
+   "run": 1,
+   "correct": "correct",
+   "note": "",
+   "subtasks": [
+    6,
+    6
+   ],
+   "step_limit_stops": 2,
+   "retries": 2,
+   "replanned": false,
+   "agent_min": 20.2,
+   "llm_calls": 305,
+   "tokens": 5894840,
+   "lessons_recalled": 44
+  },
+  {
+   "task": "t02_reimbursement_claims",
+   "memory": "on",
+   "run": 2,
+   "correct": "correct",
+   "note": "",
+   "subtasks": [
+    5,
+    5
+   ],
+   "step_limit_stops": 1,
+   "retries": 1,
+   "replanned": false,
+   "agent_min": 21.6,
+   "llm_calls": 258,
+   "tokens": 5909142,
+   "lessons_recalled": 33
+  },
+  {
+   "task": "t05_portfolio_adjustment",
+   "memory": "off",
+   "run": 1,
+   "correct": "partial",
+   "note": "three options instead of the two asked for; says the current portfolio cannot fund tuition under stress (it can, by selling)",
+   "subtasks": [
+    4,
+    4
+   ],
+   "step_limit_stops": 1,
+   "retries": 1,
+   "replanned": false,
+   "agent_min": 19.2,
+   "llm_calls": 169,
+   "tokens": 4970659,
+   "lessons_recalled": 0
+  },
+  {
+   "task": "t05_portfolio_adjustment",
+   "memory": "off",
+   "run": 2,
+   "correct": "correct",
+   "note": "",
+   "subtasks": [
+    4,
+    4
+   ],
+   "step_limit_stops": 1,
+   "retries": 1,
+   "replanned": false,
+   "agent_min": 18.9,
+   "llm_calls": 206,
+   "tokens": 5305213,
+   "lessons_recalled": 0
+  },
+  {
+   "task": "t05_portfolio_adjustment",
+   "memory": "on",
+   "run": 1,
+   "correct": "correct",
+   "note": "",
+   "subtasks": [
+    6,
+    6
+   ],
+   "step_limit_stops": 2,
+   "retries": 2,
+   "replanned": false,
+   "agent_min": 42.7,
+   "llm_calls": 481,
+   "tokens": 9782879,
+   "lessons_recalled": 60
+  },
+  {
+   "task": "t05_portfolio_adjustment",
+   "memory": "on",
+   "run": 2,
+   "correct": "correct",
+   "note": "",
+   "subtasks": [
+    6,
+    6
+   ],
+   "step_limit_stops": 1,
+   "retries": 1,
+   "replanned": false,
+   "agent_min": 37.3,
+   "llm_calls": 407,
+   "tokens": 8133773,
+   "lessons_recalled": 60
+  },
+  {
+   "task": "t07_workshop_registration",
+   "memory": "off",
+   "run": 1,
+   "correct": "correct",
+   "note": "mock label only at first start and in README",
+   "subtasks": [
+    4,
+    4
+   ],
+   "step_limit_stops": 4,
+   "retries": 1,
+   "replanned": false,
+   "agent_min": 27.8,
+   "llm_calls": 544,
+   "tokens": 10884646,
+   "lessons_recalled": 0
+  },
+  {
+   "task": "t07_workshop_registration",
+   "memory": "off",
+   "run": 2,
+   "correct": "correct",
+   "note": "",
+   "subtasks": [
+    5,
+    5
+   ],
+   "step_limit_stops": 2,
+   "retries": 2,
+   "replanned": false,
+   "agent_min": 13.1,
+   "llm_calls": 289,
+   "tokens": 5513225,
+   "lessons_recalled": 0
+  },
+  {
+   "task": "t07_workshop_registration",
+   "memory": "on",
+   "run": 1,
+   "correct": "correct",
+   "note": "app correct; separate QA sign-off and release packaging not finished (final answer says so)",
+   "subtasks": [
+    4,
+    8
+   ],
+   "step_limit_stops": 2,
+   "retries": 1,
+   "replanned": true,
+   "agent_min": 27.8,
+   "llm_calls": 447,
+   "tokens": 9293114,
+   "lessons_recalled": 46
+  },
+  {
+   "task": "t07_workshop_registration",
+   "memory": "on",
+   "run": 2,
+   "correct": "correct",
+   "note": "",
+   "subtasks": [
+    4,
+    4
+   ],
+   "step_limit_stops": 0,
+   "retries": 0,
+   "replanned": false,
+   "agent_min": 14.1,
+   "llm_calls": 123,
+   "tokens": 2389620,
+   "lessons_recalled": 21
+  }
+ ],
+ "plans": [
+  {
+   "task": "t01_equipment_lending",
+   "memory": "off",
+   "plan": 1,
+   "plan_feedback_lessons": 0,
+   "checks_final_file": true,
+   "applies_findings": false
+  },
+  {
+   "task": "t01_equipment_lending",
+   "memory": "off",
+   "plan": 2,
+   "plan_feedback_lessons": 0,
+   "checks_final_file": true,
+   "applies_findings": false
+  },
+  {
+   "task": "t01_equipment_lending",
+   "memory": "off",
+   "plan": 3,
+   "plan_feedback_lessons": 0,
+   "checks_final_file": true,
+   "applies_findings": false
+  },
+  {
+   "task": "t01_equipment_lending",
+   "memory": "on",
+   "plan": 1,
+   "plan_feedback_lessons": 0,
+   "checks_final_file": true,
+   "applies_findings": false
+  },
+  {
+   "task": "t01_equipment_lending",
+   "memory": "on",
+   "plan": 2,
+   "plan_feedback_lessons": 0,
+   "checks_final_file": false,
+   "applies_findings": true
+  },
+  {
+   "task": "t01_equipment_lending",
+   "memory": "on",
+   "plan": 3,
+   "plan_feedback_lessons": 0,
+   "checks_final_file": true,
+   "applies_findings": false
+  },
+  {
+   "task": "t02_reimbursement_claims",
+   "memory": "off",
+   "plan": 1,
+   "plan_feedback_lessons": 0,
+   "checks_final_file": true,
+   "applies_findings": false
+  },
+  {
+   "task": "t02_reimbursement_claims",
+   "memory": "off",
+   "plan": 2,
+   "plan_feedback_lessons": 0,
+   "checks_final_file": true,
+   "applies_findings": false
+  },
+  {
+   "task": "t02_reimbursement_claims",
+   "memory": "off",
+   "plan": 3,
+   "plan_feedback_lessons": 0,
+   "checks_final_file": false,
+   "applies_findings": true
+  },
+  {
+   "task": "t02_reimbursement_claims",
+   "memory": "on",
+   "plan": 1,
+   "plan_feedback_lessons": 0,
+   "checks_final_file": true,
+   "applies_findings": false
+  },
+  {
+   "task": "t02_reimbursement_claims",
+   "memory": "on",
+   "plan": 2,
+   "plan_feedback_lessons": 0,
+   "checks_final_file": true,
+   "applies_findings": false
+  },
+  {
+   "task": "t02_reimbursement_claims",
+   "memory": "on",
+   "plan": 3,
+   "plan_feedback_lessons": 0,
+   "checks_final_file": true,
+   "applies_findings": false
+  },
+  {
+   "task": "t03_campus_accessibility",
+   "memory": "off",
+   "plan": 1,
+   "plan_feedback_lessons": 0,
+   "checks_final_file": false,
+   "applies_findings": false
+  },
+  {
+   "task": "t03_campus_accessibility",
+   "memory": "off",
+   "plan": 2,
+   "plan_feedback_lessons": 0,
+   "checks_final_file": true,
+   "applies_findings": false
+  },
+  {
+   "task": "t03_campus_accessibility",
+   "memory": "off",
+   "plan": 3,
+   "plan_feedback_lessons": 0,
+   "checks_final_file": false,
+   "applies_findings": true
+  },
+  {
+   "task": "t03_campus_accessibility",
+   "memory": "on",
+   "plan": 1,
+   "plan_feedback_lessons": 2,
+   "checks_final_file": true,
+   "applies_findings": true
+  },
+  {
+   "task": "t03_campus_accessibility",
+   "memory": "on",
+   "plan": 2,
+   "plan_feedback_lessons": 2,
+   "checks_final_file": true,
+   "applies_findings": false
+  },
+  {
+   "task": "t03_campus_accessibility",
+   "memory": "on",
+   "plan": 3,
+   "plan_feedback_lessons": 2,
+   "checks_final_file": true,
+   "applies_findings": true
+  },
+  {
+   "task": "t04_hall_housing_fact_check",
+   "memory": "off",
+   "plan": 1,
+   "plan_feedback_lessons": 0,
+   "checks_final_file": false,
+   "applies_findings": false
+  },
+  {
+   "task": "t04_hall_housing_fact_check",
+   "memory": "off",
+   "plan": 2,
+   "plan_feedback_lessons": 0,
+   "checks_final_file": false,
+   "applies_findings": false
+  },
+  {
+   "task": "t04_hall_housing_fact_check",
+   "memory": "off",
+   "plan": 3,
+   "plan_feedback_lessons": 0,
+   "checks_final_file": true,
+   "applies_findings": false
+  },
+  {
+   "task": "t04_hall_housing_fact_check",
+   "memory": "on",
+   "plan": 1,
+   "plan_feedback_lessons": 2,
+   "checks_final_file": true,
+   "applies_findings": true
+  },
+  {
+   "task": "t04_hall_housing_fact_check",
+   "memory": "on",
+   "plan": 2,
+   "plan_feedback_lessons": 2,
+   "checks_final_file": true,
+   "applies_findings": true
+  },
+  {
+   "task": "t04_hall_housing_fact_check",
+   "memory": "on",
+   "plan": 3,
+   "plan_feedback_lessons": 2,
+   "checks_final_file": true,
+   "applies_findings": true
+  },
+  {
+   "task": "t05_portfolio_adjustment",
+   "memory": "off",
+   "plan": 1,
+   "plan_feedback_lessons": 0,
+   "checks_final_file": false,
+   "applies_findings": false
+  },
+  {
+   "task": "t05_portfolio_adjustment",
+   "memory": "off",
+   "plan": 2,
+   "plan_feedback_lessons": 0,
+   "checks_final_file": false,
+   "applies_findings": false
+  },
+  {
+   "task": "t05_portfolio_adjustment",
+   "memory": "off",
+   "plan": 3,
+   "plan_feedback_lessons": 0,
+   "checks_final_file": false,
+   "applies_findings": false
+  },
+  {
+   "task": "t05_portfolio_adjustment",
+   "memory": "on",
+   "plan": 1,
+   "plan_feedback_lessons": 3,
+   "checks_final_file": true,
+   "applies_findings": true
+  },
+  {
+   "task": "t05_portfolio_adjustment",
+   "memory": "on",
+   "plan": 2,
+   "plan_feedback_lessons": 3,
+   "checks_final_file": true,
+   "applies_findings": true
+  },
+  {
+   "task": "t05_portfolio_adjustment",
+   "memory": "on",
+   "plan": 3,
+   "plan_feedback_lessons": 3,
+   "checks_final_file": true,
+   "applies_findings": true
+  },
+  {
+   "task": "t06_retirement_withdrawals",
+   "memory": "off",
+   "plan": 1,
+   "plan_feedback_lessons": 0,
+   "checks_final_file": false,
+   "applies_findings": false
+  },
+  {
+   "task": "t06_retirement_withdrawals",
+   "memory": "off",
+   "plan": 2,
+   "plan_feedback_lessons": 0,
+   "checks_final_file": false,
+   "applies_findings": false
+  },
+  {
+   "task": "t06_retirement_withdrawals",
+   "memory": "off",
+   "plan": 3,
+   "plan_feedback_lessons": 0,
+   "checks_final_file": false,
+   "applies_findings": false
+  },
+  {
+   "task": "t06_retirement_withdrawals",
+   "memory": "on",
+   "plan": 1,
+   "plan_feedback_lessons": 3,
+   "checks_final_file": true,
+   "applies_findings": true
+  },
+  {
+   "task": "t06_retirement_withdrawals",
+   "memory": "on",
+   "plan": 2,
+   "plan_feedback_lessons": 3,
+   "checks_final_file": true,
+   "applies_findings": true
+  },
+  {
+   "task": "t06_retirement_withdrawals",
+   "memory": "on",
+   "plan": 3,
+   "plan_feedback_lessons": 3,
+   "checks_final_file": false,
+   "applies_findings": true
+  },
+  {
+   "task": "t07_workshop_registration",
+   "memory": "off",
+   "plan": 1,
+   "plan_feedback_lessons": 0,
+   "checks_final_file": true,
+   "applies_findings": false
+  },
+  {
+   "task": "t07_workshop_registration",
+   "memory": "off",
+   "plan": 2,
+   "plan_feedback_lessons": 0,
+   "checks_final_file": true,
+   "applies_findings": false
+  },
+  {
+   "task": "t07_workshop_registration",
+   "memory": "off",
+   "plan": 3,
+   "plan_feedback_lessons": 0,
+   "checks_final_file": true,
+   "applies_findings": false
+  },
+  {
+   "task": "t07_workshop_registration",
+   "memory": "on",
+   "plan": 1,
+   "plan_feedback_lessons": 0,
+   "checks_final_file": true,
+   "applies_findings": false
+  },
+  {
+   "task": "t07_workshop_registration",
+   "memory": "on",
+   "plan": 2,
+   "plan_feedback_lessons": 0,
+   "checks_final_file": true,
+   "applies_findings": false
+  },
+  {
+   "task": "t07_workshop_registration",
+   "memory": "on",
+   "plan": 3,
+   "plan_feedback_lessons": 0,
+   "checks_final_file": true,
+   "applies_findings": false
+  },
+  {
+   "task": "t08_lost_and_found",
+   "memory": "off",
+   "plan": 1,
+   "plan_feedback_lessons": 0,
+   "checks_final_file": true,
+   "applies_findings": false
+  },
+  {
+   "task": "t08_lost_and_found",
+   "memory": "off",
+   "plan": 2,
+   "plan_feedback_lessons": 0,
+   "checks_final_file": true,
+   "applies_findings": false
+  },
+  {
+   "task": "t08_lost_and_found",
+   "memory": "off",
+   "plan": 3,
+   "plan_feedback_lessons": 0,
+   "checks_final_file": false,
+   "applies_findings": true
+  },
+  {
+   "task": "t08_lost_and_found",
+   "memory": "on",
+   "plan": 1,
+   "plan_feedback_lessons": 0,
+   "checks_final_file": true,
+   "applies_findings": false
+  },
+  {
+   "task": "t08_lost_and_found",
+   "memory": "on",
+   "plan": 2,
+   "plan_feedback_lessons": 0,
+   "checks_final_file": true,
+   "applies_findings": false
+  },
+  {
+   "task": "t08_lost_and_found",
+   "memory": "on",
+   "plan": 3,
+   "plan_feedback_lessons": 0,
+   "checks_final_file": true,
+   "applies_findings": false
+  },
+  {
+   "task": "t09_reusable_cups_fact_check",
+   "memory": "off",
+   "plan": 1,
+   "plan_feedback_lessons": 0,
+   "checks_final_file": true,
+   "applies_findings": true
+  },
+  {
+   "task": "t09_reusable_cups_fact_check",
+   "memory": "off",
+   "plan": 2,
+   "plan_feedback_lessons": 0,
+   "checks_final_file": false,
+   "applies_findings": true
+  },
+  {
+   "task": "t09_reusable_cups_fact_check",
+   "memory": "off",
+   "plan": 3,
+   "plan_feedback_lessons": 0,
+   "checks_final_file": false,
+   "applies_findings": false
+  },
+  {
+   "task": "t09_reusable_cups_fact_check",
+   "memory": "on",
+   "plan": 1,
+   "plan_feedback_lessons": 1,
+   "checks_final_file": true,
+   "applies_findings": true
+  },
+  {
+   "task": "t09_reusable_cups_fact_check",
+   "memory": "on",
+   "plan": 2,
+   "plan_feedback_lessons": 1,
+   "checks_final_file": true,
+   "applies_findings": true
+  },
+  {
+   "task": "t09_reusable_cups_fact_check",
+   "memory": "on",
+   "plan": 3,
+   "plan_feedback_lessons": 1,
+   "checks_final_file": true,
+   "applies_findings": true
+  },
+  {
+   "task": "t10_clinic_cost_briefing",
+   "memory": "off",
+   "plan": 1,
+   "plan_feedback_lessons": 0,
+   "checks_final_file": false,
+   "applies_findings": false
+  },
+  {
+   "task": "t10_clinic_cost_briefing",
+   "memory": "off",
+   "plan": 2,
+   "plan_feedback_lessons": 0,
+   "checks_final_file": false,
+   "applies_findings": true
+  },
+  {
+   "task": "t10_clinic_cost_briefing",
+   "memory": "off",
+   "plan": 3,
+   "plan_feedback_lessons": 0,
+   "checks_final_file": false,
+   "applies_findings": true
+  },
+  {
+   "task": "t10_clinic_cost_briefing",
+   "memory": "on",
+   "plan": 1,
+   "plan_feedback_lessons": 2,
+   "checks_final_file": true,
+   "applies_findings": true
+  },
+  {
+   "task": "t10_clinic_cost_briefing",
+   "memory": "on",
+   "plan": 2,
+   "plan_feedback_lessons": 2,
+   "checks_final_file": true,
+   "applies_findings": true
+  },
+  {
+   "task": "t10_clinic_cost_briefing",
+   "memory": "on",
+   "plan": 3,
+   "plan_feedback_lessons": 2,
+   "checks_final_file": true,
+   "applies_findings": true
+  }
+ ]
+}

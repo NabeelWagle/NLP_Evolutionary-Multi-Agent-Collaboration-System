@@ -7,7 +7,7 @@ evolution. Two kinds of evaluation exist; both record the same core metrics auto
 | | A. Test-case runs (mid / final test set) | B. Harness runs (`mas eval`) |
 |---|---|---|
 | Input | a role file + tasks posted in order to the same group | JSONL tasks with automatic checks |
-| Human | a real person answers questions and approvals | `AutoHuman` (approves, answers from a list) |
+| Human | the requester answers questions and approvals in the UI | `AutoHuman` (approves, answers from a list) |
 | Run by | web UI (or `mas chat`) | `mas eval <file>` |
 | Output | `export/<time>/` with `metrics.md`, `transcript.md`, outputs, memory | `evaluation/results/<time>/report.md`, `results.json` |
 
@@ -42,7 +42,7 @@ Every request is a line in `runtime/teams/<team>/logs/runs.jsonl`:
 | `kind` | `team` (planned by the team), `direct` (`@agent`), `dm` (private chat), `crash` |
 | `success` | team: every sub-task succeeded (possibly after a retry, or replaced by a successful re-plan); direct/DM: the agent finished with success |
 | `crashed` | an unexpected error escaped the request workflow; handled sub-task failures are not fatal crashes |
-| `subtasks_total`, `subtasks_succeeded` | sub-tasks in the final plan and how many succeeded |
+| `subtasks_total`, `subtasks_succeeded` | all sub-tasks of the run, with failed ones and those added by a re-plan, and how many succeeded |
 | `duration_s` | wall clock from the request to the final answer |
 | `human_wait_s` | time the agents were waiting for the human's answers / approvals |
 | `agent_time_s` | `duration_s − human_wait_s`: the system's own execution time |

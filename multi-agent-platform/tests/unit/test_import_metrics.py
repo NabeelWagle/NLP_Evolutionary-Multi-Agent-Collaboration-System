@@ -62,7 +62,7 @@ def test_build_team_picks_coordinator_tools_and_limits():
     tools = {a["id"]: a["tools"] for a in team["agents"]}
     assert "run_python" in tools["analyst"] and "web_search" in tools["writer"]
     assert "git_push" not in tools["writer"] and "delete_file" not in tools["analyst"]
-    assert team["runtime"]["max_agent_steps"] == 40
+    assert team["runtime"]["max_agent_steps"] == 60
 
 
 def test_agents_command_does_not_require_llm(settings, monkeypatch, capsys):

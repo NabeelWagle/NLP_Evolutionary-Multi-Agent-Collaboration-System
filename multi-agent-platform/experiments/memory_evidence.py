@@ -49,7 +49,9 @@ def collect(runtime: Path) -> tuple[list[dict], dict[str, dict]]:
                 "human": 0, "origins": defaultdict(int)})
             for item in meta.get("lessons", []):
                 row["recalls"] += 1
-                row["other"] += int(not item.get("same_chat"))
+                # Imported teams log without a chat id, so same_chat is False even for their own earlier steps.
+                own_step = not here.get("chat") and item.get("team") == here.get("team")
+                row["other"] += int(not item.get("same_chat") and not own_step)
                 row["failure"] += int(bool(item.get("from_failure")))
                 row["human"] += int(bool(item.get("human_feedback")))
                 if not item.get("same_chat"):

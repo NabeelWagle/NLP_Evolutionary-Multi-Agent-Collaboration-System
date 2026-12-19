@@ -32,7 +32,7 @@ CODE_TOOLS = ["run_python", "run_tests"]   # every agent: code runs in its own g
 # only the risky tools depend on the role (whole-word starts)
 BUILDER_WORDS = re.compile(r"\b(developer|programmer|coder|software engineer)", re.I)
 GIT_WORDS = re.compile(r"\b(release|version|deploy|devops|repositor|git\b)", re.I)
-LIMITS = {"llm": {"max_tokens": 16000, "timeout_s": 300}, "runtime": {"max_agent_steps": 40},
+LIMITS = {"llm": {"max_tokens": 16000, "timeout_s": 300}, "runtime": {"max_agent_steps": 60},
           "sandbox": {"python_timeout_s": 120, "pytest_timeout_s": 180}}
 
 EXTRACT_PROMPT = """This document defines a team of AI agents. Extract the team title and, for every agent in the

@@ -1,0 +1,237 @@
+% ARIN5202 final project: Final Test Results (mid-term test set and the 10-task final evaluation dataset)
+% Build:  tectonic main.tex
+\documentclass[10pt,a4paper]{article}
+\usepackage[a4paper,margin=2cm]{geometry}
+\usepackage{newtxtext,newtxmath}
+\usepackage[T1]{fontenc}
+\usepackage{array,booktabs,xcolor,amsmath,microtype,enumitem,graphicx,tikz}
+\usepackage[font=footnotesize,labelfont=bf]{caption}
+\usepackage[breaklinks=true,colorlinks,linkcolor=blue!60!black,urlcolor=blue!60!black]{hyperref}
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+\newcolumntype{R}{>{\raggedleft\arraybackslash}p{0.9cm}}
+\setlist{itemsep=1pt,topsep=2pt,leftmargin=*}
+\newcommand{\cmd}[1]{\texttt{\small #1}}
+\newcommand{\para}[1]{\smallskip\noindent\textbf{#1}\;}
+\input{figures}
+\newcommand{\ok}{\textcolor{green!50!black}{yes}}
+\newcommand{\no}{\textcolor{red!70!black}{no}}
+\newcommand{\pt}{\textcolor{orange!85!black}{partial}}
+\newcommand{\fail}{\textcolor{red!70!black}{\textbf{failed}}}
+\newcommand{\pass}{\textcolor{green!45!black}{\textbf{passed}}}
+
+\title{\Large\bfseries Final Test Results\\[3pt]
+\normalsize\mdseries Evolutionary Multi-Agent Collaboration System, ARIN5202, HKUST \quad$\cdot$\quad runs of 18--19~December~2026}
+\author{\normalsize Nabeel Wagle \qquad LIU Jiayu \qquad JI Guangning \qquad GU Tianyang}
+\date{}
+
+\setlength{\emergencystretch}{3em}
+\begin{document}
+\maketitle
+\vspace{-1.5em}
+
+\begin{center}{\large\bfseries Test cases passed: 9/10 final dataset, 5/6 mid-term}\end{center}
+
+\begin{table}[h]
+\centering\small
+\caption{Result of each task. N, S, F: Newsroom, Software and Fund mid-term tasks.}
+\label{tab:res}
+\begin{tabular}{@{}L{4.2cm}L{2.6cm}L{9.2cm}@{}}
+\toprule
+Task & Result & What the check found\\
+\midrule
+\textbf{9 Reusable cups} & \pass & Verdict \emph{Misleading}; every break-even figure right\\
+\midrule
+1 Equipment lending & \pt & All 4 rules and the restart test pass; the mock labels were never shipped\\
+2 Reimbursement claims & \pass & All 4 rules and the restart test pass\\
+3 Campus accessibility & \pass & Facts right; the lead is slightly imprecise about the ground floor\\
+4 Hall housing & \pass & Verdict \emph{Misleading}; figures right, 2{,}080 students without a place\\
+5 Portfolio adjustment & \pass & All figures right\\
+6 Retirement withdrawals & \pass & Our own simulation gives the same figures\\
+7 Workshop registration & \pass & All 4 rules and the restart test pass\\
+8 Lost and found & \pass & All 4 rules and the restart test pass\\
+10 Clinic costs & \pass & No error found\\
+\midrule
+N1 AI on campus & \pass{} (corrected) & Article and newsletter were too long; cut on request\\
+N2 AI-detector claim & \pass{} (corrected) & First run stopped before the final fact-check\\
+S1 Booking system & \pass{} (corrected) & Privacy hole closed on request; then 20/20 checks pass\\
+S2 Usage dashboard & \pass & All figures match\\
+F1 Investment proposal & \pass{} (corrected) & Wrong fee and tax figures, corrected on request\\
+F2 Semiconductor slides & \fail & No deck, also not after the follow-up\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[h!]
+\centering
+\resizebox{\textwidth}{!}{\taskfigure}
+\caption{Time, memory and step-limit stops per task, corrections included.}
+\label{fig:tasks}
+\end{figure}
+
+\clearpage
+\section{Test 9, reusable cups}
+\label{sec:t09}
+\begin{table}[h]
+\centering\small
+\caption{Test~9: expected and delivered.}
+\label{tab:t09}
+\begin{tabular}{@{}L{7.2cm}L{7.6cm}c@{}}
+\toprule
+Expected & Delivered & Correct\\
+\midrule
+Mug $2.0/(0.11-0.02)=22.2$, so 23 uses & 23 uses & \ok\\
+Steel $6.0/0.05=120$ (hot), $6.0/0.10=60$ (cold) & 120 and 60 uses, ``no combined figure'' & \ok\\
+Poll median 40 is self-selected ($n=120$); only the mug breaks even within it & Same; adds that the poll does not
+name the cup or wash & \ok\\
+Water and waste kept apart from emissions & Separate section & \ok\\
+``Always'' is wrong: Misleading or Mostly false & \textbf{Misleading} (five-point scale) & \ok\\
+400--500 words; 80--120-word social post; marked as mock & 409 words (494 with the table); 109 words; marked & \ok\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\noindent The plan behind this result was the second one. In the first, the fact-checker verified its own memo and
+nobody checked the article, so the human denied it. The second plan checked the memo, the draft and the final file.
+
+\section{What went wrong}
+\begin{table}[h]
+\centering\small
+\caption{Problems in the 22 requests.}
+\label{tab:fail}
+\begin{tabular}{@{}L{4.1cm}L{2.2cm}L{9.7cm}@{}}
+\toprule
+Problem & Count & Where\\
+\midrule
+Step limit reached & 40 stops & 10 of 16 tasks (Figure~\ref{fig:tasks}). F2: changes to two memos of about 5{,}000
+words never finished, so no deck\\
+Fix not shipped & 2 tasks & 1: mock labels only in the developer's copy. F1: corrected files not in the manager's copy at first\\
+First plan without a useful final check & 4 plans & 9, N1, F1, F2. Each denied once; every new plan added the check\\
+Wrong final summary & 2 answers & N2 described N1's article; F1 said no risk review existed\\
+Connection to the LLM lost & 8 min & F1: 3 steps failed, then a re-plan\\
+Approvals for deleting own temporary files & 31 requests & 1 (21), 7 (5), 8 (4), 6 (1)\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\clearpage
+\section{With and without memory}
+\label{sec:mem}
+With memory, first plans in newsroom and fund were better and agents hit the step limit less often, but the runs took
+longer. That comes from a separate set of runs on 19~December, which do not change the 9/10 and 5/6. They used a trial version
+with one change: in the runs above only the agents read their lessons, and in the trial the planner read the
+coordinator's lessons too. We fixed the rules first. Before each run we removed every lesson learned in that same task.
+Plans were approved automatically, no correction was sent, and we judged plans and deliveries without knowing whether
+memory was on.
+
+\begin{table}[h]
+\centering\small
+\caption{First plans, three per task and setting. Good: somebody other than the author checks the final file, and a step applies
+what a check finds.}
+\label{tab:memplan}
+\begin{tabular}{@{}lcc@{}}
+\toprule
+Good first plans & Memory on & Memory off\\
+\midrule
+Newsroom (Tests 3, 4, 9, 10) & \textbf{11/12} & 1/12\\
+Fund (Tests 5, 6) & \textbf{5/6} & 0/6\\
+Software (Tests 1, 2, 7, 8) & 0/12 & 0/12\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[h]
+\centering\small
+\setlength{\tabcolsep}{4.5pt}
+\caption{Full runs, two per task and setting (sums).}
+\label{tab:memrun}
+\begin{tabular}{@{}lcccccccccc@{}}
+\toprule
+ & \multicolumn{2}{c}{Correct} & \multicolumn{2}{c}{Step-limit stops} & \multicolumn{2}{c}{Retries} & \multicolumn{2}{c}{Agent min} & \multicolumn{2}{c@{}}{LLM calls}\\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(lr){6-7}\cmidrule(lr){8-9}\cmidrule(l){10-11}
+Memory & on & off & on & off & on & off & on & off & on & off\\
+\midrule
+1 Equipment lending & 2/2 & 2/2 & 1 & 3 & 1 & 4 & 32 & 39 & 330 & 368\\
+2 Reimbursement claims & 2/2 & 2/2 & 3 & 5 & 3 & 4 & 42 & 32 & 563 & 575\\
+5 Portfolio adjustment & 2/2 & 1/2 & 3 & 2 & 3 & 2 & 80 & 38 & 888 & 375\\
+7 Workshop registration & 2/2 & 2/2 & 2 & 6 & 1 & 3 & 42 & 41 & 570 & 833\\
+\midrule
+Total & 8/8 & 7/8 & \textbf{9} & 16 & \textbf{8} & 13 & 195 & \textbf{150} & 2{,}351 & \textbf{2{,}151}\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\noindent In newsroom and fund, 16 of 18 first plans were good with memory, against 1 of 18 without
+(Table~\ref{tab:memplan}). Their coordinators had saved our feedback on denied plans. The software coordinator had none,
+and its plans did not improve.
+
+The full runs (Table~\ref{tab:memrun}) had 9 step-limit stops against 16 and 8 retries against 13, better in three of the
+four tasks and slightly worse in Test~5. They took 195 minutes against 150. Nearly all of the difference is again Test~5,
+where the plans had 6 steps instead of 4 because of the added checks.
+
+We cannot say that memory improved the final work: 8 of 8 deliveries were correct with it and 7 of 8 without. The one
+miss offered three options where the task asked for two and wrongly said the current portfolio could not pay the tuition.
+In Test~1 all four apps follow the rules, and the one that labels its mock data most clearly was made without memory.
+With two runs per setting these are observations, not statistics. One Test~7 answer also revealed its sub-task count, so
+that check was not fully blind.
+
+\section{How we ran and counted}
+Each task ran once on one machine, so another run could give a different result. The code was commit \cmd{66f3cd7} and
+the LLM \path{t2_deepseek-v4-1-flash-1017_fp8_1m}, the course's updated model. We posted the tasks in the web UI,
+answered the questions, approved the plans and checked the deliveries, under rules set beforehand: answer only from the
+task text or the mid-term standard answers, deny a plan only with one concrete reason, send at most one correction. No
+code changed between tasks, but the step limit did: 40 for N1 and N2, 60 for every later task. Role memory was empty
+before N1. The mid-term tasks of each type ran first, so the final-dataset teams could recall their lessons.
+
+A task is \emph{passed} when we checked the final delivery against the task and found it correct, and \emph{corrected}
+when that took one correction. \emph{Partial} does not count as passed. In the last table, \emph{Done} is the run's own
+flag and \emph{Correct} is our check after that request. In total 81 of 116 sub-tasks completed, with 26 retries, 40
+step-limit stops and 601 lessons recalled (287 from other teams). The long human wait in 9 and N1 is mostly a question or
+approval that the requester missed.
+
+\noindent{\small Answers, denials, corrections and checks for every request: \path{multi-agent-platform/experiments/final_runs_notes.md}. Exported chats: \path{evaluation-exports/}. Memory runs: \path{multi-agent-platform/experiments/results/memory_onoff.md}.}
+
+\clearpage
+\section{Every request}
+\begin{table}[h!]
+\centering\footnotesize
+\setlength{\tabcolsep}{3.2pt}
+\caption{All 22 requests. D = denied, A = approved. Times in minutes.}
+\label{tab:all}
+\begin{tabular}{L{3.3cm}cccrrrrrcL{3.6cm}}
+\toprule
+Request & Plan & Done & Sub & Retr. & Wall & Wait & Agent & Calls & Correct & Note\\
+\midrule
+\multicolumn{11}{l}{\textit{Final test}}\\
+Test 9 Reusable cups & D$^\dagger$,A & \ok & 6/6 & 0 & 39.3 & 32.3 & 7.0 & 124 & \ok & plan denied once\\
+\midrule
+\multicolumn{11}{l}{\textit{Final dataset, Tests 1--8 and 10 (a new team for each)}}\\
+Test 1 Equipment lending & A & \ok & 4/4 & 1 & 43.4 & 3.2 & 40.2 & 540 & \pt & 4 rules + restart pass; items not labelled mock\\
+\quad correction (mock labels) & A & \no & 2/6 & 2 & 25.2 & 2.7 & 22.5 & 331 & \pt & labels done in dev copy, not shipped\\
+Test 2 Reimbursement claims & A & \ok & 4/6 & 3 & 21.7 & 1.1 & 20.6 & 461 & \ok & re-planned; 4 rules + restart pass\\
+Test 3 Accessibility & A & \ok & 4/4 & 0 & 3.6 & 0.7 & 2.9 & 56 & \ok & --\\
+Test 4 Hall housing & A & \ok & 4/4 & 0 & 4.5 & 0.4 & 4.1 & 79 & \ok & --\\
+Test 5 Portfolio adjustment & A & \ok & 6/7 & 1 & 22.5 & 0.4 & 22.0 & 294 & \ok & re-planned (word limit); all figures correct\\
+Test 6 Retirement withdrawals & A & \ok & 4/4 & 0 & 15.6 & 0.7 & 14.9 & 207 & \ok & own simulation gives the same figures\\
+Test 7 Workshop registration & A & \ok & 4/4 & 2 & 23.0 & 1.7 & 21.3 & 327 & \ok & 4 rules + restart pass\\
+Test 8 Lost and found & A & \ok & 4/4 & 0 & 9.7 & 1.7 & 8.1 & 131 & \ok & 4 rules + restart pass\\
+Test 10 Clinic costs & A & \ok & 4/4 & 0 & 6.3 & 0.4 & 5.9 & 92 & \ok & --\\
+\midrule
+\multicolumn{11}{l}{\textit{Mid-term tasks (N Newsroom, S Software, F Fund; one chat per team)}}\\
+N1 AI on campus & D,A & \ok & 6/6 & 1 & 25.3 & 11.1 & 14.2 & 276 & \no & plan denied once; length correction\\
+\quad correction (length) & -- & \no & 0/1 & 0 & 2.1 & 0.0 & 2.1 & 43 & \ok & step limit hit, file fixed\\
+N2 AI-detector claim & A & \no & 4/8 & 2 & 19.4 & 0.6 & 18.8 & 338 & \no & summary described N1\\
+\quad correction (finish check) & A & \ok & 4/4 & 2 & 11.7 & 0.3 & 11.3 & 251 & \ok & --\\
+S1 Booking system & A & \no & 3/8 & 2 & 40.4 & 1.9 & 38.5 & 535 & \no & honest ``not ready''; privacy hole open\\
+\quad follow-up (privacy, finish) & A & \ok & 3/3 & 2 & 15.8 & 0.5 & 15.2 & 288 & \ok & 20/20 checks pass\\
+S2 Usage dashboard & A & \ok & 3/3 & 2 & 15.2 & 0.8 & 14.4 & 266 & \ok & all figures match\\
+F1 Investment proposal & D,A & \ok & 4/8 & 2 & 40.8 & 0.8 & 40.0 & 243 & \no & plan denied once; service outage, re-planned; wrong fee and tax figures\\
+\quad correction (figures, final check) & A & \ok & 4/4 & 0 & 31.7 & 0.2 & 31.5 & 319 & \ok & risk signed off the final files\\
+F2 Semiconductor slides & D,A & \no & 2/9 & 2 & 36.4 & 0.9 & 35.6 & 521 & \no & plan denied once; risk review hit step limit 4 times; no deck\\
+\quad follow-up (finish the deck) & D,A & \no & 2/9 & 2 & 19.3 & 0.6 & 18.7 & 383 & \no & memo rewrite hit step limit 4 times; honest ``no deck''\\
+\bottomrule
+\end{tabular}
+
+\smallskip\raggedright\footnotesize $^\dagger$The approval timed out (counted as a denial); the requester then gave the reason.
+\end{table}
+
+\end{document}

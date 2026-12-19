@@ -1,0 +1,516 @@
+<!doctype html><html><head><meta charset="utf-8"><title>ARIN5202 Final Presentation</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300..700&family=Inter:wght@400;600&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+* { margin: 0 }
+html, body { background: #F7F5F0; overflow-x: hidden }
+body { font: 32px/1.2 sans-serif }
+body > section { width: 1920px !important; height: 1080px !important; overflow: hidden !important; box-sizing: border-box !important; position: relative; isolation: isolate; border-bottom: 6px solid #E7E1D4 }
+section[hidden], aside, noscript { display: none !important }
+h1 { font-size: 96px; font-weight: 600 } h2 { font-size: 64px; font-weight: 600 } h3 { font-size: 44px; font-weight: 600 }
+x-shape, x-icon { display: block }
+x-shape { background: #6FA8DC }
+table { border-collapse: collapse } th, td { padding: .35em .6em; border-bottom: 2px solid #DDD7CA; text-align: left }
+:root {
+  --navy: #14213D;
+  --paper: #F7F5F0;
+  --card: #FFFDF8;
+  --line: #DDD7CA;
+  --ink: #4A5568;
+  --orange: #E07A2F;
+  --orange-text: #A84A0C;
+  --blue: #2F6FB0;
+  --mist: #C9D3E3;
+}
+body { font-family: 'Inter', Arial, sans-serif; color: var(--navy); }
+section {
+  padding: 128px 128px 160px;
+  background: var(--paper);
+  color: var(--navy);
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 48px;
+}
+section.dark { background: var(--navy); color: var(--paper); }
+h1 { font-family: 'Space Grotesk', Arial, sans-serif; font-size: 112px; font-weight: 700; line-height: 1.05; }
+h2 { font-family: 'Space Grotesk', Arial, sans-serif; font-size: 72px; font-weight: 700; line-height: 1.1; }
+h3 { font-family: 'Space Grotesk', Arial, sans-serif; font-size: 36px; font-weight: 700; line-height: 1.2; }
+p { font-size: 32px; line-height: 1.4; color: var(--ink); }
+.dark p { color: var(--mist); }
+.dark h1, .dark h2, .dark h3 { color: var(--paper); }
+.eyebrow { font-size: 24px; font-weight: 600; letter-spacing: 3px; color: var(--orange-text); }
+.dark .eyebrow { color: #F4A261; }
+.lead { font-size: 40px; color: var(--navy); }
+.dark .lead { color: var(--paper); }
+
+.foot {
+  position: absolute; left: 128px; bottom: 64px; width: 1664px;
+  display: flex; justify-content: space-between;
+}
+.foot p { font-size: 24px; color: var(--ink); }
+.dark .foot p { color: var(--mist); }
+.foot .time { font-weight: 600; color: var(--orange-text); }
+.dark .foot .time { color: #F4A261; }
+
+.flow { display: flex; align-items: stretch; gap: 12px; }
+.step {
+  flex: 1; background: var(--card); border: 2px solid var(--line); border-radius: 20px;
+  padding: 28px 22px; display: flex; flex-direction: column; gap: 12px;
+}
+.step .n { font-family: 'Space Grotesk', Arial, sans-serif; font-size: 40px; font-weight: 700; color: var(--orange-text); }
+.step h3 { font-size: 30px; }
+.step p { font-size: 24px; line-height: 1.35; }
+.step.hot { background: var(--navy); border-color: var(--navy); }
+.step.hot h3 { color: var(--paper); }
+.step.hot .n { color: #F4A261; }
+.step.hot .body { color: var(--mist); }
+.arrow { display: flex; align-items: center; }
+
+.note {
+  background: #FBEBDD; border-radius: 16px; padding: 24px 32px;
+}
+.note p { font-size: 28px; color: var(--navy); }
+
+.hub { display: flex; align-items: center; gap: 24px; flex: 1; }
+.side { flex: 1; display: flex; flex-direction: column; gap: 24px; }
+.part {
+  background: var(--card); border: 2px solid var(--line); border-radius: 20px;
+  padding: 28px 32px; display: flex; flex-direction: column; gap: 10px;
+}
+.part h3 { font-size: 32px; }
+.part p { font-size: 26px; }
+.core {
+  background: var(--navy); border-radius: 28px; padding: 48px 40px;
+  display: flex; flex-direction: column; align-items: center; gap: 16px; width: 440px;
+  box-sizing: border-box;
+}
+.core h3 { color: var(--paper); font-size: 44px; text-align: center; }
+.core p { color: var(--mist); font-size: 28px; text-align: center; }
+
+.stats { display: flex; gap: 32px; }
+.stat {
+  flex: 1; background: var(--card); border: 2px solid var(--line); border-radius: 24px;
+  padding: 36px 40px; display: flex; flex-direction: column; gap: 8px;
+}
+.stat .num { font-family: 'Space Grotesk', Arial, sans-serif; font-size: 96px; font-weight: 700; line-height: 1; color: var(--orange-text); }
+.stat .label { font-size: 28px; color: var(--ink); }
+.stat.hot { background: var(--orange); border-color: var(--orange); }
+.stat.hot .num, .stat.hot .label { color: var(--navy); }
+
+.chips { display: flex; gap: 24px; }
+.chip {
+  flex: 1; background: var(--card); border: 2px solid var(--line); border-radius: 16px; padding: 24px 28px;
+  display: flex; align-items: center; gap: 16px;
+}
+.chip p { font-size: 28px; color: var(--navy); }
+
+.blank {
+  flex: 1; border: 4px dashed #C9C0AE; border-radius: 24px; padding: 32px 40px;
+  display: flex; flex-direction: column; gap: 16px; background: #FBF9F4;
+}
+.blank .label { font-size: 24px; font-weight: 600; letter-spacing: 2px; color: var(--orange-text); }
+.blank .fill { font-size: 32px; color: #8A8478; }
+
+.cols { display: flex; gap: 32px; flex: 1; }
+.col {
+  flex: 1; border-radius: 24px; padding: 36px; display: flex; flex-direction: column; gap: 24px;
+  background: var(--card); border: 2px solid var(--line);
+}
+.col .tag { font-size: 24px; font-weight: 600; letter-spacing: 2px; }
+.col .item { font-size: 30px; color: var(--navy); }
+.tag.good { color: #1E7A4C; }
+.tag.bad { color: #B4321F; }
+.tag.learn { color: var(--blue); }
+
+/* ---- hero cover ---- */
+section.hero { background: var(--paper); flex-direction: row; gap: 64px; padding: 112px 128px 112px; }
+.hero-text { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 40px; }
+.hero h1 { font-size: 88px; line-height: 1.05; color: var(--navy); }
+.hero h1 .hl { color: var(--orange-text); }
+.hero .lead { font-size: 34px; color: var(--ink); }
+.kpis { display: flex; gap: 48px; }
+.kpi { display: flex; flex-direction: column; gap: 4px; }
+.kpi .v { font-family: 'Space Grotesk', Arial, sans-serif; font-size: 64px; font-weight: 700; line-height: 1; color: var(--orange-text); }
+.kpi .k { font-size: 24px; color: var(--ink); }
+.mono { font-family: 'JetBrains Mono', 'Courier New', monospace; }
+.net { position: relative; width: 640px; height: 856px; }
+.net .nl { position: absolute; width: 200px; text-align: center; font-size: 24px; color: var(--navy); }
+.net .nl.you { color: var(--navy); font-weight: 600; }
+
+/* ---- architecture ---- */
+section.archs { background: var(--paper); gap: 28px; padding: 96px 128px 128px; }
+.archs h2 { font-size: 60px; }
+.arch { display: flex; gap: 32px; flex: 1; }
+.stack { flex: 1; display: flex; flex-direction: column; gap: 12px; }
+.layer {
+  border: 2px solid var(--line); border-radius: 20px; background: var(--card);
+  padding: 20px 28px; display: flex; flex-direction: column; gap: 14px;
+}
+.layer .lname { font-family: 'JetBrains Mono', 'Courier New', monospace; font-size: 24px; letter-spacing: 2px; color: var(--orange-text); }
+.layer.human { flex-direction: row; align-items: center; justify-content: space-between; background: var(--orange); border-color: var(--orange); }
+.layer.human .lname { color: var(--navy); }
+.layer.human p { font-size: 28px; color: var(--navy); }
+.row { display: flex; gap: 12px; align-items: center; }
+.node {
+  flex: 1; border: 2px solid var(--line); border-radius: 14px; background: #F1EDE4; padding: 14px 16px;
+  display: flex; flex-direction: column; gap: 4px;
+}
+.node h3 { font-size: 28px; color: var(--navy); }
+.node .sub { font-size: 24px; color: var(--ink); }
+.node.key { border-color: var(--orange); }
+.down { display: flex; justify-content: center; }
+.agent { flex: 1; border: 2px solid var(--line); border-radius: 14px; background: #F1EDE4; padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; }
+.agent h3 { font-size: 26px; color: var(--navy); }
+.agent.coord { border-color: var(--orange); }
+.tags { display: flex; gap: 8px; }
+.tags p { font-family: 'JetBrains Mono', 'Courier New', monospace; font-size: 24px; color: var(--blue); }
+.svc { width: 400px; display: flex; flex-direction: column; gap: 12px; }
+.svc .lname { font-family: 'JetBrains Mono', 'Courier New', monospace; font-size: 24px; letter-spacing: 2px; color: var(--orange-text); }
+.svc .node { flex: 1; padding: 10px 16px; gap: 2px; background: var(--card); justify-content: center; }
+.fillv { flex: 1; justify-content: center; }
+.archs .mini { top: 64px; }
+
+/* ---- in-class results ---- */
+.ic { display: flex; gap: 40px; flex: 1; }
+.ic-stats { width: 660px; display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+.ic-stats .stat.sm .num { font-size: 64px; white-space: nowrap; }
+.ictab th, .ictab td { text-align: left; }
+.ic-out { flex: 1; display: flex; flex-direction: column; gap: 22px; background: var(--card); border: 2px solid var(--line); border-radius: 24px; padding: 32px 36px; }
+.verdict { display: flex; gap: 24px; align-items: center; }
+.vpill { background: var(--orange); color: var(--navy); font-family: 'Space Grotesk', Arial, sans-serif; font-weight: 700; font-size: 40px; padding: 10px 26px; border-radius: 16px; white-space: nowrap; }
+.vtext { flex: 1; font-size: 28px; color: var(--navy); line-height: 1.3; }
+.ictab { font-size: 26px; color: var(--navy); }
+.verdict.big { background: var(--card); border: 2px solid var(--line); border-radius: 24px; padding: 40px 48px; gap: 40px; }
+.verdict.big .vpill { font-size: 56px; padding: 14px 36px; }
+.verdict.big .vtext { font-size: 40px; }
+.icnote { font-size: 24px; color: var(--ink); }
+
+/* ---- reflection, in depth ---- */
+section.rf { gap: 32px; padding: 112px 128px 160px; }
+.rf .col { padding: 28px 32px; gap: 18px; }
+.cbar { width: 72px; height: 8px; border-radius: 4px; }
+.good-c .cbar { background: #1E7A4C; }
+.bad-c .cbar { background: #B4321F; }
+.learn-c .cbar { background: #2F6FB0; }
+.ri { display: flex; flex-direction: column; gap: 4px; }
+.ri h3 { font-size: 30px; color: var(--navy); }
+.ri p { font-size: 24px; line-height: 1.35; }
+.mono-i { font-family: 'JetBrains Mono', 'Courier New', monospace; color: var(--orange-text); }
+.fillv .row { flex: 1; align-items: stretch; }
+.fillv .row x-shape { align-self: center; }
+.fillv .node, .fillv .agent { justify-content: center; }
+
+/* ---- recurring motif: mini agent network, lit nodes = progress ---- */
+.mini { position: absolute; left: 1632px; top: 96px; width: 160px; height: 160px; }
+.names { font-size: 26px; color: var(--navy); font-weight: 600; letter-spacing: 1px; }
+
+/* ---- staged sequence (request path) ---- */
+.seq { animation: rise 500ms ease-out both; animation-delay: calc(var(--i) * 150ms + 300ms); }
+.formula { display: flex; align-items: center; gap: 24px; margin-top: 4px; }
+.code {
+  font-family: 'JetBrains Mono', 'Courier New', monospace; font-size: 24px; color: var(--orange-text);
+  background: #F6E7D8; border-radius: 10px; padding: 6px 14px; align-self: flex-start;
+}
+.fnote { font-size: 24px; color: var(--ink); }
+
+/* ---- mid-test chart ---- */
+section.mt { gap: 28px; padding: 96px 128px 160px; }
+.stat.sm { padding: 20px 32px; gap: 4px; }
+.stat.sm .num { font-size: 72px; }
+.stat.sm .label { font-size: 26px; }
+.mtrow { display: flex; gap: 40px; flex: 1; }
+.bars { flex: 1.25; display: flex; flex-direction: column; gap: 12px; justify-content: space-between; }
+.end h1 { font-size: 144px; }
+.blabel-h { font-size: 24px; font-weight: 600; letter-spacing: 2px; color: var(--orange-text); }
+.bar-row { display: flex; align-items: center; gap: 16px; }
+.bname { width: 330px; font-size: 26px; color: var(--navy); }
+.track { flex: 1; height: 40px; display: flex; background: #EFEAE0; border-radius: 10px; overflow: hidden; }
+.bfill { flex: 1; background: var(--navy); border-radius: 10px; transform-origin: left center; }
+.bfill.warn { background: var(--orange); border-radius: 10px 0px 0px 10px; }
+.dropped {
+  border: 3px dashed var(--orange); border-radius: 0px 10px 10px 0px; box-sizing: border-box;
+  display: flex; align-items: center; justify-content: center;
+}
+.dropped p { font-size: 24px; color: var(--orange-text); font-weight: 600; }
+.bval { width: 64px; font-size: 28px; font-weight: 700; color: var(--navy); font-family: 'Space Grotesk', Arial, sans-serif; }
+.bval.warnv { color: var(--orange-text); }
+.grow { animation: grow 700ms ease-out both; animation-delay: calc(var(--i) * 110ms + 250ms); }
+@keyframes grow { from { transform: scaleX(0.02); } to { transform: scaleX(1); } }
+.why { flex: 1; display: flex; flex-direction: column; gap: 14px; background: var(--card); border: 2px solid var(--line); border-radius: 20px; padding: 24px 28px; }
+.wi { display: flex; gap: 18px; align-items: flex-start; }
+.wn {
+  width: 44px; height: 44px; border-radius: 22px; background: var(--orange); color: var(--navy);
+  font-family: 'Space Grotesk', Arial, sans-serif; font-weight: 700; font-size: 26px; text-align: center; line-height: 44px;
+}
+.wt { flex: 1; display: flex; flex-direction: column; gap: 2px; }
+.wt h3 { font-size: 28px; }
+.wt p { font-size: 24px; line-height: 1.3; }
+
+.fade-in { animation: rise 600ms ease-out both; }
+.d1 { animation-delay: 100ms; }
+.d2 { animation-delay: 250ms; }
+.d3 { animation-delay: 400ms; }
+.d4 { animation-delay: 550ms; }
+.d5 { animation-delay: 700ms; }
+.d6 { animation-delay: 850ms; }
+@keyframes rise { from { opacity: 0; transform: translate(0px, 24px); } to { opacity: 1; transform: translate(0px, 0px); } }
+.rf .ri h3{font-size:32px}.rf .ri p{font-size:27px;line-height:1.35}</style>
+<script>
+function fit(){ document.body.style.zoom = (document.documentElement.clientWidth / 1920).toString(); }
+addEventListener('load', fit); addEventListener('resize', fit);
+addEventListener('keydown', function(e){
+  var s=[].slice.call(document.querySelectorAll('body > section')); var z=parseFloat(document.body.style.zoom)||1;
+  var i=Math.round(scrollY/((1080+6)*z)); var n=null;
+  if(e.key==='ArrowRight'||e.key==='ArrowDown'||e.key==='PageDown'||e.key===' ') n=Math.min(i+1,s.length-1);
+  if(e.key==='ArrowLeft'||e.key==='ArrowUp'||e.key==='PageUp') n=Math.max(i-1,0);
+  if(n!==null){ e.preventDefault(); scrollTo({top:n*(1080+6)*z, behavior:'smooth'}); }
+});
+</script>
+</head><body>
+<section id="cover" class="hero" data-transition="fade">
+<div class="hero-text">
+<p class="eyebrow">ARIN5202 · EVOLUTIONARY MULTI-AGENT COLLABORATION</p>
+<h1>A team of AI agents<br>that <span class="hl">plans, asks</span><br>and <span class="hl">delivers</span></h1>
+<p class="lead">Any team from one role file. The human stays in charge.</p>
+<p class="names">Nabeel Wagle · LIU Jiayu · JI Guangning · GU Tianyang</p>
+<div class="kpis">
+<div class="kpi"><p class="v">9/10</p><p class="k">final tasks passed</p></div>
+<div class="kpi"><p class="v">5/6</p><p class="k">mid-test tasks passed</p></div>
+<div class="kpi"><p class="v">16</p><p class="k">real tools</p></div>
+<div class="kpi"><p class="v">198</p><p class="k">unit tests</p></div>
+</div>
+</div>
+<div class="net fade-in d2">
+<svg width="640" height="856" viewBox="0 0 640 856" aria-label="Network of six agents connected to the human at the centre" style="position:absolute;left:0;top:0;">
+<g stroke="#CFC7B6" stroke-width="2" stroke-dasharray="6 8" fill="none">
+<path d="M530 428 L425 610 L215 610 L110 428 L215 246 L425 246 Z"/>
+</g>
+<g stroke="#E07A2F" stroke-width="3" stroke-opacity="0.7">
+<line x1="320" y1="428" x2="530" y2="428"/><line x1="320" y1="428" x2="425" y2="610"/><line x1="320" y1="428" x2="215" y2="610"/>
+<line x1="320" y1="428" x2="110" y2="428"/><line x1="320" y1="428" x2="215" y2="246"/><line x1="320" y1="428" x2="425" y2="246"/>
+</g>
+<g fill="#2F6FB0" fill-opacity="0.45">
+<circle cx="590" cy="380" r="7"/><circle cx="600" cy="470" r="5"/><circle cx="470" cy="680" r="6"/><circle cx="380" cy="690" r="5"/>
+<circle cx="170" cy="690" r="6"/><circle cx="60" cy="470" r="7"/><circle cx="50" cy="380" r="5"/><circle cx="160" cy="170" r="6"/>
+<circle cx="260" cy="160" r="5"/><circle cx="480" cy="170" r="6"/><circle cx="380" cy="150" r="5"/><circle cx="560" cy="300" r="5"/>
+</g>
+<circle cx="320" cy="428" r="96" fill="#E07A2F" fill-opacity="0.14"/>
+<circle cx="320" cy="428" r="64" fill="#E07A2F"/>
+<g fill="#FFFDF8" stroke="#2F6FB0" stroke-width="3">
+<circle cx="530" cy="428" r="36"/><circle cx="425" cy="610" r="36"/><circle cx="215" cy="610" r="36"/>
+<circle cx="110" cy="428" r="36"/><circle cx="215" cy="246" r="36"/><circle cx="425" cy="246" r="36"/>
+</g>
+<circle cx="215" cy="246" r="36" fill="#FFFDF8" stroke="#E07A2F" stroke-width="4"/>
+</svg>
+<p class="nl you" style="left:220px;top:412px;">You</p>
+<p class="nl" style="left:115px;top:178px;">coordinator</p>
+<p class="nl" style="left:325px;top:178px;">researcher</p>
+<p class="nl" style="left:430px;top:474px;">builder</p>
+<p class="nl" style="left:325px;top:656px;">tester</p>
+<p class="nl" style="left:115px;top:656px;">writer</p>
+<p class="nl" style="left:10px;top:474px;">reviewer</p>
+</div>
+</section>
+<section id="flow" class="archs">
+<svg class="mini" width="160" height="160" viewBox="0 0 160 160" aria-label="Progress marker: part 1 of 6">
+<g stroke-width="3"><line x1="80" y1="80" x2="52" y2="31.5" stroke="#E07A2F"/><line x1="80" y1="80" x2="108" y2="31.5" stroke="#CFC7B6"/><line x1="80" y1="80" x2="136" y2="80" stroke="#CFC7B6"/><line x1="80" y1="80" x2="108" y2="128.5" stroke="#CFC7B6"/><line x1="80" y1="80" x2="52" y2="128.5" stroke="#CFC7B6"/><line x1="80" y1="80" x2="24" y2="80" stroke="#CFC7B6"/></g>
+<circle cx="80" cy="80" r="15" fill="#E07A2F"/>
+<g stroke-width="3"><circle cx="52" cy="31.5" r="11" fill="#E07A2F" stroke="#E07A2F"/><circle cx="108" cy="31.5" r="11" fill="#FFFDF8" stroke="#2F6FB0"/><circle cx="136" cy="80" r="11" fill="#FFFDF8" stroke="#2F6FB0"/><circle cx="108" cy="128.5" r="11" fill="#FFFDF8" stroke="#2F6FB0"/><circle cx="52" cy="128.5" r="11" fill="#FFFDF8" stroke="#2F6FB0"/><circle cx="24" cy="80" r="11" fill="#FFFDF8" stroke="#2F6FB0"/></g>
+</svg>
+<p class="eyebrow">METHOD · 1 OF 2</p>
+<h2>Plan, bid, approve, execute</h2>
+<div class="arch">
+<div class="stack">
+<div class="layer human fade-in d1"><p class="lname">HUMAN</p><p>Web UI · group chat · private DMs · approvals</p></div>
+<div class="down"><x-shape kind="arrow-down" style="width:24px;height:32px;background:#F4A261;"></x-shape></div>
+<div class="layer fillv fade-in d2">
+<p class="lname">ORCHESTRATION</p>
+<div class="row">
+<div class="node seq" style="--i:1;"><h3>1 Clarify</h3><p class="sub">asks 1–3 questions</p></div>
+<x-shape kind="arrow-right" style="width:28px;height:18px;background:#6FA8DC;"></x-shape>
+<div class="node seq" style="--i:2;"><h3>2 Plan</h3><p class="sub">JSON: 1–6 steps + deps</p></div>
+<x-shape kind="arrow-right" style="width:28px;height:18px;background:#6FA8DC;"></x-shape>
+<div class="node key seq" style="--i:3;"><h3>3 Bid</h3><p class="sub">agents score 0–10</p></div>
+<x-shape kind="arrow-right" style="width:28px;height:18px;background:#6FA8DC;"></x-shape>
+<div class="node seq" style="--i:4;"><h3>4 Approve</h3><p class="sub">every version, up to 3</p></div>
+<x-shape kind="arrow-right" style="width:28px;height:18px;background:#6FA8DC;"></x-shape>
+<div class="node seq" style="--i:5;"><h3>5 Execute</h3><p class="sub">≤3 in parallel, retry</p></div>
+</div>
+<div class="formula seq" style="--i:6;"><p class="code">winner = argmax(bid + 0.5·[planner’s pick])</p><p class="fnote">bids overruled the planner 7 times out of 116 in the final runs</p></div>
+</div>
+<div class="down"><x-shape kind="arrow-down" style="width:24px;height:32px;background:#F4A261;"></x-shape></div>
+<div class="layer fillv fade-in d3">
+<p class="lname">AGENTS · ONE PER ROLE (E.G. NEWSROOM)</p>
+<div class="row">
+<div class="agent coord"><h3>chief_editor</h3><div class="tags"><p>coordinator</p></div></div>
+<div class="agent"><h3>reporter</h3><div class="tags"><p>tools</p><p>·</p><p>memory</p></div></div>
+<div class="agent"><h3>fact_checker</h3><div class="tags"><p>tools</p><p>·</p><p>memory</p></div></div>
+<div class="agent"><h3>editor</h3><div class="tags"><p>tools</p><p>·</p><p>memory</p></div></div>
+</div>
+</div>
+</div>
+</div>
+</section>
+<section id="agent">
+<svg class="mini" width="160" height="160" viewBox="0 0 160 160" aria-label="Progress marker: part 2 of 6">
+<g stroke-width="3"><line x1="80" y1="80" x2="52" y2="31.5" stroke="#E07A2F"/><line x1="80" y1="80" x2="108" y2="31.5" stroke="#E07A2F"/><line x1="80" y1="80" x2="136" y2="80" stroke="#CFC7B6"/><line x1="80" y1="80" x2="108" y2="128.5" stroke="#CFC7B6"/><line x1="80" y1="80" x2="52" y2="128.5" stroke="#CFC7B6"/><line x1="80" y1="80" x2="24" y2="80" stroke="#CFC7B6"/></g>
+<circle cx="80" cy="80" r="15" fill="#E07A2F"/>
+<g stroke-width="3"><circle cx="52" cy="31.5" r="11" fill="#E07A2F" stroke="#E07A2F"/><circle cx="108" cy="31.5" r="11" fill="#E07A2F" stroke="#E07A2F"/><circle cx="136" cy="80" r="11" fill="#FFFDF8" stroke="#2F6FB0"/><circle cx="108" cy="128.5" r="11" fill="#FFFDF8" stroke="#2F6FB0"/><circle cx="52" cy="128.5" r="11" fill="#FFFDF8" stroke="#2F6FB0"/><circle cx="24" cy="80" r="11" fill="#FFFDF8" stroke="#2F6FB0"/></g>
+</svg>
+<p class="eyebrow">METHOD · 2 OF 2</p>
+<h2>Safety and memory</h2>
+<div class="hub">
+<div class="side">
+<div class="part fade-in d1"><h3>Human approval</h3><p>delete, push or emptying a file asks first</p><p class="code">ToolGateway.dispatch()</p></div>
+<div class="part fade-in d2"><h3>Isolation</h3><p>own folder, no shell; Docker is stronger</p><p class="code">sys.addaudithook(hook)</p></div>
+</div>
+<div class="arrow"><x-shape kind="arrow-right" style="width:48px;height:26px;background:#6FA8DC;"></x-shape></div>
+<div class="core fade-in d3"><x-icon name="Users" style="width:72px;height:72px;color:#F4A261;"></x-icon><h3>Agent</h3><p>think → tool → check<br>60 steps · warning at 55</p></div>
+<div class="arrow"><x-shape kind="arrow-left" style="width:48px;height:26px;background:#6FA8DC;"></x-shape></div>
+<div class="side">
+<div class="part fade-in d4"><h3>Evolving memory</h3><p>lessons and human feedback, shared by role; recalls are shown</p><p class="code">u = (helped+1)/(uses+2)</p></div>
+<div class="part fade-in d5"><h3>16 real tools</h3><p>web · files · Python · tests · git</p></div>
+</div>
+</div>
+<div class="foot"><p>Risky = delete, push, empty a file, or HTML you didn’t ask for</p><p class="time">Method · 1 min</p></div>
+</section>
+<section id="midtest" class="mt">
+<svg class="mini" width="160" height="160" viewBox="0 0 160 160" aria-label="Progress marker: part 3 of 6">
+<g stroke-width="3"><line x1="80" y1="80" x2="52" y2="31.5" stroke="#E07A2F"/><line x1="80" y1="80" x2="108" y2="31.5" stroke="#E07A2F"/><line x1="80" y1="80" x2="136" y2="80" stroke="#E07A2F"/><line x1="80" y1="80" x2="108" y2="128.5" stroke="#CFC7B6"/><line x1="80" y1="80" x2="52" y2="128.5" stroke="#CFC7B6"/><line x1="80" y1="80" x2="24" y2="80" stroke="#CFC7B6"/></g>
+<circle cx="80" cy="80" r="15" fill="#E07A2F"/>
+<g stroke-width="3"><circle cx="52" cy="31.5" r="11" fill="#E07A2F" stroke="#E07A2F"/><circle cx="108" cy="31.5" r="11" fill="#E07A2F" stroke="#E07A2F"/><circle cx="136" cy="80" r="11" fill="#E07A2F" stroke="#E07A2F"/><circle cx="108" cy="128.5" r="11" fill="#FFFDF8" stroke="#2F6FB0"/><circle cx="52" cy="128.5" r="11" fill="#FFFDF8" stroke="#2F6FB0"/><circle cx="24" cy="80" r="11" fill="#FFFDF8" stroke="#2F6FB0"/></g>
+</svg>
+<p class="eyebrow">MID-TEST RESULTS</p>
+<h2>3 scenarios, 6 tasks</h2>
+<div class="stats">
+<div class="stat sm hot fade-in d1"><p class="num">5 / 6</p><p class="label">tasks fully completed</p></div>
+<div class="stat sm fade-in d2"><p class="num">90%</p><p class="label">sub-tasks delivered (27 / 30)</p></div>
+<div class="stat sm fade-in d3"><p class="num">~9 min</p><p class="label">agent time per task</p></div>
+</div>
+<div class="mtrow">
+<div class="bars">
+<p class="blabel-h">SUB-TASKS DELIVERED, PER TASK</p>
+<div class="bar-row"><p class="bname">Software · Booking</p><div class="track"><div class="bfill grow" style="--i:1;"></div></div><p class="bval">5/5</p></div>
+<div class="bar-row"><p class="bname">Software · Dashboard</p><div class="track"><div class="bfill grow" style="--i:2;"></div></div><p class="bval">4/4</p></div>
+<div class="bar-row"><p class="bname">Newsroom · Report</p><div class="track"><div class="bfill warn grow" style="--i:3;flex:6;"></div><div class="dropped" style="flex:3;"><p>3 dropped</p></div></div><p class="bval warnv">6/9</p></div>
+<div class="bar-row"><p class="bname">Newsroom · Fact-check</p><div class="track"><div class="bfill grow" style="--i:4;"></div></div><p class="bval">4/4</p></div>
+<div class="bar-row"><p class="bname">Fund · Proposal</p><div class="track"><div class="bfill grow" style="--i:5;"></div></div><p class="bval">4/4</p></div>
+<div class="bar-row"><p class="bname">Fund · HTML slides</p><div class="track"><div class="bfill grow" style="--i:6;"></div></div><p class="bval">4/4</p></div>
+</div>
+<div class="why fade-in d4">
+<p class="blabel-h">WHY NEWSROOM TASK 1 WAS PARTIAL</p>
+<div class="wi"><p class="wn">1</p><div class="wt"><h3>Step limit</h3><p>Editor used all 40 steps twice, trimming a 990-word draft</p></div></div>
+<div class="wi"><p class="wn">2</p><div class="wt"><h3>Re-plan cap</h3><p>Only 3 sub-tasks kept: newsletter, posts, review dropped</p></div></div>
+<div class="wi"><p class="wn">3</p><div class="wt"><h3>Work not counted</h3><p>An early newsletter draft stayed in the reporter’s folder</p></div></div>
+</div>
+</div>
+<div class="foot"><p>Software · Newsroom · Securities fund · first run, 15–16 Nov</p><p class="time">1 min</p></div>
+</section>
+<section id="inclass">
+<svg class="mini" width="160" height="160" viewBox="0 0 160 160" aria-label="Progress marker: part 4 of 6">
+<g stroke-width="3"><line x1="80" y1="80" x2="52" y2="31.5" stroke="#E07A2F"/><line x1="80" y1="80" x2="108" y2="31.5" stroke="#E07A2F"/><line x1="80" y1="80" x2="136" y2="80" stroke="#E07A2F"/><line x1="80" y1="80" x2="108" y2="128.5" stroke="#E07A2F"/><line x1="80" y1="80" x2="52" y2="128.5" stroke="#CFC7B6"/><line x1="80" y1="80" x2="24" y2="80" stroke="#CFC7B6"/></g>
+<circle cx="80" cy="80" r="15" fill="#E07A2F"/>
+<g stroke-width="3"><circle cx="52" cy="31.5" r="11" fill="#E07A2F" stroke="#E07A2F"/><circle cx="108" cy="31.5" r="11" fill="#E07A2F" stroke="#E07A2F"/><circle cx="136" cy="80" r="11" fill="#E07A2F" stroke="#E07A2F"/><circle cx="108" cy="128.5" r="11" fill="#E07A2F" stroke="#E07A2F"/><circle cx="52" cy="128.5" r="11" fill="#FFFDF8" stroke="#2F6FB0"/><circle cx="24" cy="80" r="11" fill="#FFFDF8" stroke="#2F6FB0"/></g>
+</svg>
+<p class="eyebrow">REQUIRED QUESTION · TEST 9 · FINAL RESULT</p>
+<h2>Reusable-cup fact-check</h2>
+<div class="stats">
+<div class="stat hot fade-in d1"><p class="num">6 / 6</p><p class="label">sub-tasks delivered</p></div>
+<div class="stat fade-in d2"><p class="num">7 min</p><p class="label">agent time</p></div>
+<div class="stat fade-in d3"><p class="num">0</p><p class="label">retries</p></div>
+</div>
+<div class="verdict big fade-in d4"><p class="vpill">Misleading</p><p class="vtext">A mug pays off after 23 uses, a steel cup after 120 (hot wash) or 60 (cold wash). “Always” is wrong.</p></div>
+<div class="foot"><p>Final run, 18 Dec · For comparison, in class on 25 Nov: Half-True, 4/4 sub-tasks, 2.5 min of agent time</p><p class="time">1 min</p></div>
+</section>
+<section id="final" class="mt">
+<svg class="mini" width="160" height="160" viewBox="0 0 160 160" aria-label="Progress marker: part 4 of 6, continued">
+<g stroke-width="3"><line x1="80" y1="80" x2="52" y2="31.5" stroke="#E07A2F"/><line x1="80" y1="80" x2="108" y2="31.5" stroke="#E07A2F"/><line x1="80" y1="80" x2="136" y2="80" stroke="#E07A2F"/><line x1="80" y1="80" x2="108" y2="128.5" stroke="#E07A2F"/><line x1="80" y1="80" x2="52" y2="128.5" stroke="#E07A2F"/><line x1="80" y1="80" x2="24" y2="80" stroke="#CFC7B6"/></g>
+<circle cx="80" cy="80" r="15" fill="#E07A2F"/>
+<g stroke-width="3"><circle cx="52" cy="31.5" r="11" fill="#E07A2F" stroke="#E07A2F"/><circle cx="108" cy="31.5" r="11" fill="#E07A2F" stroke="#E07A2F"/><circle cx="136" cy="80" r="11" fill="#E07A2F" stroke="#E07A2F"/><circle cx="108" cy="128.5" r="11" fill="#E07A2F" stroke="#E07A2F"/><circle cx="52" cy="128.5" r="11" fill="#FFFDF8" stroke="#E07A2F"/><circle cx="24" cy="80" r="11" fill="#FFFDF8" stroke="#2F6FB0"/></g>
+</svg>
+<p class="eyebrow">FINAL TEST RESULTS · 18–19 DEC</p>
+<h2>The 10 final tasks, and the mid-test again</h2>
+<div class="stats">
+<div class="stat sm hot fade-in d1"><p class="num">10 / 10</p><p class="label">final tasks completed, first try</p></div>
+<div class="stat sm fade-in d2"><p class="num">9 / 10</p><p class="label">correct with no correction</p></div>
+<div class="stat sm fade-in d3"><p class="num">11.5 min</p><p class="label">median agent time per task</p></div>
+<div class="stat sm fade-in d4"><p class="num">287</p><p class="label">of 601 recalled lessons came from other teams</p></div>
+</div>
+<div class="mtrow">
+<div class="bars">
+<p class="blabel-h">CORRECT RESULTS, PER GROUP</p>
+<div class="bar-row"><p class="bname">Final · Newsroom</p><div class="track"><div class="bfill grow" style="--i:1;"></div></div><p class="bval">4/4</p></div>
+<div class="bar-row"><p class="bname">Final · Software</p><div class="track"><div class="bfill warn grow" style="--i:2;flex:3;"></div><div class="dropped" style="flex:1;"><p>partial</p></div></div><p class="bval warnv">3/4</p></div>
+<div class="bar-row"><p class="bname">Final · Fund</p><div class="track"><div class="bfill grow" style="--i:3;"></div></div><p class="bval">2/2</p></div>
+<div class="bar-row"><p class="bname">Mid-test, after 1 fix</p><div class="track"><div class="bfill warn grow" style="--i:4;flex:5;"></div><div class="dropped" style="flex:1;"><p>failed</p></div></div><p class="bval warnv">5/6</p></div>
+</div>
+<div class="why fade-in d5">
+<p class="blabel-h">WHAT STILL WENT WRONG</p>
+<div class="wi"><p class="wn">1</p><div class="wt"><h3>Step limit</h3><p>40 sub-task attempts ran out of steps; Fund Task 2 never built its deck</p></div></div>
+<div class="wi"><p class="wn">2</p><div class="wt"><h3>Fix not shipped</h3><p>Test 1’s mock labels were fixed in the developer’s copy only</p></div></div>
+<div class="wi"><p class="wn">3</p><div class="wt"><h3>Weak first plans</h3><p>4 first plans skipped a real final check and were denied; the new plans added it</p></div></div>
+</div>
+</div>
+<div class="foot"><p>Course’s 10-task final dataset + mid-test set · updated model · one run per task</p><p class="time">1 min</p></div>
+</section>
+<section id="reflect" class="rf">
+<svg class="mini" width="160" height="160" viewBox="0 0 160 160" aria-label="Progress marker: part 5 of 6">
+<g stroke-width="3"><line x1="80" y1="80" x2="52" y2="31.5" stroke="#E07A2F"/><line x1="80" y1="80" x2="108" y2="31.5" stroke="#E07A2F"/><line x1="80" y1="80" x2="136" y2="80" stroke="#E07A2F"/><line x1="80" y1="80" x2="108" y2="128.5" stroke="#E07A2F"/><line x1="80" y1="80" x2="52" y2="128.5" stroke="#E07A2F"/><line x1="80" y1="80" x2="24" y2="80" stroke="#CFC7B6"/></g>
+<circle cx="80" cy="80" r="15" fill="#E07A2F"/>
+<g stroke-width="3"><circle cx="52" cy="31.5" r="11" fill="#E07A2F" stroke="#E07A2F"/><circle cx="108" cy="31.5" r="11" fill="#E07A2F" stroke="#E07A2F"/><circle cx="136" cy="80" r="11" fill="#E07A2F" stroke="#E07A2F"/><circle cx="108" cy="128.5" r="11" fill="#E07A2F" stroke="#E07A2F"/><circle cx="52" cy="128.5" r="11" fill="#E07A2F" stroke="#E07A2F"/><circle cx="24" cy="80" r="11" fill="#FFFDF8" stroke="#2F6FB0"/></g>
+</svg>
+<p class="eyebrow">REFLECTION</p>
+<h2>What we learned</h2>
+<div class="cols">
+<div class="col good-c fade-in d1">
+<div class="cbar"></div>
+<p class="tag good">WORKED</p>
+<div class="ri"><h3>A second look at the plan</h3><p>4 weak plans were denied before any work started; every new plan checked the final file</p></div>
+<div class="ri"><h3>Memory can improve plans</h3><p>Trial: the planner read saved lessons. Good newsroom and fund plans: 16 of 18, without memory 1 of 18</p></div>
+<div class="ri"><h3>Re-planning saves a run</h3><p>Steps failed in Tests 2 and 5; the team planned again and passed</p></div>
+</div>
+<div class="col bad-c fade-in d2">
+<div class="cbar"></div>
+<p class="tag bad">DIDN’T</p>
+<div class="ri"><h3>Bids hardly differ</h3><p>112 of 116 winning bids were 9 or 10 out of 10</p></div>
+<div class="ri"><h3>Summaries can be wrong</h3><p>One described the previous task’s article; one said no risk review existed, but it did</p></div></div>
+<div class="col learn-c fade-in d3">
+<div class="cbar"></div>
+<p class="tag learn">LEARNED → NEXT</p><div class="ri"><h3>Measure delivery, not claims</h3><p>Test 1’s fix was made, but it never reached the delivered folder</p></div>
+<div class="ri"><h3>What we would build next</h3><p>One shared copy of each file, extra steps on request, and a planner that reads saved lessons</p></div>
+</div>
+</div>
+<div class="foot"><p>Evidence: final runs, 18–19 Dec · memory trial after them, 19 Dec</p><p class="time">1 min</p></div>
+</section>
+<section id="thanks" class="hero end" data-transition="fade">
+<div class="hero-text">
+<p class="eyebrow">ARIN5202 · EVOLUTIONARY MULTI-AGENT COLLABORATION</p>
+<h1>Thank <span class="hl">you</span></h1>
+<p class="lead"><a href="https://github.com/NabeelWagle/NLP_Evolutionary-Multi-Agent-Collaboration-System" style="color:inherit;font-size:22px">github.com/NabeelWagle/NLP_Evolutionary-Multi-Agent-Collaboration-System</a></p>
+<p class="names">Nabeel Wagle · LIU Jiayu · JI Guangning · GU Tianyang</p>
+</div>
+<div class="net fade-in d2">
+<svg width="640" height="856" viewBox="0 0 640 856" aria-label="The agent network from the cover, now with every agent connected and lit" style="position:absolute;left:0;top:0;">
+<g stroke="#E07A2F" stroke-width="2" stroke-dasharray="6 8" fill="none" stroke-opacity="0.6">
+<path d="M530 428 L425 610 L215 610 L110 428 L215 246 L425 246 Z"/>
+</g>
+<g stroke="#E07A2F" stroke-width="3" stroke-opacity="0.8">
+<line x1="320" y1="428" x2="530" y2="428"/><line x1="320" y1="428" x2="425" y2="610"/><line x1="320" y1="428" x2="215" y2="610"/>
+<line x1="320" y1="428" x2="110" y2="428"/><line x1="320" y1="428" x2="215" y2="246"/><line x1="320" y1="428" x2="425" y2="246"/>
+</g>
+<g fill="#2F6FB0" fill-opacity="0.45">
+<circle cx="590" cy="380" r="7"/><circle cx="600" cy="470" r="5"/><circle cx="470" cy="680" r="6"/><circle cx="380" cy="690" r="5"/>
+<circle cx="170" cy="690" r="6"/><circle cx="60" cy="470" r="7"/><circle cx="50" cy="380" r="5"/><circle cx="160" cy="170" r="6"/>
+<circle cx="260" cy="160" r="5"/><circle cx="480" cy="170" r="6"/><circle cx="380" cy="150" r="5"/><circle cx="560" cy="300" r="5"/>
+</g>
+<circle cx="320" cy="428" r="96" fill="#E07A2F" fill-opacity="0.14"/>
+<circle cx="320" cy="428" r="64" fill="#E07A2F"/>
+<g fill="#E07A2F" stroke="#E07A2F" stroke-width="3">
+<circle cx="530" cy="428" r="36"/><circle cx="425" cy="610" r="36"/><circle cx="215" cy="610" r="36"/>
+<circle cx="110" cy="428" r="36"/><circle cx="215" cy="246" r="36"/><circle cx="425" cy="246" r="36"/>
+</g>
+</svg>
+</div>
+</section>
+</body></html>

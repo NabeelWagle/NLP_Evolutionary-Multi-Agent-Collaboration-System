@@ -9,7 +9,7 @@
 \usepackage{array}
 \newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
 \usepackage{graphicx,booktabs,xcolor,amsmath,microtype,enumitem,ragged2e}
-\usepackage[font=small,labelfont=bf]{caption}
+\usepackage[font=footnotesize,labelfont=bf]{caption}
 \usepackage[breaklinks=true,colorlinks,linkcolor=blue!60!black,urlcolor=blue!60!black]{hyperref}
 \usepackage{tikz}
 \usetikzlibrary{arrows.meta,fit,backgrounds,calc,shapes.geometric}
@@ -63,7 +63,7 @@
   \node[anchor=north east, font=\scriptsize\bfseries, text=blue!50!black] at ([xshift=-2pt,yshift=-1pt]ctrl.north east) {Controller (orchestration)};
   % agents
   \node[anchor=west, font=\scriptsize] (alab) at (2.7,-3.95)
-    {\textbf{Team of agents}: ReAct loop with function calling; each has its own prompt, memory and workspace};
+    {\textbf{Team of agents}: ReAct loop with function calling; each has its own prompt, role memory and workspace};
   \agentcard{a1}{2.2}{\textbf{manager} (coordinator)}
   \agentcard{a2}{6.4}{\textbf{researcher}}
   \agentcard{a3}{10.6}{\textbf{coder}}
@@ -95,9 +95,7 @@
   \draw[arr] (gw |- agents.south) -- node[lab, right] {tool calls} (gw);
   \draw[arr] (gw) -- node[lab, above] {run code} (sb);
 \end{tikzpicture}
-\captionof{figure}{System architecture. A group message goes through the router; a bigger goal goes through the
-controller's five stages. The agents work with the tools in their own sandboxed workspaces. Orange: the points
-where the system asks the human. Double arrows between agents: \texttt{delegate} and \texttt{share\_file}.}
+\captionof{figure}{System architecture. Orange: the system asks the human.}
 \label{fig:arch}
 \end{center}\vspace{-0.6em}}
 
@@ -107,7 +105,7 @@ where the system asks the human. Double arrows between agents: \texttt{delegate}
 \makeatother
 
 \title{\Large\bfseries Evolutionary Multi-Agent Collaboration System:\\ System Architecture\\[6pt]
-\normalsize\mdseries ARIN5202, The Hong Kong University of Science and Technology \quad$\cdot$\quad Final version, 18 December 2026}
+\normalsize\mdseries ARIN5202, The Hong Kong University of Science and Technology \quad$\cdot$\quad Final version, 19 December 2026}
 \author{Nabeel Wagle \qquad LIU Jiayu \qquad JI Guangning \qquad GU Tianyang\\
 {\small\url{https://github.com/NabeelWagle/NLP_Evolutionary-Multi-Agent-Collaboration-System}}}
 \date{}
@@ -117,27 +115,19 @@ where the system asks the human. Double arrows between agents: \texttt{delegate}
 \maketitle
 
 \begin{abstract}
-A human talks to a team of LLM agents in a group chat or in private DMs. The team splits the work, bids for
-roles, delegates, asks the human when needed, works in isolated sandboxes with real tools, and learns from every
-task. This document describes the routing and orchestration logic, the memory and evolution mechanism, and the
-sandbox, as implemented in the final code. Test results, failure modes and how memory evolved during testing
-are in the separate Test Results and Performance Report; the Markdown version of this document with every
-detail is \cmd{docs/architecture.md}.
+A person posts a goal in a group chat. A team of LLM agents plans it, bids for the parts, asks the person when
+something is missing, does the work in isolated folders with real tools, and writes down what it learned. This is how
+the final code does that. It passed 9 of 10 tasks of the course's final evaluation dataset and 5 of 6 mid-term tasks;
+the Test Results and Performance Report and the Final Test Results have the details. \cmd{docs/architecture.md} is the
+longer version of this document.
+
 \end{abstract}
 
-\noindent\textbf{Owners.} Nabeel Wagle (core, teams, UI), LIU Jiayu (orchestration, human-in-the-loop; final-code
-evaluation, fixes from it and this final version), JI Guangning (tools, sandbox), GU Tianyang (memory, evaluation
-harness). Changes of 18~Dec: re-approval of revised plans (Nabeel Wagle); memory shared by role, lessons from the
-human's feedback and reported recalls (LIU Jiayu). Code: \cmd{multi-agent-platform/src/mas\_platform/}.
-
 % =============================================================================
-\section{Requirements and where they are implemented}
-Table~\ref{tab:req} maps each requirement of the project specification to the part of the system that implements
-it. Figure~\ref{fig:arch} shows how the parts fit together.
-
+\section{Where each requirement is met}
 \begin{table*}[t]
 \centering\small
-\caption{Requirements of the project specification and where they are implemented.}
+\caption{Where each requirement is implemented.}
 \label{tab:req}
 \begin{tabular}{@{}L{0.30\textwidth}L{0.66\textwidth}@{}}
 \toprule
@@ -157,106 +147,104 @@ Requirement & Implementation \\
 \end{tabular}
 \end{table*}
 
+Table~\ref{tab:req} maps the project specification to the code in \cmd{multi-agent-platform/src/mas\_platform/}.
+Nabeel Wagle owns the core, teams and UI; LIU Jiayu orchestration and human-in-the-loop; JI Guangning tools and
+sandbox; GU Tianyang memory and the evaluation harness. Changes by someone else are named where they occur.
+
 % =============================================================================
-\section{Teams and communication (Nabeel Wagle)}
+\section{Teams and chats (Nabeel Wagle)}
 \label{sec:team}
-Each team runs as its own platform with its own agents, chat history, workspaces, memory and metrics. A team other
-than \cmd{general} keeps all of it in \cmd{runtime/teams/<name>/} (gitignored), so nothing mixes between teams.
-In the web UI each ``New chat'' of a team has its own folder,
-\cmd{runtime/teams/<team>/conversations/<chat>/}, with its own history, workspaces, memory and run log, so a
-second task posted in the same chat builds on the first while a new chat starts clean; data from before this
-change is kept as the \emph{legacy} chat. The \cmd{general} team (\cmd{configs/agents.yaml}) has a manager, a researcher, a coder and a writer. Scenario teams
-are imported from a test's role file (\cmd{mas import-team} or the UI): ids, roles and prompts are kept word for
-word, every agent gets the file, search, \cmd{run\_python} and \cmd{run\_tests} tools, and only the risky tools
-depend on the role (developer roles add \cmd{delete\_file}, release and deploy roles add the git tools; both still
-ask the human). Imported teams get more room: 40 steps, 16k-token replies and longer code timeouts. The team's
-coordinator (\cmd{manager} in the general team, otherwise the first agent) handles small talk, asks the planner's
-questions, asks for plan approval, runs the bidding and writes the final summary.
+Import a test's role file, in the UI or with \cmd{mas import-team}, and you get a team with the ids, roles and prompts
+of that file word for word. The built-in \cmd{general} team (\cmd{configs/agents.yaml}) has a manager, a researcher, a
+coder and a writer. The first agent of an imported team is its coordinator: it handles small talk, asks the planner's
+questions, gets the plan approved, runs the bidding and writes the final answer.
 
-Messages travel on a bus (\cmd{core/events.py}) with two kinds of channel: \cmd{group:main} for all agents and the
-human, and \cmd{dm:<agent>} for private 1-on-1 chats. Every message is appended to \cmd{logs/messages.jsonl} and
-reloaded on start. A group request carries the last 16 messages and the list of files the team has already
-produced, so follow-ups (``make it shorter'', ``extend the booking system'') build on earlier work. Assignments,
-bids, results and delegations are posted in the group chat, so the human can watch the team work.
+Every imported agent gets the file, search, \cmd{run\_python} and \cmd{run\_tests} tools. Only the risky tools depend
+on the role: developers get \cmd{delete\_file}, release and deploy roles get the git tools. Imported teams also have
+60 tool steps per sub-task (the general team has 15), 16k-token replies and longer code timeouts.
+
+A second task in the same chat can build on the first; a new chat starts clean. Each team keeps its data in
+\cmd{runtime/teams/<name>/}, and each ``New chat'' in the UI gets its own folder there with its own history, workspaces
+and run log. Only role memory (Sec.~\ref{sec:mem}) crosses teams and chats.
+
+Messages travel on a bus (\cmd{core/events.py}) with one channel for the group, \cmd{group:main}, and one per private
+chat, \cmd{dm:<agent>}. They are appended to \cmd{logs/messages.jsonl} and reloaded on start. A group request carries
+the last 16 messages and a list of the files the team has produced, which is how ``make it shorter'' finds the right
+text. The person can watch the bids, assignments, results and delegations in the group chat.
 
 % =============================================================================
-\section{Routing and orchestration (LIU Jiayu; plan re-approval by Nabeel Wagle)}
+\section{From a goal to an answer (LIU Jiayu; plan re-approval by Nabeel Wagle)}
 \label{sec:orch}
-\para{Routing} (\cmd{router.py}). \cmd{@agent} sends a message straight to that agent. Otherwise one JSON LLM call
-picks the coordinator for small talk, the agent who did the earlier work for a follow-up, one agent for a one-step
-request, or the whole team.
+\para{Route} (\cmd{router.py}). \cmd{@agent} goes straight to that agent. For anything else one JSON LLM call picks the
+coordinator (small talk), the agent who did the earlier work (a follow-up), a single agent (a one-step request) or
+the whole team.
 
-\para{Planning} (\cmd{planner.py}). The planner first decides whether to ask the human (Sec.~\ref{sec:hitl}). Then
-one JSON call turns the goal, the conversation and the produced files into 1--6 sub-tasks
-\cmd{\{id, goal, assignee, depends\_on\}}. Unknown assignees fall back to the coordinator and bad dependencies are
-removed. If the human wants to discuss a choice that needs research first, the plan includes a coordinator step
-that presents 2--3 options.
+\para{Plan} (\cmd{planner.py}). After any questions to the human (Sec.~\ref{sec:hitl}), one JSON call turns the goal,
+the conversation and the existing files into 1--6 sub-tasks \cmd{\{id, goal, assignee, depends\_on\}}. Unknown
+assignees become the coordinator and bad dependencies are removed. If the person wants to discuss a choice that needs
+research, the plan includes a coordinator step that presents 2--3 options.
 
-\para{Role negotiation by bidding.} Every agent sees the sub-tasks together with its own role, prompt and tools,
-and bids 0--10 on each one with a short reason. Sub-task \(s\) goes to
+\para{Bid.} Every agent sees the sub-tasks with its own role, prompt and tools, and bids 0--10 on each with a short
+reason. Sub-task \(s\) goes to
 \[
 \text{winner}(s)=\arg\max_a\big(\text{bid}_a(s)+0.5\cdot[a=p(s)]\big),
 \]
-where \(p(s)\) is the planner's pick. Bids may have decimals, so another agent takes the sub-task only with a bid
-more than 0.5 higher than the planner's pick; a one-step plan skips the auction. The coordinator bids only on sub-tasks the planner gave it, so it cannot
-take a specialist's work. Bids and winners are posted in the group chat.
+where \(p(s)\) is the planner's pick, so another agent needs a bid more than 0.5 higher. The coordinator may bid only
+on sub-tasks the planner gave it; otherwise it could take a specialist's work. A one-step plan skips the auction.
 
-\para{Approval and execution} (\cmd{controller.py}). The human approves the plan, or denies it and says what to
-change; the planner makes a new plan from the feedback, every agent bids on it again and it goes back to the
-human (Nabeel Wagle, 18~Dec; before, a re-made plan ran unapproved). After three denied versions the run stops and
-is logged as failed, not crashed; the feedback also becomes a lesson (Sec.~\ref{sec:mem}). Sub-tasks run in dependency waves, independent ones in parallel
-(\cmd{max\_workers}). Each sub-task receives the results of its direct dependencies, copies of the files from every
-earlier step it builds on (in \cmd{inbox/<agent>/}, oldest first), the human's original request word for word (up to
-20,000 characters) and the human's answers. When a reviewer edits a teammate's file, the edits are copied back to
-the author's file and the old version is kept in \cmd{\_scratch/before-<task>/}; if the author changed the file in
-the meantime, the edits are not applied and the group is told.
+\para{Approve.} The person approves the plan or says what to change. A denied plan is planned and bid on again and goes
+back for approval (Nabeel Wagle, 18~Dec). After three denied versions the run stops and is logged as failed. A plan
+re-made after a failed sub-task does not need approval.
 
-\para{Recovery.} A failed sub-task is retried once (\cmd{max\_retries}) with the error as context; after a step-limit
-failure the retry continues from the agent's progress note instead of starting over. If it fails again, the planner
-re-plans the remaining work once. The coordinator then writes a short final answer and a \cmd{RunReport} is logged.
-If the AI service fails during planning, the run stops with a clear message instead of a made-up plan.
+\para{Execute} (\cmd{controller.py}). Independent sub-tasks run in parallel, at most three at a time. Each one gets the
+results of its direct dependencies, copies of the files from every earlier step it builds on (in
+\cmd{inbox/<agent>/}), and the person's request and answers word for word (up to 20,000 characters). If a reviewer
+edits a teammate's file, the edits are copied back to the author and the old version is kept in
+\cmd{\_scratch/before-<task>/}. If the author changed the file in the meantime, nothing is overwritten and the group is
+told.
 
-\para{Agent-to-agent work.} \cmd{delegate(agent\_id, task)} hands a sub-task to a specialist at run time (depth
-limit, no self-delegation). The files that the task names and that exist in the delegating agent's workspace
-travel with it, and the task text lists them, so the specialist does not redo earlier work; files the specialist
-creates or changes are copied back to the delegating agent.
-\cmd{share\_file(path, agent\_id)} gives a teammate a copy of a file. These and the controller's dependency copies
-are the only ways data crosses workspaces.
+\para{Recover.} A failed sub-task is retried once with the error as context; after a step-limit stop the retry
+continues from the agent's progress note. If it fails again, the planner re-plans the remaining work once. If the LLM
+service fails during planning, the run stops with a clear message and does not invent a plan.
+
+\para{Delegate.} At run time an agent can hand work to a specialist with \cmd{delegate(agent\_id, task)} (with a depth
+limit, never to itself). The files named in the task travel with it, and new or changed files come back.
+\cmd{share\_file(path, agent\_id)} gives a teammate a copy. Together with the controller's copies, these are the only
+ways a file crosses workspaces.
 
 % =============================================================================
-\section{The agent (Nabeel Wagle)}
-Each agent runs a ReAct loop with native function calling (\cmd{agents/agent.py}): up to 15 steps in the general
-team and 40 in scenario teams. Its system prompt holds its role, the team roster, its environment (private
-workspace, inbox, allowed formats), its tools, the most relevant lessons from memory, and the rules: verify the
-work, ask when information is missing, get approval for critical actions, delete only with \cmd{delete\_file},
-stop after a denial, and answer short and result-first. Agents save a first version of a deliverable early. Five
-steps before the limit the agent is told to write its file and finish; it is never told to claim success. If it
-still reaches the limit, one extra call without tools writes a progress note for the retry. Old tool outputs are
-shortened when the history gets long. Built-in tools: \cmd{finish}, \cmd{ask\_human}, \cmd{delegate},
-\cmd{share\_file} and \cmd{send\_message}.
+\section{Inside an agent (Nabeel Wagle)}
+Running out of steps was the most common failure in testing, and much of the loop in \cmd{agents/agent.py} exists because
+of it. Agents save a first version of a file early. Five steps before the limit the agent is told to write its file and
+finish, and it is never told to claim success. If it still runs out, one extra call without tools writes a progress note
+for the retry. Old tool outputs are shortened when the history gets long.
+
+Otherwise it is a ReAct loop with native function calling. The system prompt holds the role, the team roster, the
+workspace rules, the tools and the most relevant lessons. It also tells the agent to verify its work, to ask when
+information is missing, to stop after a denial and to answer result first. Besides the gateway's tools an agent has
+\cmd{finish}, \cmd{ask\_human}, \cmd{delegate}, \cmd{share\_file} and \cmd{send\_message}.
 
 % =============================================================================
-\section{Human-in-the-loop (LIU Jiayu)}
+\section{When the human is asked (LIU Jiayu)}
 \label{sec:hitl}
-\para{Clarification.} Before team work the planner asks 1--3 numbered questions when the human invited discussion
-or when a good result depends on things only the human knows (names, audience, goals, risk tolerance, which repo).
-Direct and DM requests get one cheap check first (\cmd{human/clarify.py}: ``write a poem for my friend''
-\(\rightarrow\) ``What's your friend's name?''); requests of three words or fewer skip it. During work any agent
-can call \cmd{ask\_human}.
+Plans, \cmd{delete\_file}, \cmd{git\_push} and any write that would empty a file need the human's approval. Code can
+delete files too, so the workspace is backed up (up to 50\,MB) before \cmd{run\_python} and \cmd{run\_tests}. If the code
+deleted or emptied something, the person is asked whether to keep the change, and a denial restores the files. A click
+in the UI answers only the request it was shown for. An approval can time out, which counts as a denial. Every decision
+is logged.
 
-\para{Permission.} The human approves every version of the plan of a team request, up to three
-(\cmd{human.approve\_plans}). \cmd{delete\_file} and
-\cmd{git\_push} always need approval through the tool gateway, and so does a write that would empty a non-empty
-file. Before \cmd{run\_python} or \cmd{run\_tests} the workspace is backed up (up to 50\,MB); if the code deleted or
-emptied files, the human is asked whether to keep the change, and on a denial the files are restored. Each UI
-request has an id, so a click only answers the request it was shown for. Approvals can time out to ``deny'', and
-every decision is logged. \cmd{WebHuman}, \cmd{CLIHuman} and \cmd{AutoHuman} (for evaluation) all record how long
-the human took, so that time is left out of the agents' execution time.
+The other reason to ask is missing information. Before team work the planner asks 1--3 numbered questions if the person
+invited discussion or if a good result depends on something only they know (audience, goals, risk tolerance, which
+repository). A direct request gets one cheap check (\cmd{human/clarify.py}): ``write a poem for my friend'' leads to
+``What's your friend's name?''. Requests of three words or fewer skip it. During the work any agent can call
+\cmd{ask\_human}.
+
+The UI, the command line and the evaluation harness each have their own human (\cmd{WebHuman}, \cmd{CLIHuman},
+\cmd{AutoHuman}). All three record how long the person took, so agent time leaves it out.
 
 % =============================================================================
-\section{Memory and evolution (GU Tianyang; shared role memory and human-feedback lessons by LIU Jiayu)}
+\section{Memory (GU Tianyang; role memory, human feedback and visible recall by LIU Jiayu)}
 \label{sec:mem}
-
 \begin{figure}[t]
 \centering
 \begin{tikzpicture}[font=\scriptsize]
@@ -274,53 +262,41 @@ the human took, so that time is left out of the agents' execution time.
   \draw[arr, densely dashed] (reflect) -- (mem);
   \draw[arr, densely dashed] (score) -- (mem);
 \end{tikzpicture}
-\caption{The memory loop around every task. Score updates the lessons that were in the prompt. Dashed arrows read from or write to the memory file of the agent's role, which agents with the same id share across teams and chats.}
+\caption{The memory loop around every task. Dashed: reads or writes the memory file.}
 \label{fig:mem}
 \end{figure}
 
-\para{Where memory lives} (\cmd{memory/scope.py}, 18~Dec, LIU Jiayu). The setting \cmd{memory.scope} chooses
-one memory file per agent and chat (\cmd{chat}), per agent and team (\cmd{team}) or per role (\cmd{role}, the
-default): \cmd{runtime/memory/roles/<id>/memory.jsonl}, shared by every agent with that id in every team and chat
-(Figure~\ref{fig:mem}). Role ids are the same in all teams of one type (e.g.\ every Newsroom team has a
-\cmd{fact\_checker}), so what a role learns is available in the next task of that type. Only lessons are shared;
-workspaces, history and run logs stay per chat. Each lesson records its team, chat and run; writers of one file
-take a lock. Until 18~Dec memory was per agent and chat.
+What one Newsroom \cmd{fact\_checker} learns is there for the next Newsroom team, because the memory file belongs to a
+role: \cmd{runtime/memory/roles/<id>/memory.jsonl} is shared by every agent with that id. Until 18~December every chat
+had its own memory, and the setting \cmd{memory.scope} can still narrow it to one team or one chat. Each lesson records
+its team, chat and run, and writers take a lock. Figure~\ref{fig:mem} shows the loop around every task.
 
-\para{Learn.} After every task \cmd{reflect()} asks the LLM for a summary, the root cause of a failure, one reusable
-lesson and tags. A lesson whose word set overlaps an existing lesson with the same outcome by at least 75\%
-(Jaccard similarity) strengthens it (\cmd{seen} counter) instead of being added again.
-
-\para{Learning from the human} (18~Dec, LIU Jiayu). When the human denies a plan, the feedback becomes a lesson in
-the coordinator's memory. When a group-chat message after a delivered run corrects the work (it contains words
-such as ``revise'', ``fix'', ``wrong'', ``missing'' or ``do not say''), it becomes a lesson for every agent of the
-team. Both are stored as lessons from failures ($w_i=1.15$) tagged \cmd{human-feedback}.
-
-\para{Recall.} Before every task \cmd{retrieve()} scores lesson \(i\) of \(n\) (oldest first) by
+Before a task, \cmd{retrieve()} scores lesson \(i\) of \(n\) (oldest first) by
 \[
 s_i = c_i\,(0.5+u_i)\,w_i\,\bigl(1+0.1\min(k_i-1,5)\bigr) + 0.05\,\tfrac{i-1}{n-1},
 \]
-where \(c_i\) is the TF-IDF cosine between the goal and the lesson's record (its text, the task it came from and its
-tags; IDF over the lessons in its memory file), \(u_i\) its usefulness, \(w_i=1.15\) for a
-lesson from a failure (avoiding known mistakes matters) and 1 otherwise, and \(k_i\) the number of times it was
-learned; the last term is 0 when \(n=1\). Relevance dominates; \(0.5+u_i\) ranges from 0.5 to 1.5, so a lesson that
-keeps helping weighs up to three times as much as one that never does, and newer lessons get a bonus of at most
-0.05. Lessons with \(c_i<0.05\) are dropped before scoring, and the top 5 go into the system prompt. It is pure Python because
-DeepSeek and HKGAI have no embeddings endpoint.
+where \(c_i\) is the TF-IDF cosine between the goal and the lesson's record (text, task and tags; IDF over its memory
+file), \(u_i\) its usefulness, \(w_i=1.15\) for a lesson from a failure and 1 otherwise, and \(k_i\) the number of times
+it was learned. The last term, a small bonus for newer lessons, is 0 when \(n=1\). Lessons with \(c_i<0.05\) are dropped
+and the top 5 go into the prompt. The scoring is plain Python because DeepSeek and HKGAI have no embeddings endpoint.
 
-\para{Evolution.} After the task \cmd{mark\_used()} updates every lesson that was in the prompt:
-\(u=(\text{helped}+1)/(\text{uses}+2)\), which starts at 1/2 for a new lesson. Lessons that keep helping rise and
-unhelpful ones sink. Every 10 new
-lessons the best do's and the pitfalls are written to \cmd{playbook.md}. The UI's ``Results and memory'' tab, the
-exports and the metrics show each agent's lessons with their usefulness.
+The agent then posts ``Recalled $N$ lesson(s) from memory: $X$ from earlier tasks or chats, $Y$ from failures, $Z$ from
+the human's feedback''. A \cmd{lessons\_recalled} event stores the origin of each, and
+\cmd{experiments/memory\_evidence.py} tabulates them.
 
-\para{Visible recall} (18~Dec, LIU Jiayu). When lessons go into a prompt, the agent posts ``Recalled $N$ lesson(s)
-from memory: $X$ from earlier tasks or chats, $Y$ from failures, $Z$ from the human's feedback'', with each lesson's
-origin in a \cmd{lessons\_recalled} event; \cmd{experiments/memory\_evidence.py} tabulates them per run and role.
+After the task \cmd{reflect()} asks the LLM for a summary, the root cause of a failure, one reusable lesson and tags. If
+the lesson's words overlap an existing lesson with the same outcome by at least 75\% (Jaccard similarity), the old
+lesson's counter \cmd{seen} goes up and nothing is added. \cmd{mark\_used()} updates every lesson that was in the prompt:
+\(u=(\text{helped}+1)/(\text{uses}+2)\), starting at 1/2, so a lesson that always helps can weigh up to three times one
+that never does. Every 10 new lessons the best ones and the pitfalls are written to \cmd{playbook.md}.
+
+The person teaches too. Feedback on a denied plan becomes a lesson for the coordinator, and a message that corrects
+delivered work (it contains words such as ``revise'', ``fix'', ``wrong'', ``missing'' or ``do not say'') becomes a lesson
+for every agent of the team. Both count as lessons from failures and are tagged \cmd{human-feedback}.
 
 % =============================================================================
-\section{Workspace isolation and sandbox (JI Guangning; workspace guard by Nabeel Wagle)}
+\section{Isolation (JI Guangning; workspace guard by Nabeel Wagle)}
 \label{sec:sandbox}
-
 \begin{figure}[t]
 \centering
 \begin{tikzpicture}[font=\scriptsize]
@@ -332,45 +308,44 @@ origin in a \cmd{lessons\_recalled} event; \cmd{experiments/memory\_evidence.py}
   \begin{scope}[on background layer]
     \node[draw=gray!70!black, dashed, rounded corners=3pt, fill=gray!5, fit=(code)(guard)(ptop), inner sep=0.12cm] (proc) {};
   \end{scope}
-  \node[anchor=north, font=\scriptsize\itshape] at (proc.north) {every Python process the agent starts};
+  \node[anchor=north, font=\scriptsize\itshape] at (proc.north) {the agent's Python process};
   \draw[arr] (code) -- (guard);
   \draw[arr, green!45!black] (guard.east) -- (ok.west);
   \draw[arr, red!70!black] (guard.east) -- (no.west);
 \end{tikzpicture}
-\caption{The local workspace guard. Docker is an optional, stronger backend.}
+\caption{The local workspace guard.}
 \label{fig:sandbox}
 \end{figure}
 
-\para{Directory boundary.} Every agent works in \cmd{agents/<id>/workspace/}. Ids and paths are validated; absolute
-paths, \cmd{..} and symbolic links are rejected (\cmd{SandboxViolation}). Files from teammates arrive only as copies
-in \cmd{inbox/<sender>/}.
+The default guard stops mistakes. A determined script can get around it, so where isolation has to hold, use Docker.
 
-\para{Execution.} \cmd{run\_python} and \cmd{run\_tests} both go through \cmd{SandboxManager.run\_command}. A
-per-agent lock runs one agent's commands one at a time while different agents run in parallel, and the environment
-is scrubbed of API keys and tokens.
+Every agent works in \cmd{agents/<id>/workspace/}. Absolute paths, \cmd{..} and symbolic links are rejected
+(\cmd{SandboxViolation}), and teammates' files arrive only as copies in \cmd{inbox/<sender>/}. That confines the file
+tools. Code the agent writes is harder: the Python process that runs it first loads our \cmd{sitecustomize.py}, which
+installs an audit hook that cannot be removed from Python (Figure~\ref{fig:sandbox}). The hook allows writes, deletes and
+renames only in the agent's own workspace. It allows reads there, in Python's installation and in read-only system
+folders. Other agents, the home folder, \cmd{.env} and any program other than Python are blocked.
 
-\para{Local backend (default).} The guard folder is put first on \cmd{PYTHONPATH}, so every Python process an agent
-starts loads \cmd{sitecustomize.py}, which installs an audit hook that cannot be removed from Python
-(Figure~\ref{fig:sandbox}). It allows writes, deletes and renames only inside the agent's own workspace
-(\cmd{TMPDIR} is inside it too). It allows reads only there, in Python's installation and in read-only system
-folders, so other agents, the user's home and \cmd{.env} are blocked. It also blocks starting any program other
-than Python. It is an application-level boundary, not an OS sandbox.
+Of 17 escape attempts in our test it blocked 16; the one that got through opened a file with \cmd{ctypes}. We found two
+more routes later that those attempts did not include. A child Python started with \cmd{-I} or with an empty environment
+does not load the hook and can read another agent's files, and \cmd{sqlite3.connect} can create a database outside the
+workspace. The guard also leaves the network open.
 
-\para{Docker backend (optional).} Each command runs in a disposable non-root container with only the workspace
-mounted, a read-only root, no network, dropped capabilities and limits of 1 CPU, 512\,MiB and 128 processes. If
-Docker is missing, the command fails instead of falling back to the host.
+With Docker (optional) each command runs in a throwaway non-root container with only the workspace mounted, no network,
+a read-only root, dropped capabilities, 1 CPU, 512\,MiB and 128 processes. If Docker is missing, the command fails and
+does not fall back to the host.
 
-\para{Limits and artifacts.} Python gets 60\,s and pytest 120\,s (120/180\,s for scenario teams), output is cut at
-64\,KiB per stream, and timed-out processes are killed. Content-hash snapshots before and after a run list the
-created, modified and deleted files, which become the task's artifacts.
+One agent's commands run one at a time; different agents run in parallel. API keys are removed from the environment.
+Python gets 60\,s and pytest 120\,s (120 and 180\,s in imported teams), output is cut at 64\,KiB per stream, and processes
+that time out are killed. Snapshots before and after a run list the created, changed and deleted files, which become the
+task's artifacts.
 
 % =============================================================================
 \section{Tools (JI Guangning)}
 \label{sec:tools}
-
 \begin{table}[t]
 \centering\footnotesize
-\caption{The 16 tools of the tool gateway.}
+\caption{The 16 tools.}
 \label{tab:tools}
 \begin{tabular}{@{}L{0.95cm}L{3.45cm}L{3.0cm}@{}}
 \toprule
@@ -385,53 +360,52 @@ Git & \texttt{git\_commit}, \texttt{git\_tag}, \texttt{git\_pull}, \texttt{git\_
 \end{tabular}
 \end{table}
 
-Every call goes through \cmd{ToolGateway.dispatch} (Table~\ref{tab:tools}): unknown tools and tools the agent may
-not use are refused, arguments are checked, approvals are requested, exceptions become
-\cmd{ToolResult(ok=False)}, and the call is logged. Documents are Markdown or plain text; PDF, Word, PowerPoint and
-Excel are always refused. HTML is allowed only when the human asks for it; otherwise the first new \cmd{.html} file
-asks the human ``Allow HTML for this task?'', and a denial removes it.
+Every call goes through \cmd{ToolGateway.dispatch} (Table~\ref{tab:tools}). It refuses unknown tools and tools the agent
+may not use, checks the arguments, asks for approval where needed, turns exceptions into \cmd{ToolResult(ok=False)} and
+logs the call.
 
-\para{Search.} \cmd{web\_search} tries the course's SerpAPI (Google results; key in \cmd{.env}), then DuckDuckGo,
-Bing and Wikipedia. Results are cached per process, and a backend that fails or answers slower than 8\,s is
-skipped for two minutes, so parallel agents do not all wait on a throttled engine. \cmd{fetch\_url} returns at most
-20,000 characters per call and says which part of the page it returned and where to continue (\cmd{offset}), so
-an agent can read a long page in parts instead of retrying with ever larger limits.
+Documents are Markdown or plain text. PDF, Word, PowerPoint and Excel are always refused. HTML is allowed when the
+person asks for it; otherwise the first new \cmd{.html} file triggers the question ``Allow HTML for this task?'', and a
+denial removes the file.
+
+\cmd{web\_search} tries the course's SerpAPI (Google results; key in \cmd{.env}), then DuckDuckGo, Bing and Wikipedia.
+Results are cached, and a backend that fails or takes longer than 8\,s is skipped for two minutes, so parallel agents do
+not all wait on a throttled engine. \cmd{fetch\_url} returns up to 20,000 characters and says where to continue
+(\cmd{offset}).
 
 % =============================================================================
-\section{Evaluation and metrics (GU Tianyang; scenario metrics by Nabeel Wagle)}
+\section{Measuring runs (GU Tianyang; scenario metrics by Nabeel Wagle)}
 \label{sec:eval}
-The harness (\cmd{mas eval <tasks.jsonl>}) runs JSONL tasks with checks such as \cmd{file\_exists},
-\cmd{file\_contains}, \cmd{python\_runs}, \cmd{asked\_human} and \cmd{llm\_judge}. Workspaces are wiped between
-tasks but memory is kept, so evolution can be measured; \cmd{--no-memory} gives the ablation, and an exception
-counts as a crash without stopping the suite. Test-case runs through the UI are logged in \cmd{logs/runs.jsonl}.
-From these, \cmd{scenario\_metrics} reports the task and sub-task completion rates, the crash rate, execution time
-(total, mean, median and p90, wall clock and agents only), human waiting time, retries, re-plans, LLM calls and
-tokens, and each agent's lessons before and after. The metrics appear in the UI, in \cmd{mas --team X metrics} and
-in every export (\cmd{transcript.md}, \cmd{metrics.md}, outputs, memory). A reset archives the chat and the
-workspaces but keeps memory; role memory lies outside the team folder and is never archived.
+\cmd{mas eval <tasks.jsonl>} runs tasks automatically, with checks such as \cmd{file\_exists}, \cmd{file\_contains},
+\cmd{python\_runs}, \cmd{asked\_human} and \cmd{llm\_judge}. It wipes the workspaces between tasks but keeps memory;
+\cmd{--no-memory} turns memory off. An exception counts as a crash and the suite goes on.
+
+Every run, automatic or not, is a line in \cmd{logs/runs.jsonl}. From these lines \cmd{scenario\_metrics} computes the goal
+and sub-task completion rates, the crash rate, execution time (total, mean, median and p90, wall clock and agents only),
+human waiting time, retries, re-plans, LLM calls, tokens and each agent's lessons before and after. The numbers appear
+in the UI, in \cmd{mas --team X metrics} and in every export (\cmd{transcript.md}, \cmd{metrics.md}, outputs, memory).
+Resetting a team archives its chat and workspaces and leaves role memory alone.
 
 % =============================================================================
-\section{UI and LLM backbone (Nabeel Wagle)}
+\section{UI and LLM client (Nabeel Wagle)}
 \label{sec:ui}
-\cmd{./start.sh} checks Python, the packages and the API key, then starts the Gradio page (\cmd{mas ui}): a team
-picker and ``Import a team'', the group chat and one DM per agent, a status tag, a card for questions and
-approvals, a Files tab and a Results and memory tab. The CLI (\cmd{mas chat}, \cmd{mas run}) offers the same chats.
-\cmd{llm/client.py} calls HKGAI (default \cmd{t2\_hkgai-v3\_fp8\_1m\_e7} at
-\cmd{https://test-new-api.hkchat.app}) or DeepSeek through the OpenAI-compatible API with httpx, with function
-calling, JSON mode, retries and token accounting. Configuration accepts only HTTPS hosts of HKGAI
-(\cmd{*.hkgai.net}, \cmd{*.hkchat.app}) and DeepSeek. Structured calls get enough output tokens for HKGAI's reasoning (routing 800, bids 2000,
-reflection 1500); smaller limits cut the JSON off, which we found and fixed in testing. \cmd{MockLLMClient} runs
-the unit tests offline.
+\cmd{./start.sh} checks Python, the packages and the API key and starts the Gradio page (\cmd{mas ui}). The page has a
+team picker with ``Import a team'', the group chat, one private chat per agent, a card for questions and approvals, a
+Files tab and a Results and memory tab. \cmd{mas chat} and \cmd{mas run} offer the same chats in the terminal.
+
+\cmd{llm/client.py} talks to HKGAI or DeepSeek over the OpenAI-compatible API with httpx; other hosts are refused
+(allowed: \cmd{*.hkgai.net}, \cmd{*.hkchat.app} and DeepSeek, HTTPS only). It handles function calling, JSON mode,
+retries and token counts. The default model in \cmd{configs/system.yaml} is \cmd{t2\_hkgai-v3\_fp8\_1m\_e7}; the final
+runs used the course's updated model, \path{t2_deepseek-v4-1-flash-1017_fp8_1m}, set in \cmd{.env}. Structured calls
+get extra output tokens for the model's reasoning (routing 800, bids 2000, reflection 1500), because smaller limits cut
+the JSON off. The unit tests use \cmd{MockLLMClient} and run offline.
 
 % =============================================================================
-\section{Changes from testing and known limitations}
+\section{What testing changed, and what is still weak}
 \label{sec:limits}
-Testing on the mid-term and final test sets changed the design; Table~\ref{tab:changes} lists the changes made on
-17 and 18~December. The Test Results and Performance Report gives the evidence for each.
-
 \begin{table}[t]
 \centering\footnotesize
-\caption{Design changes made after the final evaluation runs: 17~Dec by LIU Jiayu, 18~Dec by the member named. All but the first have unit tests.}
+\caption{Design changes after R4: 17~Dec (top, LIU Jiayu) and 18~Dec (bottom).}
 \label{tab:changes}
 \begin{tabular}{@{}L{2.55cm}L{4.95cm}@{}}
 \toprule
@@ -450,14 +424,21 @@ Memory use was not visible & recalls posted with their origin (LIU Jiayu) \\
 \end{tabular}
 \end{table}
 
-\para{Known limitations.} (1) The final answer is written by the coordinator from the agents' reports, not from the
-run log, so it can claim work that did not happen; the human's review is still needed for correctness. (2) A
-verification step can find errors that no later step fixes, because plans do not end with check, fix and
-re-check. (3) Each agent edits its own copy of shared files, so a fix in one copy can be lost. (4) A lesson
-reaches only agents with the same role id, not teammates, and corrections are recognised by keywords. (5) The workspace guard is an application-level boundary; Docker is the stronger
-option. (6) Long steps can reach the step limit (15 in the general team, 40 in scenario teams), and a retry costs
-time; execution time also depends on the HKGAI service's latency and disconnects. (7) \cmd{git\_push} needs a
-\cmd{GITHUB\_TOKEN} and is unit-tested with fake remotes. (8) Shared role memory can bring a lesson into an unrelated task, and its benefit has not
-been measured against runs without memory.
+Long steps still reach the step limit: 40 times in the final runs, where it was the main cause of failure. Each agent also edits its
+own copy of a file, so a fix can be made and never shipped. That cost us Test~1 of the final dataset.
+
+The coordinator writes the final answer from the agents' reports and not from the run log, so it can claim work that did
+not happen. Plans do not have to end with check, fix and re-check, and the human denied four first plans in the final
+runs for this.
+
+Memory has limits of its own. A lesson reaches only agents with the same role id, it can turn up in an unrelated task,
+and human corrections are recognised by keywords. The planner does not read lessons. In a trial where it did, memory
+gave better plans and fewer step-limit stops but took more time (Final Report, ``Does memory help?'').
+
+The workspace guard has the gaps listed in Sec.~\ref{sec:sandbox}. \cmd{git\_push} needs a \cmd{GITHUB\_TOKEN} and is
+tested only against fake remotes. Run time depends on the LLM service's latency and dropped connections.
+
+Table~\ref{tab:changes} lists what we did fix on 17 and 18~December, after the R4 test round. All but the first change
+have unit tests.
 
 \end{document}

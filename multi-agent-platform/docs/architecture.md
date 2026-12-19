@@ -65,7 +65,7 @@ Code lives in `multi-agent-platform/src/mas_platform/`; contracts between module
   Other teams are `configs/teams/<name>.yaml`: `title`, `coordinator`, `agents[{id, role, description, tools}]`
   and optional overrides of `llm`, `runtime`, `sandbox`, `orchestration`. Only the general team ships with
   the repository; scenario teams are created by importing a test's role file and stay on the local machine
-  (`configs/teams/*.yaml` is gitignored). Imported teams get more room than the general team (40 steps,
+  (`configs/teams/*.yaml` is gitignored). Imported teams get more room than the general team (60 steps with a warning at 55,
   16k-token replies, longer code timeouts). The Mid Test teams (`software`, `newsroom`, `fund`) were built this
   way.
 - **Per-team runtime**: a team other than `general` runs in `runtime/teams/<name>/`, so chat history,
@@ -162,7 +162,7 @@ instead of a made-up one-step plan.
 
 ## 5. The agent (Nabeel Wagle)
 
-- **Loop** (`agents/agent.py`): native function calling, up to `max_agent_steps` (15 general, 40 scenario
+- **Loop** (`agents/agent.py`): native function calling, up to `max_agent_steps` (15 general, 60 scenario
   teams). If the model answers in plain text it is nudged once to call `finish`. Agents are told to save a
   first version of a deliverable early. Five steps before the limit the agent is told to stop researching,
   write its file and finish (with `success=false` and what is left if incomplete); it is never told to claim
@@ -254,13 +254,16 @@ All of them record how long the human took (`wait_s`), so it can be left out of 
   unique files in `_scratch/`. The environment is scrubbed (no API keys or tokens are passed to child
   processes).
 - **Local backend (default, no Docker needed)** with a workspace guard: the guard folder is put first on
-  `PYTHONPATH`, so every Python process an agent starts (its scripts, pytest, Python children) loads
+  `PYTHONPATH`, so the agent's scripts, pytest and normal Python children load
   `sandbox/guard/sitecustomize.py`, which installs an audit hook (cannot be removed from Python) that
   - allows writing, deleting and renaming only inside the agent's own workspace (`TMPDIR` is inside it too),
   - allows reading only the workspace, Python's own installation and read-only system folders, so other
     agents' folders, the user's home and the project's `.env` are blocked,
   - blocks starting programs other than Python (`cat`, `rm`, shells, `os.system`).
-  It is a strong application-level boundary, not an OS sandbox (native code could bypass it).
+  It is an application-level boundary, not an OS sandbox, and it has known gaps: a child Python started with
+  `-I` or an empty environment does not load the hook and can read other agents' files, `sqlite3.connect` can
+  create a database outside the workspace, `ctypes` can open any file, and the network is open. Use Docker
+  where isolation has to hold.
 - **Docker backend (optional, stronger)**: each command runs in a disposable non-root container with only the
   agent's workspace mounted at `/workspace`; read-only root filesystem, bounded writable `/tmp`, no network by
   default, capabilities dropped, no new privileges, 1 CPU / 512 MiB / 128 processes. If Docker or the image is
@@ -383,12 +386,12 @@ Known limitations:
 - Each agent edits its own copy of shared files, so a fix made in one copy can be lost.
 - Reflection summarises the agent's own sub-task, so a lesson reaches only agents with the same role id, not
   teammates, and a correction is recognised by keywords, so one phrased without them is not learned.
-- The local workspace guard is an application-level boundary (Python audit hook); Docker is the stronger
-  option when it is available.
+- The local workspace guard is an application-level boundary (Python audit hook) with known gaps (§8);
+  Docker is the stronger option when it is available.
 - `git_push` needs a `GITHUB_TOKEN`; it is unit-tested with fake remotes.
 - Shared role memory can bring a lesson from one task into an unrelated one; only the relevance threshold
-  filters it, and whether recalled lessons make the team faster or better has not yet been measured against runs
-  without memory.
-- Long scenario steps can reach the step limit (15 in the general team, 40 in scenario teams); the step warning
+  filters it. The planner does not read lessons. In a trial where it did (`experiments/results/memory_onoff.md`), memory
+  gave better plans and fewer step-limit stops but took more time.
+- Long scenario steps can reach the step limit (15 in the general team, 60 in scenario teams); the step warning
   and the progress note keep the retry short, but a retry still costs time.
 - Execution time depends on the HKGAI service's latency and disconnects, which vary during the day.
