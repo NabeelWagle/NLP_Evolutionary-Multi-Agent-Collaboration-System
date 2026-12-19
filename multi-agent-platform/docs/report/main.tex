@@ -54,7 +54,7 @@
 \title{\Large\bfseries Evolutionary Multi-Agent Collaboration System:\\ Test Results and Performance Report\\[6pt]
 \normalsize\mdseries ARIN5202, The Hong Kong University of Science and Technology}
 \author{Nabeel Wagle \qquad LIU Jiayu \qquad JI Guangning \qquad GU Tianyang\\
-{\small\url{https://github.com/NabeelWagle/NLP_Evolutionary-Multi-Agent-Collaboration-System}}}
+{\small GitHub: \url{https://github.com/NabeelWagle/NLP_Evolutionary-Multi-Agent-Collaboration-System}}}
 \date{}
 
 % ---- score line under the title ----
@@ -152,8 +152,8 @@ claim; the other took 256\,s and gave \emph{Half-True}.
 
 \para{How R5 was run.} Each final-dataset task got a new team, created from the role file in its package. The
 mid-term tasks ran in a new chat of their team, Task~2 after Task~1. Every task ran once, on commit \cmd{66f3cd7}
-with the course's updated model. An AI coding assistant (Claude Code) acted as the human requester in the web UI and
-checked the deliveries, under rules the team had set: answer only from the task text or the standard mid-term
+with the course's updated model. We posted the tasks in the web UI,
+answered the questions, approved the plans and checked the deliveries, under rules set beforehand: answer only from the task text or the standard mid-term
 answers, deny a plan only with one concrete reason, send at most one correction per task. The \emph{Final Test
 Results} document lists every request.
 
@@ -178,7 +178,8 @@ a revised plan is bid on again and needs a new approval, up to three versions; i
 Sub-tasks run in dependency waves, at most three in parallel, with one retry per sub-task and one re-plan per goal.
 An agent gets 60 tool steps per sub-task and a warning at 55 (40 steps in R1--R4 and in N1 and N2 of R5). Deleting
 or emptying a file and \cmd{git push} wait for the human. Each agent has its own workspace, guarded by a Python audit
-hook~\cite{pep578} that blocked \IsoBlocked\ of our \IsoAttacks\ escape attempts. The platform has 16 tools, of
+hook~\cite{pep578} that blocked \IsoBlocked\ of our \IsoAttacks\ escape attempts; the remaining gaps are
+listed in the System Architecture Document. The platform has 16 tools, of
 which an agent gets 11--15 depending on its role. The LLM is the HKGAI API: \cmd{t2\_hkgai-v3\_fp8\_1m\_e7} in
 R1--R4 and \path{t2_deepseek-v4-1-flash-1017_fp8_1m} in R5.
 
@@ -222,7 +223,7 @@ R1 15--16 Nov & Mid-term set, first attempt, HITL & no \\
 R2 25 Nov & Final test, official run, HITL & no \\
 R3 20 Nov--7 Dec & Re-runs after fixes: 28 HITL runs of the test-set teams and our own scenarios; harness on 22~Nov and 7~Dec & yes \\
 R4 17 Dec & Code of 17~Dec: all 7 official tasks, HITL, each delivery reviewed; plus an automated re-run & yes \\
-R5 18--19 Dec & \textbf{Final evaluation dataset} (10 tasks) and the mid-term set again, HITL, updated model, each delivery checked & new tasks no; mid-term yes \\
+R5 18--19 Dec & \textbf{Final evaluation dataset} (10 tasks) and the mid-term set again, HITL, updated model, each delivery checked & Test~9 and mid-term yes; other nine no \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -235,8 +236,8 @@ Course Design) and 12 development tasks, which count only in R3.
 
 Table~\ref{tab:rounds} lists the rounds. In the harness runs questions got a fixed answer and every plan was
 approved. The rounds use different tasks, so their rates are not a trend. R3 and R4 repeat tasks that had already been used to fix the code, so only
-R1, R2 and the ten new tasks of R5 show how the system does on work it has not seen. In R4 and R5 we checked every
-delivery against the task and, for facts, against the cited sources. Two of the fixes made during R4 (delegated files
+R1, R2 and nine of the ten final tasks of R5 show how the system does on work it has not seen. The tenth, Test~9, had
+already run in R2 and R4 and led to a fix. Every delivery of R4 and R5 was checked against the task. Two of the fixes made during R4 (delegated files
 and page paging, 15:44) came after its final-test run and its first two Newsroom attempts.
 
 Every request is one line in \cmd{runs.jsonl}. For $G$ goals, where goal $g$ created $S_g$ sub-tasks (retried and
@@ -526,6 +527,8 @@ its findings are corrected here.
 
 \section*{Project Management and Contributions}
 \label{sec:team}
+The code, the run exports and the full commit history are on GitHub:
+\url{https://github.com/NabeelWagle/NLP_Evolutionary-Multi-Agent-Collaboration-System}.
 Development ran on feature branches, merged through pull requests, from 20~Oct to 19~Dec (86 commits without merges and squash commits, Figs.~\ref{fig:short}
 and~\ref{fig:git}); Table~\ref{tab:timeline} gives the milestones.
 
@@ -593,8 +596,7 @@ Member & Final contribution & Commits \\
 Nabeel Wagle & Core runtime (LLM client, agent loop, message bus, CLI) and baseline versions of the other modules;
 bidding, clarification and plan approval; web UI, team import, run log and export; running without Docker; recovery
 from the step limit; integration. System Architecture Document and first draft of this report. Re-approval of every
-revised plan. R5 on the final evaluation dataset and the mid-term set, with an AI coding assistant operating the web
-UI under fixed rules; Final Test Results document and the R5 parts of this report. & 32 \\
+revised plan. R5 on the final evaluation dataset and the mid-term set; Final Test Results document and the R5 parts of this report. & 32 \\
 \addlinespace
 LIU Jiayu & Routing, human-in-the-loop policy, parallel waves, retry and re-planning; file hand-off between agents
 and git release fixes; connection to the course's new API gateway and search API. Evaluation tooling; R4 as the

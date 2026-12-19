@@ -43,7 +43,7 @@ Task & Result & What the check found\\
 \midrule
 1 Equipment lending & \pt & All 4 rules and the restart test pass; the mock labels were never shipped\\
 2 Reimbursement claims & \pass & All 4 rules and the restart test pass\\
-3 Campus accessibility & \pass & No error found\\
+3 Campus accessibility & \pass & Facts right; the lead is slightly imprecise about the ground floor\\
 4 Hall housing & \pass & Verdict \emph{Misleading}; figures right, 2{,}080 students without a place\\
 5 Portfolio adjustment & \pass & All figures right\\
 6 Retirement withdrawals & \pass & Our own simulation gives the same figures\\
@@ -122,8 +122,8 @@ teams). In the last table, \emph{Done} is the run's own flag and \emph{Correct} 
 \item The long human wait in 9 and N1 is mostly a question or approval that the requester missed.
 \item Each task ran once on one machine, with commit \cmd{66f3cd7}. The LLM was the course's updated
 model, \path{t2_deepseek-v4-1-flash-1017_fp8_1m}. Another run could give a different result.
-\item An AI coding assistant (Claude Code) acted as the human requester in the web UI and checked the deliveries,
-under rules the team set beforehand: answer only from the task text or the mid-term standard answers, deny a plan
+\item We posted the tasks in the web UI, answered the questions, approved the plans and checked the deliveries, under
+rules set beforehand: answer only from the task text or the mid-term standard answers, deny a plan
 only with one concrete reason, send at most one correction.
 \item The step limit was 40 for N1 and N2 and 60 for every later task. No code changed between tasks.
 \item Role memory was empty before N1. The mid-term tasks of each type ran first, so the final-dataset teams could

@@ -255,7 +255,7 @@ section.mt { gap: 28px; padding: 96px 128px 160px; }
 .d5 { animation-delay: 700ms; }
 .d6 { animation-delay: 850ms; }
 @keyframes rise { from { opacity: 0; transform: translate(0px, 24px); } to { opacity: 1; transform: translate(0px, 0px); } }
-</style>
+.rf .ri h3{font-size:32px}.rf .ri p{font-size:27px;line-height:1.35}</style>
 <script>
 function fit(){ document.body.style.zoom = (document.documentElement.clientWidth / 1920).toString(); }
 addEventListener('load', fit); addEventListener('resize', fit);
@@ -275,10 +275,10 @@ addEventListener('keydown', function(e){
 <p class="lead">Any team from one role file. The human stays in charge.</p>
 <p class="names">Nabeel Wagle · LIU Jiayu · JI Guangning · GU Tianyang</p>
 <div class="kpis">
-<div class="kpi"><p class="v">5/6</p><p class="k">mid-test tasks</p></div>
+<div class="kpi"><p class="v">9/10</p><p class="k">final tasks passed</p></div>
+<div class="kpi"><p class="v">5/6</p><p class="k">mid-test tasks passed</p></div>
 <div class="kpi"><p class="v">16</p><p class="k">real tools</p></div>
 <div class="kpi"><p class="v">198</p><p class="k">unit tests</p></div>
-<div class="kpi"><p class="v">0</p><p class="k">Docker needed</p></div>
 </div>
 </div>
 <div class="net fade-in d2">
@@ -334,11 +334,11 @@ addEventListener('keydown', function(e){
 <x-shape kind="arrow-right" style="width:28px;height:18px;background:#6FA8DC;"></x-shape>
 <div class="node key seq" style="--i:3;"><h3>3 Bid</h3><p class="sub">agents score 0–10</p></div>
 <x-shape kind="arrow-right" style="width:28px;height:18px;background:#6FA8DC;"></x-shape>
-<div class="node seq" style="--i:4;"><h3>4 Approve</h3><p class="sub">by the human</p></div>
+<div class="node seq" style="--i:4;"><h3>4 Approve</h3><p class="sub">every version, up to 3</p></div>
 <x-shape kind="arrow-right" style="width:28px;height:18px;background:#6FA8DC;"></x-shape>
 <div class="node seq" style="--i:5;"><h3>5 Execute</h3><p class="sub">≤3 in parallel, retry</p></div>
 </div>
-<div class="formula seq" style="--i:6;"><p class="code">winner = argmax(bid + 0.5·[planner’s pick])</p><p class="fnote">bidding overruled the planner twice</p></div>
+<div class="formula seq" style="--i:6;"><p class="code">winner = argmax(bid + 0.5·[planner’s pick])</p><p class="fnote">bidding overruled the planner twice in the mid-test</p></div>
 </div>
 <div class="down"><x-shape kind="arrow-down" style="width:24px;height:32px;background:#F4A261;"></x-shape></div>
 <div class="layer fillv fade-in d3">
@@ -352,7 +352,7 @@ addEventListener('keydown', function(e){
 </div>
 </div>
 </div>
-<aside>About 1 minute. “When the human posts a task, the team works in five steps. One, clarify: if information is missing, the coordinator asks the human one to three questions, and the answers go into every sub-task. Two, plan: one LLM call returns the plan as JSON, one to six sub-tasks with dependencies. Three, bid: each agent rates itself from 0 to 10 for each sub-task, and the highest score gets it. The planner’s choice gets a small extra half point, so it only matters when scores are close. In the mid-test, bidding picked a better agent than the planner twice. Four, approve: the human signs off the plan before anything runs. Five, execute: the controller runs every sub-task whose dependencies are done, up to three in parallel; a failed step is retried from a progress note, and the remaining work can be re-planned once. Each agent is a function-calling loop with its own workspace and memory, 16 tools, and a budget of 60 steps; it was 40 until the final test, when the course’s newer model needed more steps per sub-task. When an agent runs out, it’s usually like a student who keeps researching and never starts writing. More steps just means more research, and every step resends the whole conversation. So we gave it a deadline instead: save a first version early, a warning five steps before the end, and a progress note the retry continues from.”</aside>
+<aside>About 1 minute. “When the human posts a task, the team works in five steps. One, clarify: if information is missing, the coordinator asks the human one to three questions, and the answers go into every sub-task. Two, plan: one LLM call returns the plan as JSON, one to six sub-tasks with dependencies. Three, bid: each agent rates itself from 0 to 10 for each sub-task, and the highest score gets it. The planner’s choice gets a small extra half point, so it only matters when scores are close. In the mid-test, bidding picked a better agent than the planner twice. Four, approve: the human signs off the plan before anything runs. If it is denied, the new plan is bid on and approved again, up to three versions. Only a re-plan after a failed step runs without a new approval. Five, execute: the controller runs every sub-task whose dependencies are done, up to three in parallel; a failed step is retried from a progress note, and the remaining work can be re-planned once. Each agent is a function-calling loop with its own workspace and memory, 16 tools, and a budget of 60 steps; it was 40 until the final test, when the course’s newer model needed more steps per sub-task. When an agent runs out, it’s usually like a student who keeps researching and never starts writing. More steps just means more research, and every step resends the whole conversation. So we gave it a deadline instead: save a first version early, a warning five steps before the end, and a progress note the retry continues from.”</aside>
 </section>
 <section id="agent">
 <svg class="mini" width="160" height="160" viewBox="0 0 160 160" aria-label="Progress marker: part 2 of 6">
@@ -365,18 +365,18 @@ addEventListener('keydown', function(e){
 <div class="hub">
 <div class="side">
 <div class="part fade-in d1"><h3>Human approval</h3><p>delete, push or emptying a file asks first</p><p class="code">ToolGateway.dispatch()</p></div>
-<div class="part fade-in d2"><h3>Isolation</h3><p>own folder only, no shell, no Docker</p><p class="code">sys.addaudithook(hook)</p></div>
+<div class="part fade-in d2"><h3>Isolation</h3><p>own folder, no shell; Docker is stronger</p><p class="code">sys.addaudithook(hook)</p></div>
 </div>
 <div class="arrow"><x-shape kind="arrow-right" style="width:48px;height:26px;background:#6FA8DC;"></x-shape></div>
 <div class="core fade-in d3"><x-icon name="Users" style="width:72px;height:72px;color:#F4A261;"></x-icon><h3>Agent</h3><p>think → tool → check<br>60 steps · warning at 55</p></div>
 <div class="arrow"><x-shape kind="arrow-left" style="width:48px;height:26px;background:#6FA8DC;"></x-shape></div>
 <div class="side">
-<div class="part fade-in d4"><h3>Evolving memory</h3><p>a lesson after every task; best 5 reused</p><p class="code">u = (helped+1)/(uses+2)</p></div>
+<div class="part fade-in d4"><h3>Evolving memory</h3><p>lessons and human feedback, shared by role; recalls are shown</p><p class="code">u = (helped+1)/(uses+2)</p></div>
 <div class="part fade-in d5"><h3>16 real tools</h3><p>web · files · Python · tests · git</p></div>
 </div>
 </div>
 <div class="foot"><p>Risky = delete, push, empty a file, or HTML you didn’t ask for</p><p class="time">Method · 1 min</p></div>
-<aside>About 1 minute. “Three mechanisms keep this safe and let it improve. First, human approval: every tool call goes through one gateway, ToolGateway.dispatch(). Anything irreversible, like deleting a file, pushing to GitHub or emptying a file, asks the human first. Second, isolation without Docker: a Python audit hook in every agent process lets an agent write only in its own workspace and blocks shell programs. Third, evolving memory: after each task, every agent writes down one lesson. Before the next task, it recalls the most relevant ones. Each lesson has a usefulness score, helped plus one over uses plus two, so lessons that actually help are recalled more often.”</aside>
+<aside>About 1 minute. “Three mechanisms keep this safe and let it improve. First, human approval: every tool call goes through one gateway, ToolGateway.dispatch(). Anything irreversible, like deleting a file, pushing to GitHub or emptying a file, asks the human first. Second, isolation without Docker: a Python audit hook in every agent process lets an agent write only in its own workspace and blocks shell programs. It has gaps, so Docker is the stronger option. Third, evolving memory: after each task, every agent writes down one lesson, and the human’s corrections become lessons too. Before the next task, it recalls the most relevant ones. Each lesson has a usefulness score, helped plus one over uses plus two, so lessons that were there when a task succeeded rank higher. Agents with the same role share their lessons, even across teams.”</aside>
 </section>
 <section id="midtest" class="mt">
 <svg class="mini" width="160" height="160" viewBox="0 0 160 160" aria-label="Progress marker: part 3 of 6">
@@ -408,7 +408,7 @@ addEventListener('keydown', function(e){
 <div class="wi"><p class="wn">3</p><div class="wt"><h3>Work not counted</h3><p>An early newsletter draft stayed in the reporter’s folder</p></div></div>
 </div>
 </div>
-<div class="foot"><p>Software · Newsroom · Securities fund · full run on 22 Nov</p><p class="time">1 min</p></div>
+<div class="foot"><p>Software · Newsroom · Securities fund · first run, 15–16 Nov</p><p class="time">1 min</p></div>
 <aside>About 1 minute. “We ran all six mid-test tasks. Five of six were fully completed, 90% of sub-tasks were delivered, and each task took about nine minutes of agent time, not counting time spent waiting for us. As the chart shows, only Newsroom Task 1 was partial, six of nine, for three reasons. One, step limit: the editor used all 40 steps, twice, trimming a 990-word draft down to the word limit. Two, re-plan cap: our re-plan keeps at most three sub-tasks, so the newsletter, the social posts and the final review were dropped. Three, work not counted: the reporter had already drafted a newsletter early, but it stayed in its own workspace, so the final summary never saw it. The good news: the editor saved a lesson from this failure, and in Task 2 it wrote the article on the first try.”</aside>
 </section>
 <section id="inclass">
@@ -417,16 +417,16 @@ addEventListener('keydown', function(e){
 <circle cx="80" cy="80" r="15" fill="#E07A2F"/>
 <g stroke-width="3"><circle cx="52" cy="31.5" r="11" fill="#E07A2F" stroke="#E07A2F"/><circle cx="108" cy="31.5" r="11" fill="#E07A2F" stroke="#E07A2F"/><circle cx="136" cy="80" r="11" fill="#E07A2F" stroke="#E07A2F"/><circle cx="108" cy="128.5" r="11" fill="#E07A2F" stroke="#E07A2F"/><circle cx="52" cy="128.5" r="11" fill="#FFFDF8" stroke="#2F6FB0"/><circle cx="24" cy="80" r="11" fill="#FFFDF8" stroke="#2F6FB0"/></g>
 </svg>
-<p class="eyebrow">IN-CLASS TEST RESULTS</p>
+<p class="eyebrow">REQUIRED QUESTION · TEST 9 · FINAL RESULT</p>
 <h2>Reusable-cup fact-check</h2>
 <div class="stats">
-<div class="stat hot fade-in d1"><p class="num">4 / 4</p><p class="label">sub-tasks delivered</p></div>
-<div class="stat fade-in d2"><p class="num">2.5 min</p><p class="label">agent time</p></div>
+<div class="stat hot fade-in d1"><p class="num">6 / 6</p><p class="label">sub-tasks delivered</p></div>
+<div class="stat fade-in d2"><p class="num">7 min</p><p class="label">agent time</p></div>
 <div class="stat fade-in d3"><p class="num">0</p><p class="label">retries</p></div>
 </div>
-<div class="verdict big fade-in d4"><p class="vpill">Half-True</p><p class="vtext">A mug pays off after ~23 uses, a steel cup after 60–120. “Always” is too strong.</p></div>
-<div class="foot"><p>Newsroom team · run live in class</p><p class="time">1 min</p></div>
-<aside>About 1 minute. “For the in-class test, a newsroom team fact-checked the headline ‘switching to a reusable cup is always better for the environment’, using only four mock sources. The coordinator first asked us three questions: the rating scale, the readers, and the platform for the social post. The team planned four sub-tasks, reporter, fact-checker, chief editor, editor, and we approved the plan. All four were delivered with no retries, in about two and a half minutes of agent time. The verdict: Half-True. A ceramic mug breaks even after about 23 uses, but a hand-washed steel cup needs 60 to 120, so ‘always’ is too strong. It kept carbon separate from water and waste, labelled everything as mock, and wrote a 105-word Instagram caption. One gap we saw: the reporter didn’t receive the mock materials with its sub-task, so it asked us, and we pasted them in. The human in the loop caught it.”</aside>
+<div class="verdict big fade-in d4"><p class="vpill">Misleading</p><p class="vtext">A mug pays off after 23 uses, a steel cup after 120 (hot wash) or 60 (cold wash). “Always” is wrong.</p></div>
+<div class="foot"><p>Final run, 18 Dec · For comparison, in class on 25 Nov: Half-True, 4/4 sub-tasks, 2.5 min</p><p class="time">1 min</p></div>
+<aside>About 1 minute. “This is the question the course asked us to run. A newsroom team fact-checked the headline ‘switching to a reusable cup is always better for the environment’, using only four mock sources. The first plan was denied, because the fact-checker would have checked its own memo and nobody would have checked the article. The second plan fixed both. All six sub-tasks were delivered with no retries, in seven minutes of agent time. The verdict is Misleading. A ceramic mug breaks even after 23 uses. A steel cup needs 120 with a hot wash, or 60 with a cold wash. All three numbers match our own calculation. The team kept water and waste apart from carbon and marked everything as mock. When we ran it in class in November, the older version said Half-True.”</aside>
 </section>
 <section id="final" class="mt">
 <svg class="mini" width="160" height="160" viewBox="0 0 160 160" aria-label="Progress marker: part 4 of 6, continued">
@@ -435,7 +435,7 @@ addEventListener('keydown', function(e){
 <g stroke-width="3"><circle cx="52" cy="31.5" r="11" fill="#E07A2F" stroke="#E07A2F"/><circle cx="108" cy="31.5" r="11" fill="#E07A2F" stroke="#E07A2F"/><circle cx="136" cy="80" r="11" fill="#E07A2F" stroke="#E07A2F"/><circle cx="108" cy="128.5" r="11" fill="#E07A2F" stroke="#E07A2F"/><circle cx="52" cy="128.5" r="11" fill="#FFFDF8" stroke="#E07A2F"/><circle cx="24" cy="80" r="11" fill="#FFFDF8" stroke="#2F6FB0"/></g>
 </svg>
 <p class="eyebrow">FINAL TEST RESULTS · 18–19 DEC</p>
-<h2>10 new tasks, and the mid-test again</h2>
+<h2>The 10 final tasks, and the mid-test again</h2>
 <div class="stats">
 <div class="stat sm hot fade-in d1"><p class="num">10 / 10</p><p class="label">final tasks completed, first try</p></div>
 <div class="stat sm fade-in d2"><p class="num">9 / 10</p><p class="label">correct with no correction</p></div>
@@ -454,11 +454,11 @@ addEventListener('keydown', function(e){
 <p class="blabel-h">WHAT STILL WENT WRONG</p>
 <div class="wi"><p class="wn">1</p><div class="wt"><h3>Step limit</h3><p>40 sub-task attempts ran out of steps; Fund Task 2 never built its deck</p></div></div>
 <div class="wi"><p class="wn">2</p><div class="wt"><h3>Fix not shipped</h3><p>Test 1’s mock labels were fixed in the developer’s copy only</p></div></div>
-<div class="wi"><p class="wn">3</p><div class="wt"><h3>Weak first plans</h3><p>4 first plans skipped a real final check; the human denied each once</p></div></div>
+<div class="wi"><p class="wn">3</p><div class="wt"><h3>Weak first plans</h3><p>4 first plans skipped a real final check and were denied; the new plans added it</p></div></div>
 </div>
 </div>
 <div class="foot"><p>Course’s 10-task final dataset + mid-test set · updated model · one run per task</p><p class="time">1 min</p></div>
-<aside>About 1 minute. “For the final test we ran the course’s ten new tasks, each in a new team built from its role file, and the six mid-test tasks again, on the course’s updated model. All ten new tasks completed on the first try, and nine were correct with no correction, including the required reusable-cup fact-check. The tenth, equipment lending, worked, but its mock labels were fixed only in the developer’s copy and never shipped. On the mid-test set, five of six ended correct after at most one correction; the fund slides task failed because the agents ran out of steps while rewriting two long memos. Memory now works across teams: 287 of the 601 lessons the agents recalled were learned by another team in an earlier task, so each new team started with what the teams before it had learned. The main open problem is the step limit: 40 sub-task attempts ran out of steps.”</aside>
+<aside>About 1 minute. “For the final test we ran the course’s ten tasks, each in a new team built from its role file, and the six mid-test tasks again, on the course’s updated model. All ten completed on the first try, and nine were correct with no correction. That includes the required question, the reusable cups: six of six sub-tasks, and the verdict was Misleading. The one that missed is equipment lending. It worked, but its mock labels were fixed only in the developer’s copy and never shipped. On the mid-test set, five of six ended correct after at most one correction. The fund slides task failed because the agents ran out of steps while rewriting two long memos. Our main open problem is that step limit: 40 sub-task attempts ran out of steps.”</aside>
 </section>
 <section id="reflect" class="rf">
 <svg class="mini" width="160" height="160" viewBox="0 0 160 160" aria-label="Progress marker: part 5 of 6">
@@ -472,29 +472,29 @@ addEventListener('keydown', function(e){
 <div class="col good-c fade-in d1">
 <div class="cbar"></div>
 <p class="tag good">WORKED</p>
-<div class="ri"><h3>Bidding beats assigning</h3><p>Bidding overruled the planner twice (Newsroom, Fund); the human approved every plan first</p></div>
-<div class="ri"><h3>Memory really evolves</h3><p>The editor failed Task 1 twice, saved a lesson, and wrote Task 2’s article on the first try</p></div>
-<div class="ri"><h3>Agents check each other</h3><p>The risk manager caught the analyst’s position-sizing error before the proposal shipped</p></div>
+<div class="ri"><h3>A second look at the plan</h3><p>4 weak plans were denied before any work started; every new plan checked the final file</p></div>
+<div class="ri"><h3>Lessons cross teams</h3><p>287 of 601 recalled lessons came from another team. We have not yet measured how much they help</p></div>
+<div class="ri"><h3>Re-planning saves a run</h3><p>Steps failed in Tests 2 and 5; the team planned again and passed</p></div>
 </div>
 <div class="col bad-c fade-in d2">
 <div class="cbar"></div>
 <p class="tag bad">DIDN’T</p>
-<div class="ri"><h3>Duplicated work</h3><p>Agents used <span class="mono-i">delegate</span> to redo sub-tasks already in the plan</p></div>
-<div class="ri"><h3>Lost hand-offs</h3><p>Files only pass along direct links, so the reporter’s newsletter draft never reached the summary</p></div></div>
+<div class="ri"><h3>Bids hardly differ</h3><p>112 of 116 winning bids were 9 or 10 out of 10</p></div>
+<div class="ri"><h3>Summaries can be wrong</h3><p>One described the previous task’s article; one said no risk review existed, but it did</p></div></div>
 <div class="col learn-c fade-in d3">
 <div class="cbar"></div>
-<p class="tag learn">LEARNED → NEXT</p><div class="ri"><h3>Measure delivery, not claims</h3><p>Count the files the plan promised, not what the agent says it did</p></div>
-<div class="ri"><h3>Fix before the final</h3><p>Lift the 3-sub-task re-plan cap and share files across the whole team</p></div>
+<p class="tag learn">LEARNED → NEXT</p><div class="ri"><h3>Measure delivery, not claims</h3><p>Test 1’s fix was made, but it never reached the delivered folder</p></div>
+<div class="ri"><h3>What we would build next</h3><p>One shared copy of each file, extra steps on request, and a test with memory off</p></div>
 </div>
 </div>
-<div class="foot"><p>Evidence: mid-test run, 22 Nov · Software, Newsroom, Securities fund</p><p class="time">1 min</p></div>
-<aside>About 1 minute. “What worked. Bidding beats assigning: it overruled the planner twice, and the human approved every plan first. Memory really evolves: the editor failed twice in Task 1, saved a lesson, and wrote the Task 2 article on the first try. And agents check each other: the risk manager caught the analyst’s position-sizing error. What didn’t: agents sometimes used delegate to redo work already in the plan; files only pass along direct links, so the reporter’s newsletter draft never reached the summary. What we learned: we must measure what was delivered, not what the agent claims. Before the final, we’ll lift the re-plan cap and share files across the whole team.”</aside>
+<div class="foot"><p>Evidence: final runs, 18–19 Dec · 10 final tasks and 6 mid-test tasks</p><p class="time">1 min</p></div>
+<aside>About 1 minute. “What worked. Four first plans had no real check of the final file. They were denied before any work started, and every new plan added the check. Lessons now move between teams: 287 of the 601 recalled lessons came from another team. We can’t tell you yet how much they help, because we haven’t run the same tasks with memory off. And re-planning saved two runs, Tests 2 and 5. What didn’t: agents are too confident. 112 of 116 winning bids were 9 or 10, so bidding rarely changes the planner’s choice. And the final summary can be wrong: one described the previous task’s article. So we learned to check the delivered files, not the summary. Next we’d give the team one shared copy of each file, let an agent ask for more steps, and test with memory off.”</aside>
 </section>
 <section id="thanks" class="hero end" data-transition="fade">
 <div class="hero-text">
 <p class="eyebrow">ARIN5202 · EVOLUTIONARY MULTI-AGENT COLLABORATION</p>
 <h1>Thank <span class="hl">you</span></h1>
-<p class="lead">Six agents, one human in charge, every node lit.</p>
+<p class="lead"><a href="https://github.com/NabeelWagle/NLP_Evolutionary-Multi-Agent-Collaboration-System" style="color:inherit;font-size:22px">github.com/NabeelWagle/NLP_Evolutionary-Multi-Agent-Collaboration-System</a></p>
 <p class="names">Nabeel Wagle · LIU Jiayu · JI Guangning · GU Tianyang</p>
 </div>
 <div class="net fade-in d2">
@@ -519,6 +519,6 @@ addEventListener('keydown', function(e){
 </g>
 </svg>
 </div>
-<aside>About 5 seconds. “Thank you.” Screenshot slides from the test runs follow this one.</aside>
+<aside>About 5 seconds. “Thank you. The code and all test results are at the link on the slide.”</aside>
 </section>
 </body></html>

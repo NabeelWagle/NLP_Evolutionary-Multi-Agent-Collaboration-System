@@ -310,7 +310,7 @@ from failures, $Z$ from the human's feedback''. A \cmd{lessons\_recalled} event 
   \begin{scope}[on background layer]
     \node[draw=gray!70!black, dashed, rounded corners=3pt, fill=gray!5, fit=(code)(guard)(ptop), inner sep=0.12cm] (proc) {};
   \end{scope}
-  \node[anchor=north, font=\scriptsize\itshape] at (proc.north) {every Python process the agent starts};
+  \node[anchor=north, font=\scriptsize\itshape] at (proc.north) {the agent's Python process};
   \draw[arr] (code) -- (guard);
   \draw[arr, green!45!black] (guard.east) -- (ok.west);
   \draw[arr, red!70!black] (guard.east) -- (no.west);
@@ -322,12 +322,17 @@ from failures, $Z$ from the human's feedback''. A \cmd{lessons\_recalled} event 
 Every agent works in \cmd{agents/<id>/workspace/}. Absolute paths, \cmd{..} and symbolic links are rejected
 (\cmd{SandboxViolation}), and teammates' files arrive only as copies in \cmd{inbox/<sender>/}.
 
-\para{Workspace guard (default).} File tools are easy to confine; code the agent writes is harder. Every Python process
-an agent starts first loads our \cmd{sitecustomize.py}, which installs an audit hook that cannot be removed from Python
+\para{Workspace guard (default).} File tools are easy to confine; code the agent writes is harder. The Python process
+that runs it first loads our \cmd{sitecustomize.py}, which installs an audit hook that cannot be removed from Python
 (Figure~\ref{fig:sandbox}). The hook allows writes, deletes and renames only in the agent's own workspace. It allows
 reads there, in Python's installation and in read-only system folders. Other agents, the home folder, \cmd{.env} and
-any program other than Python are blocked. This is a boundary inside the application and weaker than an OS sandbox: of
-17 escape attempts in our test it blocked 16, and the one that got through opened a file with \cmd{ctypes}.
+any program other than Python are blocked. Of 17 escape attempts in our test it blocked 16; the one that got through
+opened a file with \cmd{ctypes}.
+
+\para{Known gaps.} The guard stops mistakes, not a determined script. A child Python started with \cmd{-I} or with an
+empty environment does not load the hook and can read another agent's files. \cmd{sqlite3.connect} can create a
+database outside the workspace. Our 17 attempts did not include these two routes; we found them later. The guard also
+leaves the network open. Where isolation has to hold, use Docker.
 
 \para{Docker (optional).} Each command runs in a throwaway non-root container with only the workspace mounted, no
 network, a read-only root, dropped capabilities, 1 CPU, 512\,MiB and 128 processes. If Docker is missing, the command
@@ -433,7 +438,7 @@ that did not happen.
 this.
 \item A lesson reaches only agents with the same role id, it can turn up in an unrelated task, and human corrections are
 recognised by keywords. We have no comparison against runs without memory.
-\item The workspace guard is weaker than Docker.
+\item The workspace guard has known gaps (Sec.~\ref{sec:sandbox}); Docker is the stronger option.
 \item \cmd{git\_push} needs a \cmd{GITHUB\_TOKEN} and is tested only against fake remotes.
 \item Run time depends on the LLM service's latency and dropped connections.
 \end{enumerate}

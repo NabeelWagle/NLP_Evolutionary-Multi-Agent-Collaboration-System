@@ -66,6 +66,8 @@ LLM_API_KEY=your-key
 SERPAPI_API_KEY=optional-search-key
 ```
 
+The final runs used the course's updated model. To use it, also set `LLM_MODEL=t2_deepseek-v4-1-flash-1017_fp8_1m`.
+
 Run `./start.sh` again. The browser opens **http://127.0.0.1:7860**. Stop with `Ctrl+C`.
 
 Run the unit tests (offline, no key needed):

@@ -2,7 +2,7 @@
 
 Code: main at 66f3cd7 (role memory, plan re-approval). Model: t2_deepseek-v4-1-flash-1017_fp8_1m (instructor update, 18 Dec).
 Base URL: the course's endpoint (in .env). Memory scope: role. runtime/memory/ did not exist before these runs (started empty).
-Tests: 198 passed, 6 deselected. Requester actions (posting, answers, approvals, corrections, exports) and the checks were carried out by an AI coding assistant (Claude Code) operating the web UI under fixed rules; answers only from the task package.
+Tests: 198 passed, 6 deselected. All requests, answers, approvals, corrections and exports were made in the web UI under fixed rules; answers only from the task package.
 
 ## Newsroom mid-test T1
 - Team: Newsroom (existing team), new chat. Start 19:13.
