@@ -649,60 +649,6 @@ over, and a completed memory ablation.
 
 \FloatBarrier
 % =============================================================================
-\section*{Project Management and Contributions}
-\label{sec:team}
-Development ran on feature branches merged through pull requests from 20~Oct to 18~Dec (Figs.~\ref{fig:short}
-and~\ref{fig:git}); Table~\ref{tab:timeline} gives the milestones.
-
-\para{Division of work.} We split the system by module along interfaces agreed in the first weeks.
-\emph{Nabeel Wagle} built the core runtime (LLM client, agent loop, message bus, CLI, web UI), bidding, plan
-approval, team import and the run log, integrated the modules, and wrote the System Architecture Document and
-the first draft of this report; on 18~Dec he made every revised plan go back to the human for approval, with new
-bidding and a limit of three versions; on 18--19~Dec he ran R5, the final evaluation dataset and the mid-term set,
-with an AI coding assistant operating the web UI under fixed rules, and prepared the Final Test Results document. \emph{LIU Jiayu} built routing, the human-in-the-loop policy, parallel waves,
-retry and re-planning; he tested the Software scenario and the final test and fixed the hand-off and git failures
-they exposed; on 17~Dec he connected the platform to the course's new API gateway, wrote the evaluation tooling,
-ran and reviewed the final-code evaluation of every official task as the human requester (R4), fixed the
-search, delegation and page-fetch failures it exposed, restructured and wrote the final version of this report
-(Sections 3--8, Tables~\ref{tab:rounds}--\ref{tab:mem4}, Figures~\ref{fig:overview}--\ref{fig:time}), and updated the
-System Architecture Document to the final code; on 18~Dec he made memory shared by role across teams and chats,
-turned the human's plan feedback and corrections into lessons, made each recall visible with the lesson's origin,
-and wrote the memory evidence script. \emph{JI Guangning} built the tools with workspace isolation, the Python and
-pytest sandboxes and the UI dashboard. \emph{GU Tianyang} built memory and evolution and the evaluation harness,
-wrote the development set, ran the full test-case evaluation and additional example runs.
-
-User names in the history: \cmd{nabeel}/\cmd{Nabeel Wagle} = Nabeel Wagle; \cmd{Thomasliu04}/\cmd{Jiayu Liu} = LIU
-Jiayu; \cmd{tguaf} = GU Tianyang; \cmd{UMJISHEN} = JI Guangning.
-
-\begin{table}[h]
-\centering\small
-\caption{Project timeline and milestones (from the commit history and contribution log).}
-\label{tab:timeline}
-\setlength{\tabcolsep}{3pt}
-\begin{tabular}{@{}L{0.26\columnwidth}L{0.7\columnwidth}@{}}
-\toprule
-Period & Work and milestone \\
-\midrule
-\mbox{20 Oct--6 Nov} & Repository, module split and interfaces. \\
-\mbox{7--13 Nov} & Core runtime; routing, HITL and negotiation; tools and sandbox; memory and evaluation harness; web UI. \emph{Milestone:} every requirement runs end to end. \\
-\mbox{15--20 Nov} & Mid-term test set (R1); fixes for hand-off, git release, step budget, context and HTML. \\
-\mbox{22 Nov--7 Dec} & Harness runs; final test in class (R2); fixes from it; automated run (R3). \\
-\mbox{8--17 Dec} & Architecture document, UI, evaluation tooling; final-code evaluation (R4) and its fixes; this report. \\
-\mbox{18 Dec} & Changes from R4: plan re-approval; memory shared by role, lessons from the human's feedback, recalls reported with their origin. \\
-\mbox{18--19 Dec} & R5: final evaluation dataset and mid-term set on the updated model; Final Test Results document. \\
-\bottomrule
-\end{tabular}
-\end{table}
-
-\begin{figure}[h]
-\centering
-\IfFileExists{figures/git_commits_per_author.png}{%
-\includegraphics[width=\columnwidth]{figures/git_commits_per_author.png}}{\fbox{\parbox{0.9\columnwidth}{\centering figures/git\_commits\_per\_author.png}}}
-\caption{Commits per author on all GitHub branches up to commit 1ad68cb (17~Dec), each commit counted once; merge commits and the squash commits that merge pull requests are excluded. LIU Jiayu's two user names are counted together.}
-\label{fig:short}
-\end{figure}
-
-\FloatBarrier
 \section*{Appendix: Where the Numbers Come From}
 \label{sec:data}
 R4 numbers are computed from the run logs and memories of the 17~Dec chats (\cmd{runs.jsonl},
@@ -718,18 +664,99 @@ chats, via \path{experiments/final_runs_table.py} and \path{experiments/memory_e
 and check is in \path{experiments/final_runs_notes.md} and the Final Test Results document, and the export of
 every chat is in \path{evaluation-exports/} at the repository root.
 
+\section*{Project Management and Contributions}
+\label{sec:team}
+Development ran on feature branches, merged through pull requests, from 20~Oct to 19~Dec (Figs.~\ref{fig:short}
+and~\ref{fig:git}); Table~\ref{tab:timeline} gives the milestones.
+
+\para{Division of work.} At the start we split the system by module into four parts with agreed interfaces: core
+runtime (Nabeel Wagle), orchestration and human-in-the-loop (LIU Jiayu), tools and sandbox (JI Guangning), and
+memory and evaluation harness (GU Tianyang). Table~\ref{tab:contrib} on the last page
+lists the final contribution of each member.
+
+User names in the history: \cmd{nabeel}/\cmd{Nabeel Wagle} = Nabeel Wagle; \cmd{Thomasliu04}/\cmd{Jiayu Liu} = LIU
+Jiayu; \cmd{tguaf} = GU Tianyang; \cmd{UMJISHEN} = JI Guangning.
+
+\medskip\noindent\begin{minipage}{\columnwidth}
+\centering
+\begin{tikzpicture}
+\fill[blue!70!cyan!85!black] (0,-0.00) rectangle (4.715,-0.32);\node[left,font=\small] at (-0.05,-0.16) {LIU Jiayu};\node[right,font=\small] at (4.715,-0.16) {41};
+\fill[blue!70!cyan!85!black] (0,-0.50) rectangle (3.680,-0.82);\node[left,font=\small] at (-0.05,-0.66) {Nabeel Wagle};\node[right,font=\small] at (3.680,-0.66) {32};
+\fill[blue!70!cyan!85!black] (0,-1.00) rectangle (1.150,-1.32);\node[left,font=\small] at (-0.05,-1.16) {GU Tianyang};\node[right,font=\small] at (1.150,-1.16) {10};
+\fill[blue!70!cyan!85!black] (0,-1.50) rectangle (0.345,-1.82);\node[left,font=\small] at (-0.05,-1.66) {JI Guangning};\node[right,font=\small] at (0.345,-1.66) {3};
+\draw (0,0.08)--(0,-1.95)--(5.1,-1.95);
+\draw (0.000,-1.95)--(0.000,-2.03) node[below,font=\footnotesize]{0};\draw (1.150,-1.95)--(1.150,-2.03) node[below,font=\footnotesize]{10};\draw (2.300,-1.95)--(2.300,-2.03) node[below,font=\footnotesize]{20};\draw (3.450,-1.95)--(3.450,-2.03) node[below,font=\footnotesize]{30};\draw (4.600,-1.95)--(4.600,-2.03) node[below,font=\footnotesize]{40};
+\node[font=\small] at (2.5,-2.65) {Commits (all branches)};
+\end{tikzpicture}
+\captionof{figure}{Commits per author on all GitHub branches up to commit 9564aef (19~Dec), 86 in total, each commit counted once; merge commits and the squash commits that merge pull requests are excluded. LIU Jiayu's two user names are counted together.}
+\label{fig:short}
+\end{minipage}\medskip
+\newpage
+
+\medskip\noindent\begin{minipage}{\columnwidth}
+\centering\small
+\captionof{table}{Project timeline and milestones (from the commit history and contribution log).}
+\label{tab:timeline}
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}L{0.26\columnwidth}L{0.7\columnwidth}@{}}
+\toprule
+Period & Work and milestone \\
+\midrule
+\mbox{20 Oct--6 Nov} & Repository, module split and interfaces. \\
+\mbox{7--13 Nov} & Core runtime; routing, HITL and negotiation; tools and sandbox; memory and evaluation harness; web UI. \emph{Milestone:} every requirement runs end to end. \\
+\mbox{15--20 Nov} & Mid-term test set (R1); fixes for hand-off, git release, step budget, context and HTML. \\
+\mbox{22 Nov--7 Dec} & Harness runs; final test in class (R2); fixes from it; automated run (R3). \\
+\mbox{8--17 Dec} & Architecture document, UI, evaluation tooling; final-code evaluation (R4) and its fixes; this report. \\
+\mbox{18 Dec} & Changes from R4: plan re-approval; memory shared by role, lessons from the human's feedback, recalls reported with their origin. \\
+\mbox{18--19 Dec} & R5: final evaluation dataset and mid-term set on the updated model; Final Test Results document. \\
+\bottomrule
+\end{tabular}
+\end{minipage}\medskip
+
+\begin{figure*}[p]
+\centering
+\includegraphics[height=0.93\textheight]{figures/git_commit_history.pdf}
+\caption{Git commit history of every branch on GitHub up to commit 9564aef (19~Dec; \cmd{git log --graph --remotes=origin}).}
+\label{fig:git}
+\end{figure*}
+
+% ---- last page: final contributions, then the references ----
+\twocolumn[{
+\section*{Final Contributions}
+\begin{center}\small
+\captionof{table}{Final contribution of each member. \emph{Commits}: as in Fig.~\ref{fig:short}.}
+\label{tab:contrib}
+\setlength{\tabcolsep}{5pt}
+\begin{tabular}{@{}L{0.12\textwidth}L{0.74\textwidth}c@{}}
+\toprule
+Member & Final contribution & Commits \\
+\midrule
+Nabeel Wagle & Core runtime (LLM client, agent loop, message bus, CLI) and baseline versions of the other modules;
+bidding, clarification and plan approval; web UI, team import, run log and export; running without Docker; recovery
+from the step limit; integration. System Architecture Document and first draft of this report. Re-approval of every
+revised plan. R5 on the final evaluation dataset and the mid-term set, with an AI coding assistant operating the web
+UI under fixed rules; Final Test Results document and the R5 parts of this report. & 32 \\
+\addlinespace
+LIU Jiayu & Routing, human-in-the-loop policy, parallel waves, retry and re-planning; file hand-off between agents
+and git release fixes; connection to the course's new API gateway and search API. Evaluation tooling; R4 on the final
+code as the human requester, with the review of every delivery. Final version of this report up to R4 and update of
+the System Architecture Document. Memory shared by role, lessons from the human's feedback, visible recall and the
+memory evidence script. & 41 \\
+\addlinespace
+JI Guangning & Web, file and git tools with workspace isolation; Python and pytest sandboxes; UI design improvements.
+& 3 \\
+\addlinespace
+GU Tianyang & Memory evolution (retrieval, usefulness scores, playbooks) and the evaluation harness; development task
+set; search fallback and file format checks; full test-case evaluation and example runs. & 10 \\
+\bottomrule
+\end{tabular}
+\end{center}
+\vspace{1.5ex}
+}]
 {\footnotesize
 \setlength{\bibsep}{1pt plus 0.3ex}
 \bibliographystyle{unsrtnat}
 \bibliography{refs}
 }
-
-\begin{figure*}[p]
-\centering
-\IfFileExists{figures/git_commit_history.png}{%
-\includegraphics[height=0.93\textheight]{figures/git_commit_history.png}}{\fbox{\parbox{0.6\textwidth}{\centering figures/git\_commit\_history.png}}}
-\caption{Git commit history of every branch on GitHub (\cmd{git log --graph --remotes=origin}).}
-\label{fig:git}
-\end{figure*}
 
 \end{document}
