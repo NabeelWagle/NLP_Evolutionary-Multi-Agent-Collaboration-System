@@ -311,7 +311,6 @@ addEventListener('keydown', function(e){
 <p class="nl" style="left:115px;top:656px;">writer</p>
 <p class="nl" style="left:10px;top:474px;">reviewer</p>
 </div>
-<aside>About 5 seconds. “Hi everyone. We built a team of AI agents that plans the work, asks the human when it should, and delivers files. I’ll go straight to the method.”</aside>
 </section>
 <section id="flow" class="archs">
 <svg class="mini" width="160" height="160" viewBox="0 0 160 160" aria-label="Progress marker: part 1 of 6">
@@ -352,7 +351,6 @@ addEventListener('keydown', function(e){
 </div>
 </div>
 </div>
-<aside>About 1 minute. “When the human posts a task, the team works in five steps. One, clarify: if information is missing, the coordinator asks the human one to three questions, and the answers go into every sub-task. Two, plan: one LLM call returns the plan as JSON, one to six sub-tasks with dependencies. Three, bid: each agent rates itself from 0 to 10 for each sub-task, and the highest score gets it. The planner’s choice gets a small extra half point, so it only matters when scores are close. In the final runs, bidding changed the planner’s choice 7 times out of 116. Four, approve: the human signs off the plan before anything runs. If it is denied, the new plan is bid on and approved again, up to three versions. Only a re-plan after a failed step runs without a new approval. Five, execute: the controller runs every sub-task whose dependencies are done, up to three in parallel; a failed step is retried from a progress note, and the remaining work can be re-planned once. Each agent is a function-calling loop with its own workspace and memory, 16 tools, and a budget of 60 steps; it was 40 until the final test, when the course’s newer model needed more steps per sub-task. When an agent runs out, it’s usually like a student who keeps researching and never starts writing. More steps just means more research, and every step resends the whole conversation. So we gave it a deadline instead: save a first version early, a warning five steps before the end, and a progress note the retry continues from.”</aside>
 </section>
 <section id="agent">
 <svg class="mini" width="160" height="160" viewBox="0 0 160 160" aria-label="Progress marker: part 2 of 6">
@@ -376,7 +374,6 @@ addEventListener('keydown', function(e){
 </div>
 </div>
 <div class="foot"><p>Risky = delete, push, empty a file, or HTML you didn’t ask for</p><p class="time">Method · 1 min</p></div>
-<aside>About 1 minute. “Three mechanisms keep this safe and let it improve. First, human approval: every tool call goes through one gateway, ToolGateway.dispatch(). Anything irreversible, like deleting a file, pushing to GitHub or emptying a file, asks the human first. Second, isolation without Docker: a Python audit hook in every agent process lets an agent write only in its own workspace and blocks shell programs. It has gaps, so Docker is the stronger option. Third, evolving memory: after each task, every agent writes down one lesson, and the human’s corrections become lessons too. Before the next task, it recalls the most relevant ones. Each lesson has a usefulness score, helped plus one over uses plus two, so lessons that were there when a task succeeded rank higher. Agents with the same role share their lessons, even across teams.”</aside>
 </section>
 <section id="midtest" class="mt">
 <svg class="mini" width="160" height="160" viewBox="0 0 160 160" aria-label="Progress marker: part 3 of 6">
@@ -409,7 +406,6 @@ addEventListener('keydown', function(e){
 </div>
 </div>
 <div class="foot"><p>Software · Newsroom · Securities fund · first run, 15–16 Nov</p><p class="time">1 min</p></div>
-<aside>About 1 minute. “We ran all six mid-test tasks. Five of six were fully completed, 90% of sub-tasks were delivered, and each task took about nine minutes of agent time, not counting time spent waiting for us. As the chart shows, only Newsroom Task 1 was partial, six of nine, for three reasons. One, step limit: the editor used all 40 steps, twice, trimming a 990-word draft down to the word limit. Two, re-plan cap: our re-plan keeps at most three sub-tasks, so the newsletter, the social posts and the final review were dropped. Three, work not counted: the reporter had already drafted a newsletter early, but it stayed in its own workspace, so the final summary never saw it. The good news: the editor saved a lesson from this failure, and in Task 2 it wrote the article on the first try.”</aside>
 </section>
 <section id="inclass">
 <svg class="mini" width="160" height="160" viewBox="0 0 160 160" aria-label="Progress marker: part 4 of 6">
@@ -426,7 +422,6 @@ addEventListener('keydown', function(e){
 </div>
 <div class="verdict big fade-in d4"><p class="vpill">Misleading</p><p class="vtext">A mug pays off after 23 uses, a steel cup after 120 (hot wash) or 60 (cold wash). “Always” is wrong.</p></div>
 <div class="foot"><p>Final run, 18 Dec · For comparison, in class on 25 Nov: Half-True, 4/4 sub-tasks, 2.5 min of agent time</p><p class="time">1 min</p></div>
-<aside>About 1 minute. “This is the question the course asked us to run. A newsroom team fact-checked the headline ‘switching to a reusable cup is always better for the environment’, using only four mock sources. The first plan was denied, because the fact-checker would have checked its own memo and nobody would have checked the article. The second plan fixed both. All six sub-tasks were delivered with no retries, in seven minutes of agent time. The verdict is Misleading. A ceramic mug breaks even after 23 uses. A steel cup needs 120 with a hot wash, or 60 with a cold wash. All three numbers match our own calculation. The team kept water and waste apart from carbon and marked everything as mock. When we ran it in class in November, the older version said Half-True.”</aside>
 </section>
 <section id="final" class="mt">
 <svg class="mini" width="160" height="160" viewBox="0 0 160 160" aria-label="Progress marker: part 4 of 6, continued">
@@ -458,7 +453,6 @@ addEventListener('keydown', function(e){
 </div>
 </div>
 <div class="foot"><p>Course’s 10-task final dataset + mid-test set · updated model · one run per task</p><p class="time">1 min</p></div>
-<aside>About 1 minute. “For the final test we ran the course’s ten tasks, each in a new team built from its role file, and the six mid-test tasks again, on the course’s updated model. All ten completed on the first try, and nine were correct with no correction. That includes the required question, the reusable cups: six of six sub-tasks, and the verdict was Misleading. The one that missed is equipment lending. It worked, but its mock labels were fixed only in the developer’s copy and never shipped. On the mid-test set, five of six ended correct after at most one correction. The fund slides task failed because the agents ran out of steps while rewriting two long memos. Our main open problem is that step limit: 40 sub-task attempts ran out of steps.”</aside>
 </section>
 <section id="reflect" class="rf">
 <svg class="mini" width="160" height="160" viewBox="0 0 160 160" aria-label="Progress marker: part 5 of 6">
@@ -488,7 +482,6 @@ addEventListener('keydown', function(e){
 </div>
 </div>
 <div class="foot"><p>Evidence: final runs, 18–19 Dec · memory trial after them, 19 Dec</p><p class="time">1 min</p></div>
-<aside>About 1 minute. “What worked. Four first plans had no real check of the final file. They were denied before any work started, and every new plan added the check. Memory can improve the plans. After the final runs we tried a version where the planner reads saved lessons too, and compared memory on and off. In newsroom and fund, 16 of 18 plans had a final check and a fix step with memory, and 1 of 18 without. In 16 full runs the agents ran out of steps 9 times with memory and 16 times without, but they took longer, and the final work was about equally good. And re-planning saved two runs, Tests 2 and 5. What didn’t: agents are too confident. 112 of 116 winning bids were 9 or 10, so bidding rarely changes the planner’s choice. And the final summary can be wrong: one described the previous task’s article. So we learned to check the delivered files, not the summary. Next we’d give the team one shared copy of each file, let an agent ask for more steps, and let the planner read the saved lessons.”</aside>
 </section>
 <section id="thanks" class="hero end" data-transition="fade">
 <div class="hero-text">
@@ -519,6 +512,5 @@ addEventListener('keydown', function(e){
 </g>
 </svg>
 </div>
-<aside>About 5 seconds. “Thank you. The code and all test results are at the link on the slide.”</aside>
 </section>
 </body></html>
