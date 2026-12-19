@@ -116,10 +116,11 @@
 
 \begin{abstract}
 A person posts a goal in a group chat. A team of LLM agents plans it, bids for the parts, asks the person when
-something is missing, does the work in isolated folders with real tools, and writes down what it learned. This
-document describes how the final code does that. With this design the system passed 9 of 10 tasks of the course's
-final evaluation dataset and 5 of 6 mid-term tasks; the results are in the Test Results and Performance Report and in
-the Final Test Results. Every further detail of the design is in \cmd{docs/architecture.md}.
+something is missing, does the work in isolated folders with real tools, and writes down what it learned. This is how
+the final code does that. It passed 9 of 10 tasks of the course's final evaluation dataset and 5 of 6 mid-term tasks;
+the Test Results and Performance Report and the Final Test Results have the details. \cmd{docs/architecture.md} is the
+longer version of this document.
+
 \end{abstract}
 
 % =============================================================================
@@ -153,24 +154,23 @@ sandbox; GU Tianyang memory and the evaluation harness. Changes by someone else 
 % =============================================================================
 \section{Teams and chats (Nabeel Wagle)}
 \label{sec:team}
-A team is a set of agents with a coordinator. The built-in \cmd{general} team (\cmd{configs/agents.yaml}) has a
-manager, a researcher, a coder and a writer. Any other team is imported from a test's role file, in the UI or with
-\cmd{mas import-team}, and keeps the ids, roles and prompts of that file word for word. Its first agent is the
-coordinator: it handles small talk, asks the planner's questions, gets the plan approved, runs the bidding and writes
-the final answer.
+Import a test's role file, in the UI or with \cmd{mas import-team}, and you get a team with the ids, roles and prompts
+of that file word for word. The built-in \cmd{general} team (\cmd{configs/agents.yaml}) has a manager, a researcher, a
+coder and a writer. The first agent of an imported team is its coordinator: it handles small talk, asks the planner's
+questions, gets the plan approved, runs the bidding and writes the final answer.
 
 Every imported agent gets the file, search, \cmd{run\_python} and \cmd{run\_tests} tools. Only the risky tools depend
 on the role: developers get \cmd{delete\_file}, release and deploy roles get the git tools. Imported teams also have
 60 tool steps per sub-task (the general team has 15), 16k-token replies and longer code timeouts.
 
-Each team keeps its data in \cmd{runtime/teams/<name>/}, and each ``New chat'' in the UI gets its own folder there
-with its own history, workspaces and run log. A second task in the same chat can build on the first; a new chat starts
-clean. The one thing that crosses teams and chats is role memory (Sec.~\ref{sec:mem}).
+A second task in the same chat can build on the first; a new chat starts clean. Each team keeps its data in
+\cmd{runtime/teams/<name>/}, and each ``New chat'' in the UI gets its own folder there with its own history, workspaces
+and run log. Only role memory (Sec.~\ref{sec:mem}) crosses teams and chats.
 
-Messages travel on a bus (\cmd{core/events.py}) with a channel for the group, \cmd{group:main}, and one per private
+Messages travel on a bus (\cmd{core/events.py}) with one channel for the group, \cmd{group:main}, and one per private
 chat, \cmd{dm:<agent>}. They are appended to \cmd{logs/messages.jsonl} and reloaded on start. A group request carries
 the last 16 messages and a list of the files the team has produced, which is how ``make it shorter'' finds the right
-text. Bids, assignments, results and delegations are posted in the group chat, so the person can watch.
+text. The person can watch the bids, assignments, results and delegations in the group chat.
 
 % =============================================================================
 \section{From a goal to an answer (LIU Jiayu; plan re-approval by Nabeel Wagle)}
@@ -214,29 +214,30 @@ ways a file crosses workspaces.
 
 % =============================================================================
 \section{Inside an agent (Nabeel Wagle)}
-\cmd{agents/agent.py} runs a ReAct loop with native function calling. The system prompt holds the role, the team
-roster, the workspace rules, the tools and the most relevant lessons. It also tells the agent to verify its work, to
-ask when information is missing, to stop after a denial and to answer result first.
+Running out of steps was the most common failure in testing, and much of the loop in \cmd{agents/agent.py} exists because
+of it. Agents save a first version of a file early. Five steps before the limit the agent is told to write its file and
+finish, and it is never told to claim success. If it still runs out, one extra call without tools writes a progress note
+for the retry. Old tool outputs are shortened when the history gets long.
 
-Running out of steps was the most common failure in testing, so the loop plans for it. Agents save a first version of
-a file early. Five steps before the limit the agent is told to write its file and finish, and it is never told to
-claim success. If it still runs out, one extra call without tools writes a progress note for the retry. Old tool
-outputs are shortened when the history gets long. Besides the gateway's tools an agent has \cmd{finish},
-\cmd{ask\_human}, \cmd{delegate}, \cmd{share\_file} and \cmd{send\_message}.
+Otherwise it is a ReAct loop with native function calling. The system prompt holds the role, the team roster, the
+workspace rules, the tools and the most relevant lessons. It also tells the agent to verify its work, to ask when
+information is missing, to stop after a denial and to answer result first. Besides the gateway's tools an agent has
+\cmd{finish}, \cmd{ask\_human}, \cmd{delegate}, \cmd{share\_file} and \cmd{send\_message}.
 
 % =============================================================================
 \section{When the human is asked (LIU Jiayu)}
 \label{sec:hitl}
-\para{Questions.} Before team work the planner asks 1--3 numbered questions if the person invited discussion or if a
-good result depends on something only they know (audience, goals, risk tolerance, which repository). A direct request
-gets one cheap check (\cmd{human/clarify.py}): ``write a poem for my friend'' leads to ``What's your friend's name?''.
-Requests of three words or fewer skip it. During the work any agent can call \cmd{ask\_human}.
+Plans, \cmd{delete\_file}, \cmd{git\_push} and any write that would empty a file need the human's approval. Code can
+delete files too, so the workspace is backed up (up to 50\,MB) before \cmd{run\_python} and \cmd{run\_tests}. If the code
+deleted or emptied something, the person is asked whether to keep the change, and a denial restores the files. A click
+in the UI answers only the request it was shown for. An approval can time out, which counts as a denial. Every decision
+is logged.
 
-\para{Permission.} Plans, \cmd{delete\_file}, \cmd{git\_push} and any write that would empty a file need approval. Code
-can delete files too, so the workspace is backed up (up to 50\,MB) before \cmd{run\_python} and \cmd{run\_tests}. If
-the code deleted or emptied something, the person is asked whether to keep the change, and a denial restores the
-files. A click in the UI answers only the request it was shown for. An approval can time out, which counts as a
-denial. Every decision is logged.
+The other reason to ask is missing information. Before team work the planner asks 1--3 numbered questions if the person
+invited discussion or if a good result depends on something only they know (audience, goals, risk tolerance, which
+repository). A direct request gets one cheap check (\cmd{human/clarify.py}): ``write a poem for my friend'' leads to
+``What's your friend's name?''. Requests of three words or fewer skip it. During the work any agent can call
+\cmd{ask\_human}.
 
 The UI, the command line and the evaluation harness each have their own human (\cmd{WebHuman}, \cmd{CLIHuman},
 \cmd{AutoHuman}). All three record how long the person took, so agent time leaves it out.
@@ -265,36 +266,33 @@ The UI, the command line and the evaluation harness each have their own human (\
 \label{fig:mem}
 \end{figure}
 
-Figure~\ref{fig:mem} shows the loop around every task. The memory file belongs to a role:
-\cmd{runtime/memory/roles/<id>/memory.jsonl} is shared by every agent with that id, so what one Newsroom
-\cmd{fact\_checker} learns is there for the next Newsroom team. Each lesson records its team, chat and run, and writers
-take a lock. The setting \cmd{memory.scope} can narrow this to one team or one chat. Until
-18~December every chat had its own memory.
+What one Newsroom \cmd{fact\_checker} learns is there for the next Newsroom team, because the memory file belongs to a
+role: \cmd{runtime/memory/roles/<id>/memory.jsonl} is shared by every agent with that id. Until 18~December every chat
+had its own memory, and the setting \cmd{memory.scope} can still narrow it to one team or one chat. Each lesson records
+its team, chat and run, and writers take a lock. Figure~\ref{fig:mem} shows the loop around every task.
 
-\para{Learn.} After a task, \cmd{reflect()} asks the LLM for a summary, the root cause of a failure, one reusable lesson
-and tags. If the lesson's words overlap an existing lesson with the same outcome by at least 75\% (Jaccard
-similarity), the old lesson's counter \cmd{seen} goes up and nothing is added. The person teaches too: feedback on a
-denied plan becomes a lesson for the coordinator, and a message that corrects delivered work (it contains words such as
-``revise'', ``fix'', ``wrong'', ``missing'' or ``do not say'') becomes a lesson for every agent of the team. Both count
-as lessons from failures and are tagged \cmd{human-feedback}.
-
-\para{Recall.} Before a task, \cmd{retrieve()} scores lesson \(i\) of \(n\) (oldest first) by
+Before a task, \cmd{retrieve()} scores lesson \(i\) of \(n\) (oldest first) by
 \[
 s_i = c_i\,(0.5+u_i)\,w_i\,\bigl(1+0.1\min(k_i-1,5)\bigr) + 0.05\,\tfrac{i-1}{n-1},
 \]
 where \(c_i\) is the TF-IDF cosine between the goal and the lesson's record (text, task and tags; IDF over its memory
 file), \(u_i\) its usefulness, \(w_i=1.15\) for a lesson from a failure and 1 otherwise, and \(k_i\) the number of times
 it was learned. The last term, a small bonus for newer lessons, is 0 when \(n=1\). Lessons with \(c_i<0.05\) are dropped
-and the top 5 go into the prompt. A lesson that always helps can weigh up to three times one that never does. The
-scoring is plain Python because DeepSeek and HKGAI have no embeddings endpoint.
+and the top 5 go into the prompt. The scoring is plain Python because DeepSeek and HKGAI have no embeddings endpoint.
 
-\para{Score.} After the task \cmd{mark\_used()} updates every lesson that was in the prompt:
-\(u=(\text{helped}+1)/(\text{uses}+2)\), starting at 1/2. Every 10 new lessons the best ones and the pitfalls are
-written to \cmd{playbook.md}.
-
-\para{Show.} An agent that gets lessons posts ``Recalled $N$ lesson(s) from memory: $X$ from earlier tasks or chats, $Y$
-from failures, $Z$ from the human's feedback''. A \cmd{lessons\_recalled} event stores the origin of each, and
+The agent then posts ``Recalled $N$ lesson(s) from memory: $X$ from earlier tasks or chats, $Y$ from failures, $Z$ from
+the human's feedback''. A \cmd{lessons\_recalled} event stores the origin of each, and
 \cmd{experiments/memory\_evidence.py} tabulates them.
+
+After the task \cmd{reflect()} asks the LLM for a summary, the root cause of a failure, one reusable lesson and tags. If
+the lesson's words overlap an existing lesson with the same outcome by at least 75\% (Jaccard similarity), the old
+lesson's counter \cmd{seen} goes up and nothing is added. \cmd{mark\_used()} updates every lesson that was in the prompt:
+\(u=(\text{helped}+1)/(\text{uses}+2)\), starting at 1/2, so a lesson that always helps can weigh up to three times one
+that never does. Every 10 new lessons the best ones and the pitfalls are written to \cmd{playbook.md}.
+
+The person teaches too. Feedback on a denied plan becomes a lesson for the coordinator, and a message that corrects
+delivered work (it contains words such as ``revise'', ``fix'', ``wrong'', ``missing'' or ``do not say'') becomes a lesson
+for every agent of the team. Both count as lessons from failures and are tagged \cmd{human-feedback}.
 
 % =============================================================================
 \section{Isolation (JI Guangning; workspace guard by Nabeel Wagle)}
@@ -319,29 +317,28 @@ from failures, $Z$ from the human's feedback''. A \cmd{lessons\_recalled} event 
 \label{fig:sandbox}
 \end{figure}
 
+The default guard stops mistakes. A determined script can get around it, so where isolation has to hold, use Docker.
+
 Every agent works in \cmd{agents/<id>/workspace/}. Absolute paths, \cmd{..} and symbolic links are rejected
-(\cmd{SandboxViolation}), and teammates' files arrive only as copies in \cmd{inbox/<sender>/}.
+(\cmd{SandboxViolation}), and teammates' files arrive only as copies in \cmd{inbox/<sender>/}. That confines the file
+tools. Code the agent writes is harder: the Python process that runs it first loads our \cmd{sitecustomize.py}, which
+installs an audit hook that cannot be removed from Python (Figure~\ref{fig:sandbox}). The hook allows writes, deletes and
+renames only in the agent's own workspace. It allows reads there, in Python's installation and in read-only system
+folders. Other agents, the home folder, \cmd{.env} and any program other than Python are blocked.
 
-\para{Workspace guard (default).} File tools are easy to confine; code the agent writes is harder. The Python process
-that runs it first loads our \cmd{sitecustomize.py}, which installs an audit hook that cannot be removed from Python
-(Figure~\ref{fig:sandbox}). The hook allows writes, deletes and renames only in the agent's own workspace. It allows
-reads there, in Python's installation and in read-only system folders. Other agents, the home folder, \cmd{.env} and
-any program other than Python are blocked. Of 17 escape attempts in our test it blocked 16; the one that got through
-opened a file with \cmd{ctypes}.
+Of 17 escape attempts in our test it blocked 16; the one that got through opened a file with \cmd{ctypes}. We found two
+more routes later that those attempts did not include. A child Python started with \cmd{-I} or with an empty environment
+does not load the hook and can read another agent's files, and \cmd{sqlite3.connect} can create a database outside the
+workspace. The guard also leaves the network open.
 
-\para{Known gaps.} The guard stops mistakes, not a determined script. A child Python started with \cmd{-I} or with an
-empty environment does not load the hook and can read another agent's files. \cmd{sqlite3.connect} can create a
-database outside the workspace. Our 17 attempts did not include these two routes; we found them later. The guard also
-leaves the network open. Where isolation has to hold, use Docker.
+With Docker (optional) each command runs in a throwaway non-root container with only the workspace mounted, no network,
+a read-only root, dropped capabilities, 1 CPU, 512\,MiB and 128 processes. If Docker is missing, the command fails and
+does not fall back to the host.
 
-\para{Docker (optional).} Each command runs in a throwaway non-root container with only the workspace mounted, no
-network, a read-only root, dropped capabilities, 1 CPU, 512\,MiB and 128 processes. If Docker is missing, the command
-fails and does not fall back to the host.
-
-\para{Limits.} One agent's commands run one at a time; different agents run in parallel. API keys are removed from the
-environment. Python gets 60\,s and pytest 120\,s (120 and 180\,s in imported teams), output is cut at 64\,KiB per stream,
-and processes that time out are killed. Snapshots before and after a run list the created, changed and deleted files,
-which become the task's artifacts.
+One agent's commands run one at a time; different agents run in parallel. API keys are removed from the environment.
+Python gets 60\,s and pytest 120\,s (120 and 180\,s in imported teams), output is cut at 64\,KiB per stream, and processes
+that time out are killed. Snapshots before and after a run list the created, changed and deleted files, which become the
+task's artifacts.
 
 % =============================================================================
 \section{Tools (JI Guangning)}
@@ -379,15 +376,15 @@ not all wait on a throttled engine. \cmd{fetch\_url} returns up to 20,000 charac
 % =============================================================================
 \section{Measuring runs (GU Tianyang; scenario metrics by Nabeel Wagle)}
 \label{sec:eval}
-Every run is a line in \cmd{logs/runs.jsonl}. From these lines \cmd{scenario\_metrics} computes the goal and sub-task
-completion rates, the crash rate, execution time (total, mean, median and p90, wall clock and agents only), human
-waiting time, retries, re-plans, LLM calls, tokens and each agent's lessons before and after. The numbers appear in the
-UI, in \cmd{mas --team X metrics} and in every export (\cmd{transcript.md}, \cmd{metrics.md}, outputs, memory).
+\cmd{mas eval <tasks.jsonl>} runs tasks automatically, with checks such as \cmd{file\_exists}, \cmd{file\_contains},
+\cmd{python\_runs}, \cmd{asked\_human} and \cmd{llm\_judge}. It wipes the workspaces between tasks but keeps memory;
+\cmd{--no-memory} turns memory off. An exception counts as a crash and the suite goes on.
 
-For automated tests, \cmd{mas eval <tasks.jsonl>} runs tasks with checks such as \cmd{file\_exists},
-\cmd{file\_contains}, \cmd{python\_runs}, \cmd{asked\_human} and \cmd{llm\_judge}. It wipes the workspaces between tasks
-but keeps memory; \cmd{--no-memory} turns memory off. An exception counts as a crash and the suite goes on. Resetting a
-team archives its chat and workspaces and leaves role memory alone.
+Every run, automatic or not, is a line in \cmd{logs/runs.jsonl}. From these lines \cmd{scenario\_metrics} computes the goal
+and sub-task completion rates, the crash rate, execution time (total, mean, median and p90, wall clock and agents only),
+human waiting time, retries, re-plans, LLM calls, tokens and each agent's lessons before and after. The numbers appear
+in the UI, in \cmd{mas --team X metrics} and in every export (\cmd{transcript.md}, \cmd{metrics.md}, outputs, memory).
+Resetting a team archives its chat and workspaces and leaves role memory alone.
 
 % =============================================================================
 \section{UI and LLM client (Nabeel Wagle)}
@@ -427,21 +424,21 @@ Memory use was not visible & recalls posted with their origin (LIU Jiayu) \\
 \end{tabular}
 \end{table}
 
-Table~\ref{tab:changes} lists the changes made on 17 and 18~December after the R4 test round; all but the first have unit tests. These weaknesses remain:
-\begin{enumerate}[leftmargin=*,itemsep=1pt,topsep=2pt]
-\item Long steps still reach the step limit: 40 times in the final runs, where it was the main cause of failure.
-\item Each agent edits its own copy of a file, so a fix can be made and never shipped. This cost us Test~1 of the final
-dataset.
-\item The coordinator writes the final answer from the agents' reports and not from the run log, so it can claim work
-that did not happen.
-\item Plans do not have to end with check, fix and re-check. In the final runs the human denied four first plans for
-this.
-\item A lesson reaches only agents with the same role id, it can turn up in an unrelated task, and human corrections are
-recognised by keywords. The planner does not read lessons. In a trial where it did, memory gave better plans and fewer
-step-limit stops but took more time (Final Report, ``Does memory help?'').
-\item The workspace guard has known gaps (Sec.~\ref{sec:sandbox}); Docker is the stronger option.
-\item \cmd{git\_push} needs a \cmd{GITHUB\_TOKEN} and is tested only against fake remotes.
-\item Run time depends on the LLM service's latency and dropped connections.
-\end{enumerate}
+Long steps still reach the step limit: 40 times in the final runs, where it was the main cause of failure. Each agent also edits its
+own copy of a file, so a fix can be made and never shipped. That cost us Test~1 of the final dataset.
+
+The coordinator writes the final answer from the agents' reports and not from the run log, so it can claim work that did
+not happen. Plans do not have to end with check, fix and re-check, and the human denied four first plans in the final
+runs for this.
+
+Memory has limits of its own. A lesson reaches only agents with the same role id, it can turn up in an unrelated task,
+and human corrections are recognised by keywords. The planner does not read lessons. In a trial where it did, memory
+gave better plans and fewer step-limit stops but took more time (Final Report, ``Does memory help?'').
+
+The workspace guard has the gaps listed in Sec.~\ref{sec:sandbox}. \cmd{git\_push} needs a \cmd{GITHUB\_TOKEN} and is
+tested only against fake remotes. Run time depends on the LLM service's latency and dropped connections.
+
+Table~\ref{tab:changes} lists what we did fix on 17 and 18~December, after the R4 test round. All but the first change
+have unit tests.
 
 \end{document}

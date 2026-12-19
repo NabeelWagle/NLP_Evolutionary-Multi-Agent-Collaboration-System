@@ -90,8 +90,8 @@ Water and waste kept apart from emissions & Separate section & \ok\\
 \end{tabular}
 \end{table}
 
-\noindent The first plan had the fact-checker verify its own memo and nobody check the article. The human denied it
-for that reason. The second plan checked the memo, the draft and the final file.
+\noindent The plan behind this result was the second one. In the first, the fact-checker verified its own memo and
+nobody checked the article, so the human denied it. The second plan checked the memo, the draft and the final file.
 
 \section{What went wrong}
 \begin{table}[h]
@@ -116,11 +116,12 @@ Approvals for deleting own temporary files & 31 requests & 1 (21), 7 (5), 8 (4),
 \clearpage
 \section{With and without memory}
 \label{sec:mem}
-After the runs above, on 19~December, we ran some of the tasks again with memory on and off. These runs do not change
-the 9/10 and 5/6. They used a trial version with one change: in the runs above only the agents read their lessons, and in
-the trial the planner read the coordinator's lessons too. Before each run we removed every lesson learned in that same task. Plans were
-approved automatically and no correction was sent. We fixed the rules first and judged plans and deliveries without
-knowing whether memory was on.
+With memory, first plans in newsroom and fund were better and agents hit the step limit less often, but the runs took
+longer. That comes from a separate set of runs on 19~December, which do not change the 9/10 and 5/6. They used a trial version
+with one change: in the runs above only the agents read their lessons, and in the trial the planner read the
+coordinator's lessons too. We fixed the rules first. Before each run we removed every lesson learned in that same task.
+Plans were approved automatically, no correction was sent, and we judged plans and deliveries without knowing whether
+memory was on.
 
 \begin{table}[h]
 \centering\small
@@ -159,36 +160,33 @@ Total & 8/8 & 7/8 & \textbf{9} & 16 & \textbf{8} & 13 & 195 & \textbf{150} & 2{,
 \end{tabular}
 \end{table}
 
-\begin{itemize}
-\item \textbf{Plans were better with memory} once the planner could read it. In newsroom and fund, 16 of 18 were good, against 1 of 18 without. Their
-coordinators had saved our feedback on denied plans. The software coordinator had none, and its plans did not improve.
-\item \textbf{Agents got stuck less often}: 9 step-limit stops against 16 and 8 retries against 13, better in three of the
-four tasks. Test~5 was slightly worse.
-\item \textbf{Memory did not save time.} It took 195 minutes against 150. Nearly all of the difference is Test~5, where the
-plans had 6 steps instead of 4 because of the added checks.
-\item \textbf{Final quality was about the same}, 8 of 8 against 7 of 8. The one miss, without memory, offered three options
-where the task asked for two and wrongly said the current portfolio could not pay the tuition.
-\item In Test~1 all four apps follow the rules. The one that labels its mock data most clearly was made without memory.
-\item With two runs per setting these are observations, not statistics. One Test~7 answer revealed its sub-task
-count, so that check was not fully blind.
-\end{itemize}
+\noindent In newsroom and fund, 16 of 18 first plans were good with memory, against 1 of 18 without
+(Table~\ref{tab:memplan}). Their coordinators had saved our feedback on denied plans. The software coordinator had none,
+and its plans did not improve.
 
-\section{Reading these numbers}
-\begin{itemize}
-\item \emph{Passed}: the final delivery was checked against the task and found correct. \emph{Corrected}: passed after one
-correction. \emph{Partial} does not count as passed.
-\item Totals: 81 of 116 sub-tasks completed, 26 retries, 40 step-limit stops, 601 lessons recalled (287 from other
-teams). In the last table, \emph{Done} is the run's own flag and \emph{Correct} is our check after that request.
-\item The long human wait in 9 and N1 is mostly a question or approval that the requester missed.
-\item Each task ran once on one machine, with commit \cmd{66f3cd7}. The LLM was the course's updated
-model, \path{t2_deepseek-v4-1-flash-1017_fp8_1m}. Another run could give a different result.
-\item We posted the tasks in the web UI, answered the questions, approved the plans and checked the deliveries, under
-rules set beforehand: answer only from the task text or the mid-term standard answers, deny a plan
-only with one concrete reason, send at most one correction.
-\item The step limit was 40 for N1 and N2 and 60 for every later task. No code changed between tasks.
-\item Role memory was empty before N1. The mid-term tasks of each type ran first, so the final-dataset teams could
-recall their lessons. Section~\ref{sec:mem} compares runs with and without memory.
-\end{itemize}
+The full runs (Table~\ref{tab:memrun}) had 9 step-limit stops against 16 and 8 retries against 13, better in three of the
+four tasks and slightly worse in Test~5. They took 195 minutes against 150. Nearly all of the difference is again Test~5,
+where the plans had 6 steps instead of 4 because of the added checks.
+
+We cannot say that memory improved the final work: 8 of 8 deliveries were correct with it and 7 of 8 without. The one
+miss offered three options where the task asked for two and wrongly said the current portfolio could not pay the tuition.
+In Test~1 all four apps follow the rules, and the one that labels its mock data most clearly was made without memory.
+With two runs per setting these are observations, not statistics. One Test~7 answer also revealed its sub-task count, so
+that check was not fully blind.
+
+\section{How we ran and counted}
+Each task ran once on one machine, so another run could give a different result. The code was commit \cmd{66f3cd7} and
+the LLM \path{t2_deepseek-v4-1-flash-1017_fp8_1m}, the course's updated model. We posted the tasks in the web UI,
+answered the questions, approved the plans and checked the deliveries, under rules set beforehand: answer only from the
+task text or the mid-term standard answers, deny a plan only with one concrete reason, send at most one correction. No
+code changed between tasks, but the step limit did: 40 for N1 and N2, 60 for every later task. Role memory was empty
+before N1. The mid-term tasks of each type ran first, so the final-dataset teams could recall their lessons.
+
+A task is \emph{passed} when we checked the final delivery against the task and found it correct, and \emph{corrected}
+when that took one correction. \emph{Partial} does not count as passed. In the last table, \emph{Done} is the run's own
+flag and \emph{Correct} is our check after that request. In total 81 of 116 sub-tasks completed, with 26 retries, 40
+step-limit stops and 601 lessons recalled (287 from other teams). The long human wait in 9 and N1 is mostly a question or
+approval that the requester missed.
 
 \noindent{\small Answers, denials, corrections and checks for every request: \path{multi-agent-platform/experiments/final_runs_notes.md}. Exported chats: \path{evaluation-exports/}. Memory runs: \path{multi-agent-platform/experiments/results/memory_onoff.md}.}
 
