@@ -1,29 +1,8 @@
-% Scoreboard and per-task figure, shared by docs/final_test and docs/report (both 17 cm wide).
+% Per-task figure, shared by docs/final_test and docs/report (both 17 cm wide).
 % Numbers: experiments/final_runs_table.py, experiments/memory_evidence.py, "Step limit (" lines in messages.jsonl.
-\definecolor{cgood}{HTML}{0AAC23}\definecolor{cwarn}{HTML}{FBB315}\definecolor{cbad}{HTML}{DC3C3D}
+\definecolor{cbad}{HTML}{DC3C3D}
 \definecolor{cone}{HTML}{257DE0}\definecolor{ctwo}{HTML}{F47230}\definecolor{clight}{HTML}{9DC8F7}
 \definecolor{cgrey}{HTML}{C2C2C2}\definecolor{cink}{HTML}{191919}\definecolor{csub}{HTML}{666666}
-\newcommand{\chipok}[3]{\fill[cgood,rounded corners=2pt] (#1-0.42,-2.75) rectangle (#1+0.42,-1.95);
-  \node[white,font=\bfseries\small] at (#1,-2.2) {#2};\node[white,font=\bfseries\scriptsize] at (#1,-2.53) {$\checkmark$};
-  \node[csub,font=\fontsize{6.3}{7}\selectfont] at (#1,-2.95) {#3};}
-\newcommand{\chippart}[3]{\fill[cwarn,rounded corners=2pt] (#1-0.42,-2.75) rectangle (#1+0.42,-1.95);
-  \node[black,font=\bfseries\small] at (#1,-2.2) {#2};\node[black,font=\bfseries\fontsize{6.3}{7}\selectfont] at (#1,-2.53) {partial};
-  \node[csub,font=\fontsize{6.3}{7}\selectfont] at (#1,-2.95) {#3};}
-\newcommand{\chipno}[3]{\fill[cbad,rounded corners=2pt] (#1-0.42,-2.75) rectangle (#1+0.42,-1.95);
-  \node[white,font=\bfseries\small] at (#1,-2.2) {#2};\node[white,font=\bfseries\scriptsize] at (#1,-2.53) {$\times$};
-  \node[csub,font=\fontsize{6.3}{7}\selectfont] at (#1,-2.95) {#3};}
-\newcommand{\scoreboard}{%
-\begin{tikzpicture}
-  \draw[cgrey,rounded corners=4pt,line width=0.7pt] (0,0) rectangle (10.45,-3.2);
-  \draw[cgrey,rounded corners=4pt,line width=0.7pt] (10.7,0) rectangle (17,-3.2);
-  \node[anchor=west,font=\fontsize{38}{40}\selectfont\bfseries,text=cink] (a) at (0.2,-0.95) {9/10};
-  \node[anchor=west,align=left,text=cink] at (3.45,-0.92) {{\large\bfseries passed: final dataset}\\[1pt]{\small All 9 on the first try, no correction.}\\[-1pt]{\small 10/10 runs completed.}};
-  \node[anchor=west,font=\fontsize{38}{40}\selectfont\bfseries,text=cink] (b) at (10.8,-0.95) {5/6};
-  \node[anchor=west,align=left,text=cink] at (13.15,-0.92) {{\large\bfseries passed: mid-term}\\[1pt]{\small 1 on the first try,}\\[-1pt]{\small 4 after one correction.}};
-  \chipok{0.72}{9}{Cups}\chippart{1.72}{1}{Lending}\chipok{2.72}{2}{Claims}\chipok{3.72}{3}{Access}\chipok{4.72}{4}{Housing}
-  \chipok{5.72}{5}{Portfolio}\chipok{6.72}{6}{Retirement}\chipok{7.72}{7}{Workshop}\chipok{8.72}{8}{Lost items}\chipok{9.72}{10}{Clinic}
-  \chipok{11.35}{N1}{AI campus}\chipok{12.35}{N2}{Detectors}\chipok{13.35}{S1}{Booking}\chipok{14.35}{S2}{Dashboard}\chipok{15.35}{F1}{Proposal}\chipno{16.35}{F2}{Slides}
-\end{tikzpicture}}
 % ---- one row per task: y / label / agent first / agent correction / wait / lessons other / lessons own / step-limit stops
 \newcommand{\taskrow}[8]{%
   \node[anchor=east,font=\footnotesize,text=cink] at (3.75,#1) {#2};
