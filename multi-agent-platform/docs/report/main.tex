@@ -16,6 +16,7 @@
 \usepackage[pagebackref=false,breaklinks=true,colorlinks,linkcolor=blue!60!black,citecolor=blue!60!black,urlcolor=blue!60!black]{hyperref}
 \usepackage{tikz}
 \usepackage{placeins}
+\usepackage[export]{adjustbox}
 \renewcommand{\topfraction}{0.9}\renewcommand{\dbltopfraction}{0.9}\renewcommand{\textfraction}{0.07}
 \renewcommand{\floatpagefraction}{0.8}\renewcommand{\dblfloatpagefraction}{0.8}
 \setcounter{topnumber}{3}\setcounter{dbltopnumber}{2}
@@ -591,15 +592,15 @@ its findings are corrected here.
 The code, the run exports and the full commit history are on GitHub:
 \url{https://github.com/NabeelWagle/NLP_Evolutionary-Multi-Agent-Collaboration-System}.
 Development ran on feature branches, merged through pull requests, from 20~Oct to 19~Dec (98 commits without merges and squash commits, Figs.~\ref{fig:short}
-and~\ref{fig:git}); Table~\ref{tab:timeline} gives the milestones.
+and~\ref{fig:git}; screenshots from GitHub in Figs.~\ref{fig:prs} and~\ref{fig:shots}); Table~\ref{tab:timeline} gives the milestones.
 
 \para{Division of work.} We split the system at the start into four modules with agreed interfaces: core
 runtime (Nabeel Wagle), orchestration and human-in-the-loop (LIU Jiayu), tools and sandbox (JI Guangning), and
 memory and evaluation harness (GU Tianyang). Table~\ref{tab:contrib} on the last page
 lists the final contribution of each member.
 
-User names in the history: \cmd{nabeel}/\cmd{Nabeel Wagle} = Nabeel Wagle; \cmd{Thomasliu04}/\cmd{Jiayu Liu} = LIU
-Jiayu; \cmd{tguaf} = GU Tianyang; \cmd{UMJISHEN} = JI Guangning.
+User names in the history: \cmd{nabeel}/\cmd{Nabeel Wagle}/\cmd{NabeelWagle} = Nabeel Wagle; \cmd{Thomasliu04}/\cmd{Jiayu Liu} = LIU
+Jiayu; \cmd{tguaf} = GU Tianyang; \cmd{UMJISHEN}/\cmd{Popping-JI} = JI Guangning.
 
 \begin{figure*}[t]
 \centering
@@ -629,6 +630,14 @@ Period & Work and milestone \\
 \end{tabular}
 \end{minipage}\medskip
 
+\newpage
+\noindent\begin{minipage}{\columnwidth}
+\centering
+\includegraphics[height=5.3in]{figures/github_pull_requests.png}
+\captionof{figure}{Screenshot of the merged pull requests on GitHub, taken on 19~Dec.}
+\label{fig:prs}
+\end{minipage}
+
 \begin{figure*}[p]
 \centering
 \input{fig_log_1}
@@ -641,6 +650,20 @@ Period & Work and milestone \\
 \ContinuedFloat
 \input{fig_log_2}
 \caption{Git history, continued: back to the first commit on 20~Oct. To check it on GitHub: \href{https://github.com/NabeelWagle/NLP_Evolutionary-Multi-Agent-Collaboration-System/commits/main}{all commits on main}, \href{https://github.com/NabeelWagle/NLP_Evolutionary-Multi-Agent-Collaboration-System/pulls?q=is:merged}{merged pull requests}.}
+\end{figure*}
+
+\begin{figure*}[p]
+\centering
+\includegraphics[width=0.45\textwidth,valign=t]{figures/github_commits_1.png}\hspace{0.05\textwidth}\includegraphics[width=0.45\textwidth,valign=t]{figures/github_commits_2.png}
+\caption{Screenshots of the commits page of main on GitHub, taken on 19~Dec, joined and split into columns. Newest first. Work merged with a squash shows as one commit here; Fig.~\ref{fig:git} lists each one.}
+\label{fig:shots}
+\end{figure*}
+
+\begin{figure*}[p]
+\centering
+\ContinuedFloat
+\includegraphics[width=0.45\textwidth,valign=t]{figures/github_commits_3.png}\hspace{0.05\textwidth}\includegraphics[width=0.45\textwidth,valign=t]{figures/github_commits_4.png}
+\caption{Commits page of main, continued: back to the first commit on 20~Oct.}
 \end{figure*}
 
 % ---- last page: final contributions, then the references ----
