@@ -7,7 +7,7 @@ evolution. Two kinds of evaluation exist; both record the same core metrics auto
 | | A. Test-case runs (mid / final test set) | B. Harness runs (`mas eval`) |
 |---|---|---|
 | Input | a role file + tasks posted in order to the same group | JSONL tasks with automatic checks |
-| Human | a real person answers questions and approvals | `AutoHuman` (approves, answers from a list) |
+| Human | the requester answers questions and approvals in the UI | `AutoHuman` (approves, answers from a list) |
 | Run by | web UI (or `mas chat`) | `mas eval <file>` |
 | Output | `export/<time>/` with `metrics.md`, `transcript.md`, outputs, memory | `evaluation/results/<time>/report.md`, `results.json` |
 
