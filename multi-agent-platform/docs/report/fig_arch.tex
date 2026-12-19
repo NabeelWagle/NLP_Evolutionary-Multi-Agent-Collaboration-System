@@ -49,9 +49,6 @@
   \draw[arr] (gw |- agents.south) -- node[lab, right] {tool calls} (gw);
   \draw[arr] (gw) -- node[lab, above] {run code} (sb);
 \end{tikzpicture}
-\caption{System architecture. A group message goes through the router; a bigger goal goes through the
-controller's stages. Agents work with the tools in their own sandboxed workspaces. Orange: the points where the
-system asks the human. Double arrows between agents: \texttt{delegate} and \texttt{share\_file}. The full design
-is in the System Architecture Document.}
+\caption{System architecture. Orange: the system asks the human.}
 \label{fig:arch}
 \end{figure*}

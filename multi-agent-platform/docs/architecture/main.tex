@@ -9,7 +9,7 @@
 \usepackage{array}
 \newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
 \usepackage{graphicx,booktabs,xcolor,amsmath,microtype,enumitem,ragged2e}
-\usepackage[font=small,labelfont=bf]{caption}
+\usepackage[font=footnotesize,labelfont=bf]{caption}
 \usepackage[breaklinks=true,colorlinks,linkcolor=blue!60!black,urlcolor=blue!60!black]{hyperref}
 \usepackage{tikz}
 \usetikzlibrary{arrows.meta,fit,backgrounds,calc,shapes.geometric}
@@ -95,9 +95,7 @@
   \draw[arr] (gw |- agents.south) -- node[lab, right] {tool calls} (gw);
   \draw[arr] (gw) -- node[lab, above] {run code} (sb);
 \end{tikzpicture}
-\captionof{figure}{System architecture. A group message goes through the router; a bigger goal goes through the
-controller's stages. The agents work with the tools in their own sandboxed workspaces. Orange: the points
-where the system asks the human. Double arrows between agents: \texttt{delegate} and \texttt{share\_file}.}
+\captionof{figure}{System architecture. Orange: the system asks the human.}
 \label{fig:arch}
 \end{center}\vspace{-0.6em}}
 
@@ -128,7 +126,7 @@ the Final Test Results. Every further detail of the design is in \cmd{docs/archi
 \section{Where each requirement is met}
 \begin{table*}[t]
 \centering\small
-\caption{Requirements of the project specification and where they are implemented.}
+\caption{Where each requirement is implemented.}
 \label{tab:req}
 \begin{tabular}{@{}L{0.30\textwidth}L{0.66\textwidth}@{}}
 \toprule
@@ -263,7 +261,7 @@ The UI, the command line and the evaluation harness each have their own human (\
   \draw[arr, densely dashed] (reflect) -- (mem);
   \draw[arr, densely dashed] (score) -- (mem);
 \end{tikzpicture}
-\caption{The memory loop around every task. Score updates the lessons that were in the prompt. Dashed arrows read from or write to the memory file of the agent's role, which agents with the same id share across teams and chats.}
+\caption{The memory loop around every task. Dashed: reads or writes the memory file.}
 \label{fig:mem}
 \end{figure}
 
@@ -317,7 +315,7 @@ from failures, $Z$ from the human's feedback''. A \cmd{lessons\_recalled} event 
   \draw[arr, green!45!black] (guard.east) -- (ok.west);
   \draw[arr, red!70!black] (guard.east) -- (no.west);
 \end{tikzpicture}
-\caption{The local workspace guard. Docker is an optional, stronger backend.}
+\caption{The local workspace guard.}
 \label{fig:sandbox}
 \end{figure}
 
@@ -345,7 +343,7 @@ which become the task's artifacts.
 \label{sec:tools}
 \begin{table}[t]
 \centering\footnotesize
-\caption{The 16 tools of the tool gateway.}
+\caption{The 16 tools.}
 \label{tab:tools}
 \begin{tabular}{@{}L{0.95cm}L{3.45cm}L{3.0cm}@{}}
 \toprule
@@ -405,7 +403,7 @@ the JSON off. The unit tests use \cmd{MockLLMClient} and run offline.
 \label{sec:limits}
 \begin{table}[t]
 \centering\footnotesize
-\caption{Design changes from the R4 test round: 17~Dec by LIU Jiayu, 18~Dec by the member named. All but the first have unit tests.}
+\caption{Design changes after R4: 17~Dec (top, LIU Jiayu) and 18~Dec (bottom).}
 \label{tab:changes}
 \begin{tabular}{@{}L{2.55cm}L{4.95cm}@{}}
 \toprule
@@ -424,7 +422,7 @@ Memory use was not visible & recalls posted with their origin (LIU Jiayu) \\
 \end{tabular}
 \end{table}
 
-Table~\ref{tab:changes} lists the changes made on 17 and 18~December after the R4 test round. These weaknesses remain:
+Table~\ref{tab:changes} lists the changes made on 17 and 18~December after the R4 test round; all but the first have unit tests. These weaknesses remain:
 \begin{enumerate}[leftmargin=*,itemsep=1pt,topsep=2pt]
 \item Long steps still reach the step limit: 40 times in the final runs, where it was the main cause of failure.
 \item Each agent edits its own copy of a file, so a fix can be made and never shipped. This cost us Test~1 of the final

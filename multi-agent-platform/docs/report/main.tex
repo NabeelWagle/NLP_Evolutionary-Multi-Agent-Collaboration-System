@@ -11,7 +11,7 @@
 \usepackage{array}
 \newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
 \usepackage{graphicx,booktabs,multirow,xcolor,amsmath,microtype,enumitem}
-\usepackage[font=small,labelfont=bf]{caption}
+\usepackage[font=footnotesize,labelfont=bf]{caption}
 \usepackage[numbers,sort&compress]{natbib}
 \usepackage[pagebackref=false,breaklinks=true,colorlinks,linkcolor=blue!60!black,citecolor=blue!60!black,urlcolor=blue!60!black]{hyperref}
 \usepackage{tikz}
@@ -86,9 +86,7 @@ lessons, 287 of them learned by another team. The step limit is now the main cau
 \label{sec:final}
 \begin{table*}[t]
 \centering\small
-\caption{Final runs (R5), 18--19~Dec. \emph{Result}: the final delivery checked against the task; software was
-re-tested rule by rule. N, S and F are the Newsroom, Software and Fund mid-term tasks. \emph{Done} and \emph{sub-tasks} (succeeded / created): the first attempt, before any
-correction. Wall time in minutes; a correction adds the time in brackets.}
+\caption{Final runs (R5). N, S, F: Newsroom, Software and Fund mid-term tasks. Wall time in minutes (+ correction).}
 \label{tab:r5}
 \setlength{\tabcolsep}{3pt}
 \setlength{\tabcolsep}{4pt}\renewcommand{\arraystretch}{0.95}
@@ -121,7 +119,9 @@ F2 Semiconductor slides & no & 2/9 & 36 (+19) & \textcolor{red!70!black}{\textbf
 \end{tabular}
 \end{table*}
 
-Table~\ref{tab:r5} gives the result of every task in the final runs (R5). On the final dataset all ten goals
+Table~\ref{tab:r5} gives the result of every task in the final runs (R5), and Figure~\ref{fig:tasks} its time, lessons
+and step-limit stops. \emph{Passed} means that we checked the final delivery against the task and found it correct;
+\emph{partial} does not count. \emph{Done} and the sub-tasks describe the first attempt. On the final dataset all ten goals
 completed on the first attempt, with 44 of 47 sub-tasks. Nine deliveries were correct as delivered. For Test~1 the
 lending rules and the restart test passed, but a member could not see that the items were mock data. We sent the one
 correction the protocol allows; the developer added the labels in its own copy, and the run stopped before the
@@ -136,8 +136,7 @@ sub-tasks completed (81\% and 74\%).
 \begin{figure*}[t]
 \centering
 \resizebox{0.97\textwidth}{!}{\taskfigure}
-\caption{Time, memory and step-limit stops for each task of R5, corrections included. N = Newsroom, S = Software,
-F = Fund mid-term tasks. The human wait in 9 and N1 is mostly a question or approval that the requester missed.}
+\caption{Time, memory and step-limit stops per task in R5, corrections included.}
 \label{fig:tasks}
 \end{figure*}
 
@@ -212,9 +211,7 @@ file across teams and chats.
 \label{sec:setup}
 \begin{table}[t]
 \centering\small
-\caption{Evaluation rounds. HITL: a team member acts as the requester in the web UI. Harness: questions answered
-with a fixed text, every plan approved. \emph{Fixed on}: whether the round's tasks had been used to fix the code,
-so that only R1, R2 and the new tasks of R5 are unbiased estimates.}
+\caption{Evaluation rounds. HITL: human in the loop. \emph{Fixed on}: tasks already used to fix the code.}
 \label{tab:rounds}
 \setlength{\tabcolsep}{3pt}
 \begin{tabular}{@{}L{0.25\columnwidth}L{0.47\columnwidth}L{0.2\columnwidth}@{}}
@@ -236,7 +233,8 @@ packages, each with a four-role file and one task sized for about ten minutes: f
 fund tasks. Package~9 is the final test. We also used three scenarios of our own (Travel Agency, Data Analytics,
 Course Design) and 12 development tasks, which count only in R3.
 
-Table~\ref{tab:rounds} lists the rounds. R3 and R4 repeat tasks that had already been used to fix the code, so only
+Table~\ref{tab:rounds} lists the rounds. In the harness runs questions got a fixed answer and every plan was
+approved. The rounds use different tasks, so their rates are not a trend. R3 and R4 repeat tasks that had already been used to fix the code, so only
 R1, R2 and the ten new tasks of R5 show how the system does on work it has not seen. In R4 and R5 we checked every
 delivery against the task and, for facts, against the cited sources. Two of the fixes made during R4 (delegated files
 and page paging, 15:44) came after its final-test run and its first two Newsroom attempts.
@@ -257,8 +255,7 @@ Completion says nothing about content. That is why we report \emph{passed} separ
 \label{sec:completion}
 \begin{table}[t]
 \centering\small
-\caption{Common mistake types in the first complete delivery of each official task (R4), found by review.
-Count: deliveries with at least one mistake of the type (of 7).}
+\caption{Mistakes in the 7 reviewed deliveries of R4.}
 \label{tab:mistakes}
 \setlength{\tabcolsep}{2.5pt}
 \begin{tabular}{@{}L{0.29\columnwidth}L{0.55\columnwidth}c@{}}
@@ -275,27 +272,21 @@ Step left unfinished & release step never ran; errors found by a check never fix
 \end{table}
 \begin{table*}[t]
 \centering\small
-\caption{R4: the 7 official tasks on 17~Dec, human in the loop. The first row of each task is its
-\emph{first attempt}, which the total counts; indented rows are later attempts. \emph{Sub-tasks}: succeeded /
-created in the run. \emph{Review}: what checking the first complete delivery against the task and its sources
-found. Times in seconds. Final test~9 and the first two Newsroom attempts ran before the delegate and paging
-fixes. Newsroom T2 was posted to a new chat rather than after Task~1. $^\dagger$Checked by us against the outputs
-and sources after delivery (evaluation log). Newsroom T1's first attempt is logged as complete but delivered none of
-the options it describes; counted as failed, first attempts complete 4 of 7 goals.}
+\caption{R4, 17~Dec: first attempt of each task, later attempts indented. Times in seconds.}
 \label{tab:r4}
 \setlength{\tabcolsep}{3pt}
 \begin{tabular}{@{}L{0.118\textwidth}cccL{0.43\textwidth}L{0.167\textwidth}@{}}
 \toprule
 Task & Sub-tasks & Goal & Wall (agent) & Review of the first complete delivery & Revision asked \\
 \midrule
-Final test 9 & 5/5 & \checkmark & 688 (650) & Correct break-even figures and verdict (\emph{Misleading}), but ``most students keep their cup 40+ times'' misreads a median; overstated waste and water claims; two different social summaries & 3/3, 394\,s; all five fixes applied$^\dagger$ \\
+Final test 9 & 5/5 & \checkmark & 688 (650) & Correct break-even figures and verdict (\emph{Misleading}), but ``most students keep their cup 40+ times'' misreads a median; overstated waste and water claims; two different social summaries & 3/3, 394\,s; all five fixes applied \\
 Software T1 & 4/4 & \checkmark & 511 (410) & 6 of QA's 30 tests fail: five booking rules missing; bookings kept in memory, lost on restart; summary says ``all rules enforced'' & 3/6 logged, succeeded; 31/31 tests pass; rooms invented \\
 Software T2 & 2/7 & $\times$ & 526 (441) & Dashboard works (43 tests pass, admin-only), but QA hit the step limit four times and the release step never ran; summary says ``Failures: none'' & -- \\
 \quad re-run & 3/3 & \checkmark & 566 (504) & Dashboard works and is committed and tagged; rooms are still the invented ones from the Task~1 revision; tests pass only on a fresh database (16 of 42 fail on a second run), summary says ``Nothing failed'' & 4/4, 380\,s; all three fixed \\
 Newsroom T1 & 1/1 & \checkmark & 180 (158) & Routed to the editor-in-chief alone, whose answer refers to three story options ``presented above'' that were never posted & -- \\
 \quad attempt 2 & -- & $\times$ & -- & Not logged: the fact-checker lacked the reporter's memo, then hit the step limit (led to the delegate and paging fixes) & -- \\
-\quad attempt 3 & 1/1 & \checkmark & 468 (453) & Again routed to the editor-in-chief; quotes attributed to two named people do not exist in the sources; wrong title and date & 3/3, 812\,s; every quote in its source$^\dagger$ \\
-Newsroom T2 & 6/6 & \checkmark & 997 (900) & Verdict \emph{Mostly False} with vendor and independent figures separated; one study's main finding reversed, one quote not in the paper, one invalid derived figure & -- \\
+\quad attempt 3 & 1/1 & \checkmark & 468 (453) & Again routed to the editor-in-chief; quotes attributed to two named people do not exist in the sources; wrong title and date & 3/3, 812\,s; every quote in its source \\
+Newsroom T2 & 6/6 & \checkmark & 997 (900) & In a new chat. Verdict \emph{Mostly False} with vendor and independent figures separated; one study's main finding reversed, one quote not in the paper, one invalid derived figure & -- \\
 Fund T1 & 1/7 & $\times$ & 1286 (1254) & The service dropped the connection four times while the proposal was being written; the team reported the failure & -- \\
 \quad re-run & 5/5 & \checkmark & 285 (247) & New chat. Allocation adds up and meets the 10\% cap; drawdown headline (24.5\%) holds only for a 35\% fall, as its own small print admits & -- \\
 Fund T2 & 5/5 & \checkmark & 700 (667) & After the Fund T1 re-run. 15 self-contained HTML slides; the team's check found two errors that no step fixed; applied the fund's view to the Task~1 client, breaking that client's drawdown limit & -- \\
@@ -320,7 +311,7 @@ Fund T2 & 5/5 & \checkmark & 700 (667) & After the Fund T1 re-run. 15 self-conta
 \node[left,font=\footnotesize] at (-0.05,-4.48) {R5 mid-term$^\ast$};\fill[cone] (0,-4.46) rectangle (1.950,-4.28);\node[right,font=\scriptsize,text=csub] at (1.950,-4.37) {3/6};\fill[ctwo] (0,-4.68) rectangle (2.043,-4.50);\node[right,font=\scriptsize,text=csub] at (2.043,-4.59) {22/42};
 \draw[cgrey] (0,0.3)--(0,-4.78);
 \end{tikzpicture}
-\caption{Completion rate per round. $^\ast$First attempts. Bar length is the share completed. The rounds use different tasks and protocols (Table~\ref{tab:rounds}), so they are not a trend.}
+\caption{Completion rate per round. $^\ast$First attempts.}
 \label{fig:overview}
 \end{figure}
 
@@ -347,8 +338,7 @@ but its final-dataset tasks are smaller and the model is newer, so the two round
 \label{sec:failures}
 \begin{table*}[!t]
 \centering\small
-\caption{Failure modes found during testing, grouped by cause. \emph{Seen}: where it appeared (R1--R5,
-Table~\ref{tab:rounds}). \emph{Status}: fixed (with the fix), or open.}
+\caption{Failure modes by cause.}
 \label{tab:fail}
 \setlength{\tabcolsep}{2.8pt}
 \begin{tabular}{@{}L{0.105\textwidth}L{0.385\textwidth}L{0.14\textwidth}L{0.315\textwidth}@{}}
@@ -425,15 +415,13 @@ took 81\,s instead of stopping at the step limit.
 \begin{figure}[t]
 \centering
 \includegraphics[width=\columnwidth]{figures/fig_time_dec17.pdf}
-\caption{Execution time of the first complete delivery of every official task in R4: agent time,
-time waiting for the human, and the revision round where one was asked for. Labels: total seconds.}
+\caption{Execution time per task in R4 (total seconds).}
 \label{fig:time}
 \end{figure}
 
 \begin{table}[t]
 \centering\small
-\caption{Execution time summary. R3: 28 HITL runs, 20--25~Nov (test-set teams and our own scenarios). R4: first
-attempts of the 7 official tasks, 17~Dec. R5: first attempts of the 16 tasks, 18--19~Dec, updated model.}
+\caption{Execution time per round.}
 \label{tab:time}
 \setlength{\tabcolsep}{2.5pt}
 \begin{tabular}{@{}lccc@{}}
@@ -452,7 +440,8 @@ Tokens per run, mean & 1.2\,M & 2.3\,M & 5.2\,M \\
 
 The ten final-dataset tasks needed a median of 11.5 minutes of agent time: 3--7 for newsroom, 8--40 for software and
 15--22 for fund. Over all 16 tasks the mean wall time was 1{,}377\,s, about twice that of R4, with 1.8 times as many
-LLM calls (Table~\ref{tab:time}). The updated model used more steps per sub-task, and agents often asked a colleague
+LLM calls (Table~\ref{tab:time}). Most of the human wait in tasks 9 and N1 was a question or approval that the requester
+missed. The updated model used more steps per sub-task, and agents often asked a colleague
 for an extra review. In R4 a complete delivery took 285--997\,s and a revision another 394--812\,s
 (Figure~\ref{fig:time}).
 
@@ -475,8 +464,7 @@ twelve role memories held 177 lessons, used 601 times, 444 of them in sub-tasks 
 
 \begin{table}[t]
 \centering\small
-\caption{Memory in each R4 chat at the end of 17~Dec, summed over the team's agents. Recalls: lessons placed
-into a prompt (helped: that sub-task succeeded).}
+\caption{Memory in each R4 chat. Helped: the sub-task succeeded.}
 \label{tab:mem4}
 \setlength{\tabcolsep}{1.5pt}
 \begin{tabular}{@{}llccc@{}}
@@ -538,7 +526,7 @@ its findings are corrected here.
 
 \section*{Project Management and Contributions}
 \label{sec:team}
-Development ran on feature branches, merged through pull requests, from 20~Oct to 19~Dec (Figs.~\ref{fig:short}
+Development ran on feature branches, merged through pull requests, from 20~Oct to 19~Dec (86 commits without merges and squash commits, Figs.~\ref{fig:short}
 and~\ref{fig:git}); Table~\ref{tab:timeline} gives the milestones.
 
 \para{Division of work.} We split the system at the start into four modules with agreed interfaces: core
@@ -560,13 +548,13 @@ Jiayu; \cmd{tguaf} = GU Tianyang; \cmd{UMJISHEN} = JI Guangning.
 \draw (0.000,-1.95)--(0.000,-2.03) node[below,font=\footnotesize]{0};\draw (1.150,-1.95)--(1.150,-2.03) node[below,font=\footnotesize]{10};\draw (2.300,-1.95)--(2.300,-2.03) node[below,font=\footnotesize]{20};\draw (3.450,-1.95)--(3.450,-2.03) node[below,font=\footnotesize]{30};\draw (4.600,-1.95)--(4.600,-2.03) node[below,font=\footnotesize]{40};
 \node[font=\small] at (2.5,-2.65) {Commits (all branches)};
 \end{tikzpicture}
-\captionof{figure}{Commits per author on all GitHub branches up to commit 9564aef (19~Dec), 86 in total, each commit counted once; merge commits and the squash commits that merge pull requests are excluded. LIU Jiayu's two user names are counted together.}
+\captionof{figure}{Commits per author up to 9564aef (19~Dec), without merges.}
 \label{fig:short}
 \end{minipage}\medskip
 
 \medskip\noindent\begin{minipage}{\columnwidth}
 \centering\small
-\captionof{table}{Project timeline and milestones (from the commit history and contribution log).}
+\captionof{table}{Project timeline.}
 \label{tab:timeline}
 \setlength{\tabcolsep}{3pt}
 \begin{tabular}{@{}L{0.26\columnwidth}L{0.7\columnwidth}@{}}
@@ -587,7 +575,7 @@ Period & Work and milestone \\
 \begin{figure*}[p]
 \centering
 \includegraphics[height=0.93\textheight]{figures/git_commit_history.pdf}
-\caption{Git commit history of every branch on GitHub up to commit 9564aef (19~Dec; \cmd{git log --graph --remotes=origin}).}
+\caption{Git history of all branches up to 9564aef (19~Dec).}
 \label{fig:git}
 \end{figure*}
 
@@ -595,7 +583,7 @@ Period & Work and milestone \\
 \twocolumn[{
 \section*{Final Contributions}
 \begin{center}\small
-\captionof{table}{Final contribution of each member. \emph{Commits}: as in Fig.~\ref{fig:short}.}
+\captionof{table}{Final contribution of each member.}
 \label{tab:contrib}
 \setlength{\tabcolsep}{5pt}
 \begin{tabular}{@{}L{0.12\textwidth}L{0.74\textwidth}c@{}}

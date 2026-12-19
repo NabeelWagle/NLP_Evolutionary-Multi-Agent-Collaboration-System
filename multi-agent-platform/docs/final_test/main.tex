@@ -5,7 +5,7 @@
 \usepackage{newtxtext,newtxmath}
 \usepackage[T1]{fontenc}
 \usepackage{array,booktabs,xcolor,amsmath,microtype,enumitem,graphicx,tikz}
-\usepackage[font=small,labelfont=bf]{caption}
+\usepackage[font=footnotesize,labelfont=bf]{caption}
 \usepackage[breaklinks=true,colorlinks,linkcolor=blue!60!black,urlcolor=blue!60!black]{hyperref}
 \newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
 \newcolumntype{R}{>{\raggedleft\arraybackslash}p{0.9cm}}
@@ -33,9 +33,7 @@
 
 \begin{table}[h]
 \centering\small
-\caption{Result of each task. \emph{Passed}: the final delivery was checked against the task and found correct;
-\emph{partial} does not count. \emph{Corrected}: passed after one correction. 9 is the final test; N, S and F are the
-Newsroom, Software and Fund mid-term tasks.}
+\caption{Result of each task. N, S, F: Newsroom, Software and Fund mid-term tasks.}
 \label{tab:res}
 \begin{tabular}{@{}L{4.2cm}L{2.6cm}L{9.2cm}@{}}
 \toprule
@@ -66,9 +64,7 @@ F2 Semiconductor slides & \fail & No deck, also not after the follow-up\\
 \begin{figure}[h!]
 \centering
 \resizebox{\textwidth}{!}{\taskfigure}
-\caption{Time, memory and step-limit stops for each task, corrections included. Totals: 601 lessons recalled, 287 of
-them from other teams; 40 step-limit stops. The human wait in 9 and N1 is mostly a question or approval that the
-requester missed.}
+\caption{Time, memory and step-limit stops per task, corrections included.}
 \label{fig:tasks}
 \end{figure}
 
@@ -77,8 +73,7 @@ requester missed.}
 \label{sec:t09}
 \begin{table}[h]
 \centering\small
-\caption{What the four mock sources support, and what the team delivered: 6/6 sub-tasks, 7.0~min of agent time, no
-retry.}
+\caption{Test~9: expected and delivered.}
 \label{tab:t09}
 \begin{tabular}{@{}L{7.2cm}L{7.6cm}c@{}}
 \toprule
@@ -101,7 +96,7 @@ for that reason. The second plan checked the memo, the draft and the final file.
 \section{What went wrong}
 \begin{table}[h]
 \centering\small
-\caption{Problems seen in the 22 requests (16 tasks, 6 corrections or follow-ups).}
+\caption{Problems in the 22 requests.}
 \label{tab:fail}
 \begin{tabular}{@{}L{4.1cm}L{2.2cm}L{9.7cm}@{}}
 \toprule
@@ -120,6 +115,11 @@ Approvals for deleting own temporary files & 31 requests & 1 (21), 7 (5), 8 (4),
 
 \section{Reading these numbers}
 \begin{itemize}
+\item \emph{Passed}: the final delivery was checked against the task and found correct. \emph{Corrected}: passed after one
+correction. \emph{Partial} does not count as passed.
+\item Totals: 81 of 116 sub-tasks completed, 26 retries, 40 step-limit stops, 601 lessons recalled (287 from other
+teams). In the last table, \emph{Done} is the run's own flag and \emph{Correct} is our check after that request.
+\item The long human wait in 9 and N1 is mostly a question or approval that the requester missed.
 \item Each task ran once on one machine, with commit \cmd{66f3cd7}. The LLM was the course's updated
 model, \path{t2_deepseek-v4-1-flash-1017_fp8_1m}. Another run could give a different result.
 \item An AI coding assistant (Claude Code) acted as the human requester in the web UI and checked the deliveries,
@@ -137,8 +137,7 @@ recall their lessons. There was no run without memory, so a recalled lesson is n
 \begin{table}[h!]
 \centering\footnotesize
 \setlength{\tabcolsep}{3.2pt}
-\caption{All 22 requests. Plan: D = denied, A = approved. Done: the run's own completion flag. Sub: sub-tasks
-completed / created (81/116 in all, 26 retries). Wall, wait and agent time in minutes. Correct: after this request.}
+\caption{All 22 requests. D = denied, A = approved. Times in minutes.}
 \label{tab:all}
 \begin{tabular}{L{3.3cm}cccrrrrrcL{3.6cm}}
 \toprule
