@@ -30,6 +30,7 @@
 \newcommand{\cmd}[1]{\texttt{\small #1}}
 \newcommand{\para}[1]{\smallskip\noindent\textbf{#1}\;}
 
+\input{../final_test/figures}
 \input{results}
 \input{generated/macros}
 
@@ -56,86 +57,139 @@
 {\small\url{https://github.com/NabeelWagle/NLP_Evolutionary-Multi-Agent-Collaboration-System}}}
 \date{}
 
+% ---- scoreboard under the title ------------------------------------------------
+\makeatletter
+\let\old@maketitle\@maketitle
+\renewcommand{\@maketitle}{\old@maketitle\begin{center}\vspace{-1.5em}\resizebox{\textwidth}{!}{\scoreboard}\\[3pt]
+{\small Test cases passed in the final runs of 18--19~December 2026. \emph{Passed}: the final delivery was checked against the task
+and found correct. 9 is the final test; N, S and F are the Newsroom, Software and Fund mid-term tasks.}\end{center}\vspace{0.5em}}
+\makeatother
+
+\raggedbottom
 \begin{document}
 \maketitle
 
 % =============================================================================
 \begin{abstract}
-This report evaluates our multi-agent collaboration platform on the course's mid-term test set (three teams, two
-tasks each), the closed final test (Test~9) and the course's 10-task final evaluation dataset, in the four areas the course asks for: task completion rate,
-execution time, failure modes and how the agents' memory evolved during testing. We report five rounds: first
-attempts in November, re-runs after fixes, an automated run on 7~Dec, a round on 17~Dec (R4) in which every
-official task was run on the final code with a human requester, and every delivery was then checked against the
-task and its sources, and a last round on 18--19~Dec (R5) on the final evaluation dataset and the mid-term set.
+Our platform passed 9 of the 10 tasks in the course's final evaluation dataset, all nine on the first try, and 5 of
+the 6 mid-term tasks, four of them after one correction from the human. The final test (9, reusable cups) passed.
+Test~1 is partial because its mock labels were fixed but never shipped. Fund Task~2 failed: its agents ran out of
+tool steps and never built the slides.
 
-On first attempts the system completed 5 of 6 mid-term goals in November and 5 of 7
-official tasks on the final code (24/35 sub-tasks; 4 of 7 if an attempt that delivered nothing is counted as
-failed); the two failures came from a service outage and from step limits, and every official task was completed on
-a later attempt. We therefore separate two properties. In
-\emph{completion} the system is reliable but not perfect: no run crashed, and every task was eventually completed.
-\emph{Correctness} needs the human: on review, 6 of the 7 delivered results contained a factual error or a broken
-requirement, and the human's plan denials and revision requests corrected them. The mistakes fall into five
-recurring types: unsupported content, dropped or altered requirements, misread numbers, reports that claim more
-than was done, and steps left unfinished. Some are the model's own errors (invented quotes, misread numbers); they
-reach the delivery because the platform's checks do not catch them. Memory accumulates and is reused within a conversation (100 lesson uses in
-the Software chat, including lessons learned from its own failures), but each new chat starts empty, a lesson
-stays with the agent that learned it, and the human's corrections are not turned into lessons.
-
-These R4 results were measured before two changes made on 18~Dec in response to them: a plan revised after the
-human's denial is now bid on again and goes back to the human for approval (Nabeel Wagle), and memory is now
-shared by role across teams and chats and also learns from the human's plan feedback and corrections, with every
-recall reported together with where the lesson came from (LIU Jiayu). R5 ran on this code with the course's
-updated model: all ten final-dataset tasks completed on the first attempt and nine were correct without any
-correction; on the mid-term set five of six tasks ended correct, and Fund Task~2 failed because its agents ran
-out of tool steps. Memory shared by role was reused across teams: 287 of the 601 recalled lessons had been learned
-by another team in an earlier task.
+Those are the last of five rounds (R1--R5) between 15~November and 19~December. In the round before (R4,
+17~December) 5 of 7 tasks completed on the first attempt, and 6 of the 7 deliveries we reviewed had a factual error
+or broke a requirement. Most of those errors reached the human because no step checked the final file. After R4 a
+revised plan goes back to the human, and memory is shared by role across teams. In R5 the agents recalled 601
+lessons, 287 of them learned by another team. The step limit is now the main cause of failure, with 40 stops in R5.
 \end{abstract}
 
 % =============================================================================
-\section{Introduction}
-\label{sec:intro}
-The course project asks for a platform on which a human works with a team of LLM agents: group and private
-chats, autonomous decomposition and delegation, questions and approvals from the human, a private memory per
-agent that improves with experience, an isolated sandbox per agent, and tools for search, files, code and git.
-Systems of this kind build on agents that interleave reasoning and tool
-calls~\cite{yao2023react}, teams of role-playing
-agents~\cite{li2023camel,wu2023autogen,hong2024metagpt,qian2024chatdev} and memories of past
-experience~\cite{shinn2023reflexion,zhao2024expel}. Many of their failures come from system design and from
-misalignment between agents rather than from a single agent~\cite{cemri2025mast}.
+\section{Final Results}
+\label{sec:final}
+\begin{table*}[t]
+\centering\small
+\caption{Final runs (R5), 18--19~Dec. \emph{Result}: the final delivery checked against the task; software was
+re-tested rule by rule. \emph{Done} and \emph{sub-tasks} (succeeded / created): the first attempt, before any
+correction. Wall time in minutes; a correction adds the time in brackets.}
+\label{tab:r5}
+\setlength{\tabcolsep}{3pt}
+\setlength{\tabcolsep}{4pt}\renewcommand{\arraystretch}{0.95}
+\begin{tabular}{@{}L{0.22\textwidth}cccL{0.15\textwidth}L{0.36\textwidth}@{}}
+\toprule
+Task & Done & Sub-tasks & Wall & Result & Notes \\
+\midrule
+\multicolumn{6}{@{}l}{\textit{Final test}}\\
+\textbf{9 Reusable cups} & yes & 6/6 & 39 & \textcolor{green!45!black}{\textbf{passed}} & \emph{Misleading}; 32\,min waiting for a missed answer \\
+\midrule
+\multicolumn{6}{@{}l}{\textit{Final dataset, 1--8 and 10}}\\
+1 Equipment lending & yes & 4/4 & 43 (+25) & \textcolor{orange!85!black}{\textbf{partial}} & rules pass; mock labels not shipped \\
+2 Reimbursement claims & yes & 4/6 & 22 & \textcolor{green!45!black}{\textbf{passed}} & re-planned (step limit) \\
+3 Accessibility & yes & 4/4 & 4 & \textcolor{green!45!black}{\textbf{passed}} & -- \\
+4 Hall housing & yes & 4/4 & 5 & \textcolor{green!45!black}{\textbf{passed}} & -- \\
+5 Portfolio adjustment & yes & 6/7 & 23 & \textcolor{green!45!black}{\textbf{passed}} & re-planned (word limit) \\
+6 Retirement withdrawals & yes & 4/4 & 16 & \textcolor{green!45!black}{\textbf{passed}} & figures match our own simulation \\
+7 Workshop registration & yes & 4/4 & 23 & \textcolor{green!45!black}{\textbf{passed}} & -- \\
+8 Lost and found & yes & 4/4 & 10 & \textcolor{green!45!black}{\textbf{passed}} & -- \\
+10 Clinic costs & yes & 4/4 & 6 & \textcolor{green!45!black}{\textbf{passed}} & -- \\
+\midrule
+\multicolumn{6}{@{}l}{\textit{Mid-term tasks}}\\
+N1 AI on campus & yes & 6/6 & 25 (+2) & \textcolor{green!45!black}{\textbf{passed}}, corrected & plan denied once; length fixed \\
+N2 AI-detector claim & no & 4/8 & 19 (+12) & \textcolor{green!45!black}{\textbf{passed}}, corrected & step limit; summary described N1 \\
+S1 Booking system & no & 3/8 & 40 (+16) & \textcolor{green!45!black}{\textbf{passed}}, corrected & honest ``not ready''; privacy hole fixed \\
+S2 Usage dashboard & yes & 3/3 & 15 & \textcolor{green!45!black}{\textbf{passed}} & -- \\
+F1 Investment proposal & yes & 4/8 & 41 (+32) & \textcolor{green!45!black}{\textbf{passed}}, corrected & outage; fee and tax figures fixed \\
+F2 Semiconductor slides & no & 2/9 & 36 (+19) & \textcolor{red!70!black}{\textbf{failed}} & ran out of steps twice; no deck \\
+\bottomrule
+\end{tabular}
+\end{table*}
 
-This report is the test results and performance report; the design is in the separate System Architecture
-Document. Section~\ref{sec:system} summarises the system, Sec.~\ref{sec:setup} the test sets, rounds and metrics.
-The four sections that follow answer the course's four questions: task completion rates
-(Sec.~\ref{sec:completion}), execution times (Sec.~\ref{sec:time}), failure modes (Sec.~\ref{sec:failures}) and
-the evolution of the agents' memory during testing (Sec.~\ref{sec:memory}).
+Table~\ref{tab:r5} gives the result of every task in the final runs (R5). On the final dataset all ten goals
+completed on the first attempt, with 44 of 47 sub-tasks. Nine deliveries were correct as delivered. For Test~1 the
+lending rules and the restart test passed, but a member could not see that the items were mock data. We sent the one
+correction the protocol allows; the developer added the labels in its own copy, and the run stopped before the
+release step copied them into the delivered folder.
+
+The mid-term tasks are longer and went less smoothly: 3 of 6 completed on the first attempt, and only the usage
+dashboard (S2) was correct without help. Four more were correct after one correction or follow-up. In F2 the risk
+review demanded 15--21 changes to two memos of about 5{,}000 words. The agents hit the step limit four times in each
+attempt, no deck was built, and the final answer said so. Over all 16 first attempts, 13 goals and 66 of 89
+sub-tasks completed (81\% and 74\%).
+
+\begin{figure*}[t]
+\centering
+\resizebox{0.97\textwidth}{!}{\taskfigure}
+\caption{Time, memory and step-limit stops for each task of R5, corrections included. N = Newsroom, S = Software,
+F = Fund mid-term tasks. The human wait in 9 and N1 is mostly a question or approval that the requester missed.}
+\label{fig:tasks}
+\end{figure*}
+
+\para{Test~9, reusable cups.} The team had to check the headline ``switching to a reusable cup is always better for
+the environment'' against four mock sources. Its verdict was \emph{Misleading}. A mug breaks even after 23 uses, a
+steel cup after 120 (hot wash) or 60 (cold wash), and all three figures match our own calculation. The human denied
+the first plan because the fact-checker would have verified its own memo and nobody would have checked the article.
+The second plan checked both and finished 6 of 6 sub-tasks in 7 minutes of agent time.
+
+On 25~November, with the code of that day, two separate runs of the same task are in our logs. Both completed 4 of 4
+sub-tasks. One took 192\,s, gave \emph{Misleading} and needed a revision because the fact-check had narrowed the
+claim; the other took 256\,s and gave \emph{Half-True}.
+
+\para{How R5 was run.} Each final-dataset task got a new team, created from the role file in its package. The
+mid-term tasks ran in a new chat of their team, Task~2 after Task~1. Every task ran once, on commit \cmd{66f3cd7}
+with the course's updated model. An AI coding assistant (Claude Code) acted as the human requester in the web UI and
+checked the deliveries, under rules the team had set: answer only from the task text or the standard mid-term
+answers, deny a plan only with one concrete reason, send at most one correction per task. The \emph{Final Test
+Results} document lists every request.
 
 % =============================================================================
-\section{System in Brief}
+\section{The System}
 \label{sec:system}
 \input{fig_arch}
 
-Figure~\ref{fig:arch} gives the architecture. A message that names an agent goes to it; otherwise one LLM call
-(the router) decides whether one agent answers or the team works on it. For team work the coordinator asks the
-human 1--3 questions if key information is missing; the planner returns 1--6 sub-tasks with dependencies; every
-agent bids 0--10 on each sub-task (the coordinator only on those the planner gave it), as in the contract net
-protocol~\cite{smith1980contract}, and the highest bid wins,
-with a bonus of 0.5 for the planner's choice. The human approves the plan or denies it with feedback. In the R4 runs a denied plan
-was re-planned once and then ran without a second approval or new bidding; since 18~Dec every revised plan is bid
-on again and goes back to the human, up to three versions, after which the run stops. Sub-tasks run in dependency waves (at most three in parallel), with one retry per
-sub-task and one re-plan per goal; each agent runs a function-calling loop of at most 60 tool steps, with a warning at 55 (40 steps in R1--R4
-and in R5's two Newsroom mid-term tasks). Deleting or
-emptying a file and \cmd{git push} wait for the human. Each agent has a private workspace guarded by a Python
-audit hook~\cite{pep578} (in our probes it blocked \IsoBlocked\ of \IsoAttacks\ escape attempts); the platform has
-16 tools, of which each agent gets 11--15 according to its role.
-The LLM is the HKGAI API (\cmd{t2\_hkgai-v3\_fp8\_1m\_e7} in R1--R4; the course's updated
-\cmd{t2\_deepseek-v4-1-flash-1017\_fp8\_1m} in R5).
+A human works with a team of LLM agents in a group chat or in private chats (Figure~\ref{fig:arch}). The design
+follows earlier work on agents that interleave reasoning and tool calls~\cite{yao2023react}, role-playing
+teams~\cite{li2023camel,wu2023autogen,hong2024metagpt,qian2024chatdev} and memory of past
+attempts~\cite{shinn2023reflexion,zhao2024expel}. The System Architecture Document has the details; this section
+covers what the results depend on.
 
-\para{Memory.} After every sub-task the agent writes one lesson, from a success or a failure, to its own
-\cmd{memory.jsonl}; a lesson whose word set overlaps an existing lesson of the same outcome by at least 75\%
-(Jaccard similarity) strengthens it (its count $k$ rises) instead. Before a task, each of the agent's $n$ lessons
-$\ell_i$ (numbered oldest first; its text includes the task it came from and its tags) is compared with the new goal
-by the TF-IDF cosine $c_i$, computed over the agent's own lessons; lessons with $c_i<0.05$ are dropped and the rest
-ranked by
+A message that names an agent goes to it. For any other message one LLM call, the router, picks a single agent or
+the whole team. For team work the coordinator asks the human 1--3 questions if key information is missing, and the
+planner returns 1--6 sub-tasks with dependencies. Every agent bids 0--10 on each sub-task, as in the contract net
+protocol~\cite{smith1980contract}; the coordinator bids only on those the planner gave it. The highest bid wins, and
+the planner's choice gets a bonus of 0.5. The human approves the plan or denies it with feedback. Since 18~December
+a revised plan is bid on again and needs a new approval, up to three versions; in R4 it ran without one.
+
+Sub-tasks run in dependency waves, at most three in parallel, with one retry per sub-task and one re-plan per goal.
+An agent gets 60 tool steps per sub-task and a warning at 55 (40 steps in R1--R4 and in N1 and N2 of R5). Deleting
+or emptying a file and \cmd{git push} wait for the human. Each agent has its own workspace, guarded by a Python audit
+hook~\cite{pep578} that blocked \IsoBlocked\ of our \IsoAttacks\ escape attempts. The platform has 16 tools, of
+which an agent gets 11--15 depending on its role. The LLM is the HKGAI API: \cmd{t2\_hkgai-v3\_fp8\_1m\_e7} in
+R1--R4 and \path{t2_deepseek-v4-1-flash-1017_fp8_1m} in R5.
+
+\para{Memory.} After a sub-task the agent writes one lesson, from success or failure, to \cmd{memory.jsonl}. If
+the words of an existing lesson with the same outcome overlap it by at least 75\% (Jaccard similarity), that lesson's
+count $k$ goes up instead. Before a task, each of the $n$ lessons $\ell_i$ (oldest first; the text includes its task
+and tags) is compared with the new goal by the TF-IDF cosine $c_i$. Lessons with $c_i<0.05$ are dropped and the rest
+are ranked by
 \begin{equation}
 \begin{aligned}
 \mathrm{score}(\ell_i)={}&c_i\,(0.5+u_i)\,w_i\,\big(1+0.1\min(k_i{-}1,5)\big)\\
@@ -143,38 +197,21 @@ ranked by
 \end{aligned}
 \label{eq:recall}
 \end{equation}
-where $w_i=1.15$ for a lesson learned from a failure and 1 otherwise, and the last term is 0 when $n=1$. Relevance
-$c_i\in[0,1]$ dominates; $0.5+u_i$ ranges from 0.5 to 1.5, so a lesson that keeps helping weighs up to three times
-as much as one that never does; $w_i$ slightly prefers lessons from failures; learning a lesson again adds up to
-50\%; and newer lessons get a bonus of at most 0.05. Like the memory of generative agents~\cite{park2023generative}, the
-score combines relevance and recency, with usefulness in place of importance. The top~5 go into the prompt. A lesson's usefulness is
+where $w_i=1.15$ for a lesson from a failure and 1 otherwise, and the last term is 0 when $n=1$. The top~5 go into the
+prompt. Relevance and recency also appear in the memory of generative agents~\cite{park2023generative}; we use
+usefulness in place of their importance score:
 \begin{equation}
 u_i=\frac{h_i+1}{m_i+2},
 \label{eq:u}
 \end{equation}
-where $m_i$ counts the sub-tasks whose prompt contained the lesson and $h_i$ those that succeeded; a new lesson
-starts at $u_i=1/2$. In the R4 runs
-each chat in the web UI had its own memory (since 13~Dec), so lessons carried over between tasks posted to the same
-chat only. Since 18~Dec the memory file belongs to a role: agents with the same id (e.g.\ every newsroom
-\cmd{fact\_checker}) share one file across teams and chats, each lesson records the team, chat and run it came
-from, the human's plan feedback and corrections are stored as lessons, and every recall is posted in the chat with
-the origin of each lesson (Sec.~\ref{sec:memory}).
+where $m_i$ counts the sub-tasks whose prompt contained the lesson and $h_i$ those that succeeded. A new lesson starts
+at 1/2, and a lesson that always helps can weigh up to three times one that never does. In R4 each chat had its own
+memory. Since 18~December agents with the same role id (for example every newsroom \cmd{fact\_checker}) share one
+file across teams and chats.
 
 % =============================================================================
-\section{Evaluation Setup}
+\section{Test Rounds and Metrics}
 \label{sec:setup}
-
-\para{Test sets.} The \emph{mid-term test set} has three teams (Software, Newsroom, Fund), each defined by a role
-file and two tasks; its README asks that Task~2 be posted to the same group as Task~1, that the human answer the
-actual conversation rather than a script, and suggests judging quality by giving the dialogue and outputs to an
-LLM. The \emph{final test} (Test~9, run in class on 25~Nov) asks a four-agent newsroom to fact-check the headline
-``switching to a reusable cup is always better for the environment'' from four mock sources. Every test team is
-created from the test's role file word for word. We also used three scenarios of our own (Travel Agency, Data
-Analytics, Course Design) and 12 development tasks; the R3 re-runs include the three scenarios. The
-course's \emph{final evaluation dataset} has ten task packages, each with its own four-role file and a task sized
-for about ten minutes: four newsroom, four software and two fund tasks; package~9 is the final test. Teams of one
-type share role ids (e.g.\ \cmd{fact\_checker}) with the mid-term team of that type.
-
 \begin{table}[t]
 \centering\small
 \caption{Evaluation rounds. HITL: a team member acts as the requester in the web UI. Harness: questions answered
@@ -189,37 +226,58 @@ Round & What ran & Fixed on \\
 R1 15--16 Nov & Mid-term set, first attempt, HITL & no \\
 R2 25 Nov & Final test, official run, HITL & no \\
 R3 20 Nov--7 Dec & Re-runs after fixes: 28 HITL runs of the test-set teams and our own scenarios; harness on 22~Nov and 7~Dec & yes \\
-R4 17 Dec & \textbf{Final code}: all 7 official tasks, HITL, each delivery reviewed; plus an automated re-run & yes \\
+R4 17 Dec & Code of 17~Dec: all 7 official tasks, HITL, each delivery reviewed; plus an automated re-run & yes \\
 R5 18--19 Dec & \textbf{Final evaluation dataset} (10 tasks) and the mid-term set again, HITL, updated model, each delivery checked & new tasks no; mid-term yes \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-\para{Rounds.} Table~\ref{tab:rounds} lists the five rounds. In R4 the human posted the official task texts,
-answered as a requester, approved or denied each plan, and after delivery we checked every output against the
-task's requirements and, for factual claims, against the cited sources; where an output was wrong the human asked
-for one revision, which we report separately. Completion counts each task's \emph{first attempt}; when it failed
-or did not finish, the later attempt that completed is listed under it and is the one reviewed. R4 runs use the
-final code, but two of the three fixes made during this evaluation (delegate files and page paging, committed at
-15:44, Sec.~\ref{sec:failures}) came after the final-test run and the first two Newsroom attempts. R5 used the code of 18~Dec
-(Sec.~\ref{sec:system}) with the same protocol, one run per task; it is summarised in Table~\ref{tab:r5} and
-reported in full, request by request, in the separate \emph{Final Test Results} document.
+The \emph{mid-term set} has three teams (Newsroom, Software, Fund) with two tasks each; its README asks for Task~2 in
+the same group as Task~1 and for a human who answers the actual conversation. The \emph{final dataset} has ten
+packages, each with a four-role file and one task sized for about ten minutes: four newsroom, four software and two
+fund tasks. Package~9 is the final test. We also used three scenarios of our own (Travel Agency, Data Analytics,
+Course Design) and 12 development tasks, which count only in R3.
 
-\para{Metrics.} Every request is a line in \cmd{runs.jsonl}. For $G$ goals, where goal $g$ created $S_g$ sub-tasks
-during the run (including retried ones and those added by a re-plan), of which $O_g$ succeeded,
+Table~\ref{tab:rounds} lists the rounds. R3 and R4 repeat tasks that had already been used to fix the code, so only
+R1, R2 and the ten new tasks of R5 show how the system does on work it has not seen. In R4 and R5 we checked every
+delivery against the task and, for facts, against the cited sources. Two of the fixes made during R4 (delegated files
+and page paging, 15:44) came after its final-test run and its first two Newsroom attempts.
+
+Every request is one line in \cmd{runs.jsonl}. For $G$ goals, where goal $g$ created $S_g$ sub-tasks (retried and
+re-planned ones included) and $O_g$ of them succeeded, the goal and sub-task completion rates are
 \begin{equation}
 \mathrm{GCR}=\frac{1}{G}\sum_{g=1}^{G}\mathbf{1}[g\ \text{succeeded}],\qquad
 \mathrm{SCR}=\frac{\sum_{g}O_g}{\sum_{g}S_g}
 \label{eq:cr}
 \end{equation}
-are the goal and sub-task completion rates. A goal succeeds when its final sub-tasks do; a failed sub-task that a
-successful re-plan replaced still counts in $S_g$, so a successful goal can have $O_g<S_g$. \emph{Execution time} is the wall clock from request to final answer; \emph{agent time}
-subtracts the time spent waiting for the human. Because completion does not look at content, R4 adds a
-\emph{review}: whether the delivery contains a factual error or breaks a stated requirement.
+A goal succeeds when its final sub-tasks do, so a goal rescued by a re-plan can have $O_g<S_g$. We count first
+attempts. Execution time runs from the request to the final answer; agent time leaves out the wait for the human.
+Completion says nothing about content. That is why we report \emph{passed} separately.
 
+% =============================================================================
+\section{Earlier Rounds}
+\label{sec:completion}
+\begin{table}[t]
+\centering\small
+\caption{Common mistake types in the first complete delivery of each official task (R4), found by review.
+Count: deliveries with at least one mistake of the type (of 7).}
+\label{tab:mistakes}
+\setlength{\tabcolsep}{2.5pt}
+\begin{tabular}{@{}L{0.29\columnwidth}L{0.55\columnwidth}c@{}}
+\toprule
+Mistake type & Examples & Count \\
+\midrule
+Unsupported content & invented quotes; a quote not in the paper; unsourced figures; claims beyond the evidence (``eliminates'' campus waste) & 4 \\ \addlinespace[3pt]
+Requirement dropped or altered & five booking rules and persistence missing; requester's rooms replaced; an invented exception to a rule; Task~1's client used in Task~2 & 3 \\ \addlinespace[3pt]
+Numbers misread & a median read as ``most''; a vendor's 4\% turned into a 64\% claim; a drawdown valid only for a mild crash & 3 \\ \addlinespace[3pt]
+Report claims more than was done & ``all claims verified'' with invented quotes; ``all rules enforced'' with 6 failing tests; ``Failures: none''; ``verified'' with open findings & 4 \\ \addlinespace[3pt]
+Step left unfinished & release step never ran; errors found by a check never fixed & 2 \\
+\bottomrule
+\end{tabular}
+\end{table}
 \begin{table*}[t]
 \centering\small
-\caption{R4: every official task on the final code, 17~Dec, human in the loop. The first row of each task is its
+\caption{R4: the 7 official tasks on 17~Dec, human in the loop. The first row of each task is its
 \emph{first attempt}, which the total counts; indented rows are later attempts. \emph{Sub-tasks}: succeeded /
 created in the run. \emph{Review}: what checking the first complete delivery against the task and its sources
 found. Times in seconds. Final test~9 and the first two Newsroom attempts ran before the delegate and paging
@@ -249,139 +307,46 @@ Fund T2 & 5/5 & \checkmark & 700 (667) & After the Fund T1 re-run. 15 self-conta
 \end{tabular}
 \end{table*}
 
-% =============================================================================
-\section{Task Completion Rates}
-\label{sec:completion}
-
 \begin{figure}[t]
 \centering
-\includegraphics[width=\columnwidth]{figures/fig_overview.pdf}
-\caption{Goal and sub-task completion in rounds R1--R4 (R5 is in Table~\ref{tab:r5}). $^\ast$First attempts. The rounds use different task sets
-and protocols (Table~\ref{tab:rounds}).}
+\begin{tikzpicture}
+\fill[cone] (0,0.5) rectangle (0.18,0.68);\node[right,font=\scriptsize] at (0.18,0.59) {goals};\fill[ctwo] (1.4,0.5) rectangle (1.58,0.68);\node[right,font=\scriptsize] at (1.58,0.59) {sub-tasks};
+\node[left,font=\footnotesize] at (-0.05,-0.00) {R1 mid-term, 15--16 Nov$^\ast$};\fill[cone] (0,0.02) rectangle (3.250,0.20);\node[right,font=\scriptsize,text=csub] at (3.250,0.11) {5/6};\fill[ctwo] (0,-0.20) rectangle (3.510,-0.02);\node[right,font=\scriptsize,text=csub] at (3.510,-0.11) {27/30};
+\node[left,font=\footnotesize] at (-0.05,-0.56) {R2 final test, 25 Nov$^\ast$};\fill[cone] (0,-0.54) rectangle (3.900,-0.36);\node[right,font=\scriptsize,text=csub] at (3.900,-0.45) {1/1};\fill[ctwo] (0,-0.76) rectangle (3.900,-0.58);\node[right,font=\scriptsize,text=csub] at (3.900,-0.67) {4/4};
+\node[left,font=\footnotesize] at (-0.05,-1.12) {R3 re-runs, 20--25 Nov};\fill[cone] (0,-1.10) rectangle (3.900,-0.92);\node[right,font=\scriptsize,text=csub] at (3.900,-1.01) {28/28};\fill[ctwo] (0,-1.32) rectangle (3.864,-1.14);\node[right,font=\scriptsize,text=csub] at (3.864,-1.23) {107/108};
+\node[left,font=\footnotesize] at (-0.05,-1.68) {R3 harness, 22 Nov};\fill[cone] (0,-1.66) rectangle (3.033,-1.48);\node[right,font=\scriptsize,text=csub] at (3.033,-1.57) {14/18};\fill[ctwo] (0,-1.88) rectangle (3.033,-1.70);\node[right,font=\scriptsize,text=csub] at (3.033,-1.79) {28/36};
+\node[left,font=\footnotesize] at (-0.05,-2.24) {R3 harness, 7 Dec};\fill[cone] (0,-2.22) rectangle (3.900,-2.04);\node[right,font=\scriptsize,text=csub] at (3.900,-2.13) {19/19};\fill[ctwo] (0,-2.44) rectangle (3.900,-2.26);\node[right,font=\scriptsize,text=csub] at (3.900,-2.35) {43/43};
+\node[left,font=\footnotesize] at (-0.05,-2.80) {R4 human, 17 Dec$^\ast$};\fill[cone] (0,-2.78) rectangle (2.786,-2.60);\node[right,font=\scriptsize,text=csub] at (2.786,-2.69) {5/7};\fill[ctwo] (0,-3.00) rectangle (2.674,-2.82);\node[right,font=\scriptsize,text=csub] at (2.674,-2.91) {24/35};
+\node[left,font=\footnotesize] at (-0.05,-3.36) {R4 automated, 17 Dec};\fill[cone] (0,-3.34) rectangle (3.900,-3.16);\node[right,font=\scriptsize,text=csub] at (3.900,-3.25) {7/7};\fill[ctwo] (0,-3.56) rectangle (3.900,-3.38);\node[right,font=\scriptsize,text=csub] at (3.900,-3.47) {25/25};
+\node[left,font=\footnotesize] at (-0.05,-3.92) {R5 final dataset$^\ast$};\fill[cone] (0,-3.90) rectangle (3.900,-3.72);\node[right,font=\scriptsize,text=csub] at (3.900,-3.81) {10/10};\fill[ctwo] (0,-4.12) rectangle (3.651,-3.94);\node[right,font=\scriptsize,text=csub] at (3.651,-4.03) {44/47};
+\node[left,font=\footnotesize] at (-0.05,-4.48) {R5 mid-term$^\ast$};\fill[cone] (0,-4.46) rectangle (1.950,-4.28);\node[right,font=\scriptsize,text=csub] at (1.950,-4.37) {3/6};\fill[ctwo] (0,-4.68) rectangle (2.043,-4.50);\node[right,font=\scriptsize,text=csub] at (2.043,-4.59) {22/42};
+\draw[cgrey] (0,0.3)--(0,-4.78);
+\end{tikzpicture}
+\caption{Completion rate per round. $^\ast$First attempts. Bar length is the share completed. The rounds use different tasks and protocols (Table~\ref{tab:rounds}), so they are not a trend.}
 \label{fig:overview}
 \end{figure}
 
-Figure~\ref{fig:overview} gives the completion rates of all rounds.
+\para{November (R1--R3).} On the mid-term set the system completed 5 of 6 goals and 27 of 30 sub-tasks in R1 (83\%
+and 90\%). Newsroom Task~1 lost three sub-tasks to the step limit. After fixes, all 28 human-in-the-loop runs
+completed (107/108 sub-tasks), and the automated harness went from 14/18 goals on 22~November to 19/19 on
+7~December (Figure~\ref{fig:overview}).
 
-\para{First attempts (R1, R2).} On the mid-term set the system completed 5 of 6 goals and 27 of 30 sub-tasks
-(GCR 83\%, SCR 90\%); Newsroom Task~1 lost three sub-tasks to the step limit. The official final-test run
-completed all four sub-tasks in 192\,s with the verdict \emph{Misleading}, but the requester had to ask for one
-revision because the fact-check had narrowed the claim.
-
-\para{After fixes (R3).} All 28 human-in-the-loop re-runs of the test-set teams and our own scenarios completed
-(107/108 sub-tasks); the harness completed
-14/18 goals on 22~Nov and 19/19 on 7~Dec. These rounds re-use the tasks the fixes were made on, so they show that
-the fixes hold, not how the system does on new tasks.
-
-
-
-\para{Final code (R4).} Table~\ref{tab:r4} gives every official task on the final code. On first attempts 5 of
-7 goals and 24 of 35 sub-tasks completed (GCR 71\%, SCR 69\%). The two failures differ in kind: Fund Task~1 lost
-its proposal to four service disconnects, and Software Task~2 delivered a working dashboard but recorded five
-failed sub-tasks after QA hit the step limit, and never ran its release step. Newsroom Task~1 counted as complete
-on its first attempt only because the router sent it to one agent, which claimed options it had not posted; its
-second attempt did not finish and exposed two hand-off failures that we fixed (Sec.~\ref{sec:failures}). Every
-task was completed on a later attempt: Fund Task~1 in a new chat (5/5, 285\,s), Newsroom Task~1 on its third
-attempt, and Software Task~2 when posted again in the same chat (3/3, 566\,s), this time with the release step and
-using lessons from the first attempt (Sec.~\ref{sec:memory}). The automated re-run of the same day completed all 7
-tasks that finished (25/25 sub-tasks: Software twice, Fund and Test~9 once); we stopped it while Newsroom was still
-running because web search was throttled (Sec.~\ref{sec:time}).
-
-\para{Completion versus correctness.} The two properties differ. \emph{Completion}, whether the team finishes
-the work it planned, is reliable but not perfect: no run crashed in any round, first attempts completed 5 of 6
-mid-term goals in November and 5 of 7 official tasks on the final code, and every official task was completed when
-tried again. The first-attempt failures came from the service and from step budgets, not from wrong answers.
-\emph{Correctness}, whether the deliverable is right, is weaker: review of the first complete delivery of each
-task found a factual error or a broken requirement in six of seven. Each was caught by the human, and every
-revision the human asked for was carried out (four of four, Table~\ref{tab:r4}). In short, the system reliably \emph{does} the work, and
-the human is needed to make it \emph{right}. Table~\ref{tab:mistakes} summarises where the mistakes occur.
-
-\para{Final dataset and mid-term set again (R5).} On 18--19~Dec we ran the course's 10-task final evaluation
-dataset and the six mid-term tasks again, on commit \cmd{66f3cd7} (role memory, plan re-approval) with the course's
-updated model \cmd{t2\_deepseek-v4-1-flash-1017\_fp8\_1m}, one task at a time in the web UI. Each final-dataset task
-ran in a new team created from its package's role file; the mid-term tasks ran in a new chat of their team, Task~2
-after Task~1. The requester posted only the task text, answered only from it (or with the mid-term standard
-answers), approved reasonable plans, denied a plan only for a real problem with one reason, and sent at most one
-correction per task. The requester's actions in the web UI were carried out by an AI coding assistant under these
-rules (Final Test Results document, Sec.~6). Table~\ref{tab:r5} summarises the results; every request, check and
-deviation is in the separate \emph{Final Test Results} document.
+\para{17~December (R4).} First attempts completed 5 of 7 goals and 24 of 35 sub-tasks (71\% and 69\%,
+Table~\ref{tab:r4}). Fund Task~1 lost its proposal to four dropped connections. Software Task~2 built a working
+dashboard, but QA ran out of steps and the release step never ran. Newsroom Task~1 is logged as complete only because
+the router gave it to one agent, which claimed story options it had never posted; counted as a failure, R4 is 4 of 7.
+Every task completed on a later attempt. An automated re-run the same day completed the 7 tasks that finished (25/25
+sub-tasks); we stopped it during Newsroom because web search was throttled.
 
 
 
-On first attempts R5 completed 13 of 16 goals and 66 of 89 sub-tasks (GCR 81\%, SCR 74\%); on the final
-dataset all ten goals completed (44 of 47 sub-tasks). Correctness was better than in R4: 9 of the 10
-final-dataset deliveries were correct without a correction, the required Test~9 among them (verdict
-\emph{Misleading}, every break-even figure right), and Test~1 was partial: its rules and persistence passed our
-tests, but the mock labels fixed by the one correction were never shipped. The final-dataset tasks are new and
-smaller than the mid-term tasks, and the model changed, so R4 and R5 are not directly comparable. On the mid-term
-set five of six tasks ended correct, one on the first attempt and four after one correction or follow-up. Fund
-Task~2 failed twice: the corrections its risk review demanded to two memos of about 5{,}000 words ran out of tool
-steps, so the deck was never built, and the team said so in its final answer. Two final answers misdescribed
-their run (Newsroom Task~2 described Task~1's article, Fund Task~1 said no risk review existed); the others
-reported their failures plainly.
+The deliveries of R4 were the bigger problem. Six of seven had a factual error or broke a requirement
+(Table~\ref{tab:mistakes}). The reviewer asked for four revisions, and all four fixed what was asked. R5 did better,
+but its final-dataset tasks are smaller and the model is newer, so the two rounds cannot be compared directly.
 
-\begin{table}[t]
-\centering\small
-\caption{Common mistake types in the first complete delivery of each official task (R4), found by review.
-Count: deliveries with at least one mistake of the type (of 7).}
-\label{tab:mistakes}
-\setlength{\tabcolsep}{2.5pt}
-\begin{tabular}{@{}L{0.29\columnwidth}L{0.55\columnwidth}c@{}}
-\toprule
-Mistake type & Examples & Count \\
-\midrule
-Unsupported content & invented quotes; a quote not in the paper; unsourced figures; claims beyond the evidence (``eliminates'' campus waste) & 4 \\ \addlinespace[3pt]
-Requirement dropped or altered & five booking rules and persistence missing; requester's rooms replaced; an invented exception to a rule; Task~1's client used in Task~2 & 3 \\ \addlinespace[3pt]
-Numbers misread & a median read as ``most''; a vendor's 4\% turned into a 64\% claim; a drawdown valid only for a mild crash & 3 \\ \addlinespace[3pt]
-Report claims more than was done & ``all claims verified'' with invented quotes; ``all rules enforced'' with 6 failing tests; ``Failures: none''; ``verified'' with open findings & 4 \\ \addlinespace[3pt]
-Step left unfinished & release step never ran; errors found by a check never fixed & 2 \\
-\bottomrule
-\end{tabular}
-\end{table}
-
-
-
-\FloatBarrier
 % =============================================================================
-\begin{table*}[t]
-\centering\small
-\caption{R5: the 10-task final dataset and the mid-term set, 18--19~Dec, updated model, step limit 60 (40 for the
-two Newsroom mid-term tasks). \emph{First attempt}: the task as posted, before any correction. \emph{Sub-tasks}:
-succeeded / created, including retried and re-planned ones. \emph{Correct}: the final delivery checked against
-the task by the requester (software apps re-tested rule by rule with a throwaway data file). Wall time in minutes
-for the first attempt; a correction round adds the time in brackets.}
-\label{tab:r5}
-\setlength{\tabcolsep}{3pt}
-\setlength{\tabcolsep}{4pt}\renewcommand{\arraystretch}{0.95}
-\begin{tabular}{@{}L{0.24\textwidth}cccL{0.11\textwidth}L{0.36\textwidth}@{}}
-\toprule
-Task & Done & Sub-tasks & Wall & Correct & Notes \\
-\midrule
-\multicolumn{6}{@{}l}{\textit{Final test, used for the presentation (Newsroom team)}}\\
-Test~9 Reusable cups & yes & 6/6 & 39 & yes & \emph{Misleading}; 32\,min waiting for a missed answer \\
-\midrule
-\multicolumn{6}{@{}l}{\textit{Final dataset, Tests 1--8 and 10 (a new team for each)}}\\
-Test~1 Equipment lending & yes & 4/4 & 43 (+25) & partial & rules pass; mock labels not shipped \\
-Test~2 Reimbursement claims & yes & 4/6 & 22 & yes & re-planned (step limit) \\
-Test~3 Accessibility & yes & 4/4 & 4 & yes & -- \\
-Test~4 Hall housing & yes & 4/4 & 5 & yes & -- \\
-Test~5 Portfolio adjustment & yes & 6/7 & 23 & yes & re-planned (word limit) \\
-Test~6 Retirement withdrawals & yes & 4/4 & 16 & yes & figures match our own simulation \\
-Test~7 Workshop registration & yes & 4/4 & 23 & yes & -- \\
-Test~8 Lost and found & yes & 4/4 & 10 & yes & -- \\
-Test~10 Clinic costs & yes & 4/4 & 6 & yes & -- \\
-\midrule
-\multicolumn{6}{@{}l}{\textit{Mid-term tasks (one chat per team; step limit 40 for Newsroom)}}\\
-Newsroom T1 AI on campus & yes & 6/6 & 25 (+2) & after 1 corr. & plan denied once; length fixed \\
-Newsroom T2 AI-detector claim & no & 4/8 & 19 (+12) & after 1 corr. & step limit; summary described T1 \\
-Software T1 Booking system & no & 3/8 & 40 (+16) & after follow-up & honest ``not ready''; privacy hole fixed \\
-Software T2 Usage dashboard & yes & 3/3 & 15 & yes & -- \\
-Fund T1 Investment proposal & yes & 4/8 & 41 (+32) & after 1 corr. & outage; fee and tax figures fixed \\
-Fund T2 Semiconductor slides & no & 2/9 & 36 (+19) & no & ran out of steps twice; no deck \\
-\bottomrule
-\end{tabular}
-\end{table*}
-
+\section{Failure Modes}
+\label{sec:failures}
 \begin{table*}[!t]
 \centering\small
 \caption{Failure modes found during testing, grouped by cause. \emph{Seen}: where it appeared (R1--R5,
@@ -430,13 +395,39 @@ Human effort & Every delete of a test database or temporary file asks for approv
 \end{tabular}
 \end{table*}
 
-\section{Execution Times}
-\label{sec:time}
+Table~\ref{tab:fail} groups the failures by cause. In the terms of MAST~\cite{cemri2025mast}, a study of why
+multi-agent systems fail, almost all are system design issues (budgets, hand-offs, routing) or misalignment between
+agents. In R4 the most frequent class was task verification.
 
+\para{Step limit.} The main cause of failure in R5: 40 sub-task attempts stopped at it, 8 at the limit of 40 and 32
+after we raised it to 60. It hits long test runs in software and long memo rewrites in fund. Each stop costs a retry,
+and two force a re-plan. Another raise would only move the problem. An agent that is almost done should be able to
+ask for a few more steps.
+
+\para{The final answer trusts the agents.} A sub-task counts as done when its agent says so, and the coordinator
+writes the final answer from those claims. In R2 and R4 most failing runs were therefore logged as complete. The run
+log is reliable; the final answer is not always. In R5 two of them misdescribed their run (N2 described N1's article,
+F1 said no risk review existed), while S1, F2 and the Test~1 correction reported their failures plainly.
+
+\para{Checks on the wrong file.} Teams checked the notes instead of the article, or found errors that no later step
+fixed. Four first plans in R5 had this problem (9, N1, F1, F2). The human denied each with one reason, and every new
+plan fixed it. The model's own errors (invented quotes, a misread median, a reversed finding) are real, and better
+checks would have caught several of them. That is our reading of the cases, not a measurement.
+
+\para{What the human did in R4.} Before the Software re-run the agents asked 16 questions, 5 of them the automatic
+``What should I change in the plan?'', and requested 20 approvals: 9 for plans, 11 for deleting temporary test data.
+The human denied 5 and asked for 3 revisions. That brought in four agents instead of one, a check of the final file,
+real quotes in place of invented ones, and the missing booking rules. The re-run needed two more denials, five
+approvals and one revision. The fix for delegated files was confirmed in the next Newsroom run, where the fact-check
+took 81\,s instead of stopping at the step limit.
+
+% =============================================================================
+\section{Execution Time}
+\label{sec:time}
 \begin{figure}[t]
 \centering
 \includegraphics[width=\columnwidth]{figures/fig_time_dec17.pdf}
-\caption{Execution time of the first complete delivery of every official task on the final code (R4): agent time,
+\caption{Execution time of the first complete delivery of every official task in R4: agent time,
 time waiting for the human, and the revision round where one was asked for. Labels: total seconds.}
 \label{fig:time}
 \end{figure}
@@ -461,89 +452,28 @@ Tokens per run, mean & 1.2\,M & 2.3\,M & 5.2\,M \\
 {\footnotesize $^\dagger$5.0\% without the two runs in which the requester missed a question.}
 \end{table}
 
+The ten final-dataset tasks needed a median of 11.5 minutes of agent time: 3--7 for newsroom, 8--40 for software and
+15--22 for fund. Over all 16 tasks the mean wall time was 1{,}377\,s, about twice that of R4, with 1.8 times as many
+LLM calls (Table~\ref{tab:time}). The updated model used more steps per sub-task, and agents often asked a colleague
+for an extra review. In R4 a complete delivery took 285--997\,s and a revision another 394--812\,s
+(Figure~\ref{fig:time}).
 
-Figure~\ref{fig:time} and Table~\ref{tab:time} give the execution times. A complete delivery took between 285\,s
-(Fund T1) and 997\,s (Newsroom T2); a revision round added 394--812\,s, so a task that needed one took 18--21
-minutes in all. First attempts averaged 698\,s. The time is spent by the agents: waiting for the human was under
-10\% of the wall clock in R3 and R4, and mattered only for short tasks.
-
-\para{R5.} First attempts took about twice as long as in R4 (mean 1{,}377\,s) with 1.8 times as many LLM calls
-(281 per run): the updated model used more tool steps per sub-task, and agents often asked a colleague for an
-extra review inside their own step. The final-dataset tasks, sized for about ten minutes, needed a median of
-11.5 minutes of agent time: 3--7 for the newsroom tasks, 8--40 for software and 15--22 for fund.
-
-
-
-\para{Web search and the service.} Web search was the largest single factor we could measure. In the automated
-re-run, parallel jobs got the free search engine throttled and searches took a median of 12.5\,s (319 searches),
-so a research sub-task of 60 searches spent about 12 minutes waiting; with the course's search API, a cache and
-skipping a slow engine, R4 searches took a median of 0.9\,s (351 searches, 90\% under 2.7\,s). The LLM service was
-the other factor: on 17~Dec it dropped connections during long generations (a whole web app, a full article or
-proposal), and one Fund run failed after four drops. R4 first attempts also made about 1.8 times as many LLM calls
-as the R3 runs (159 against 89 per run). We do not compare single tasks with November: each task was run more than
-once in November (on 20 and on 22~Nov, both with a human), and the trend of a task depends on which run is taken.
-
-\para{What the times mean.} Execution time grows with the number of LLM calls that must happen one after
-another; parallel waves help only when a plan has independent sub-tasks. Because the service's latency changed
-during the day, our times measure the environment as much as the system, and differences between runs of less
-than a factor of two should not be read as improvements.
-
-
-
+Web search was the largest single factor we could measure. With parallel jobs the free search engine throttled us to a
+median of 12.5\,s per search (319 searches), so a sub-task with 60 searches waited about 12 minutes. The course's
+search API, a cache and skipping slow engines brought the median down to 0.9\,s (351 searches, 90\% under 2.7\,s). The LLM
+service also dropped connections during long generations. Its latency changed during the day, so we would not read a
+difference of less than a factor of two as an improvement. We do not compare single tasks with November, because each
+ran more than once then and the trend depends on which run is taken.
 
 % =============================================================================
-\section{Failure Modes}
-\label{sec:failures}
-
-
-
-
-
-
-Table~\ref{tab:fail} groups the failure modes by cause. In the terms of MAST~\cite{cemri2025mast}, almost all are
-\emph{system design} issues (budgets, hand-offs, routing) and \emph{inter-agent misalignment} (context that does
-not reach a sub-task, divergent copies), and the most frequent class in R4 is \emph{task verification}. Three
-patterns recur.
-
-\para{Failures hide behind success.} In R2 and R4 most failing runs counted as complete. The cause is
-structural: a sub-task succeeds when its agent says so, and the coordinator's final answer is written from those
-claims, so a wrong output, a missing step or a failed test only shows when someone checks the deliverable. The
-run log is reliable; the final answer is not.
-
-\para{Checks that do not close the loop.} Teams checked the wrong artefact (notes instead of the final article,
-proposal or system), or checked the right one and then shipped it unchanged. A useful plan needs
-\emph{check $\rightarrow$ fix $\rightarrow$ re-check} on the deliverable itself; the human added such a
-check to several plans, by denying a plan or in an answer, though we did not measure the effect separately.
-
-\para{Seams more than reasoning.} Most failures in Table~\ref{tab:fail} are in what passes between agents and
-steps. The model's own errors (invented quotes, a misread median, a reversed finding) are real, but they reached
-the delivery because no step checked the deliverable against its sources; this is our reading of the cases, not a
-measured classification. Three such failures found
-in this evaluation were fixed on
-17~Dec with tests, and the delegate fix was confirmed in the next Newsroom run (the fact-check took 81\,s instead
-of failing at the step limit).
-
-\para{What the human did.} Before the Software re-run, the agents asked 16 questions in the R4 runs (5 of them
-the platform's automatic ``What should I change in the plan?'' after a denial) and requested 20 approvals (9 for
-plans, 11 for deleting temporary test data); the human denied 5 requests, giving feedback with each denied plan,
-and asked for 3 revisions after delivery. The denials and revisions produced four agents instead of one, a check
-of the final deliverable, a fix of fabricated quotes, and the missing rules and persistence. The Software re-run
-took two more plan denials, five approvals (one HTML file, four deletions of test data) and one revision, which
-restored the requester's rooms and made the tests independent. In R4 a denied plan was re-planned and then ran without
-a second approval, so the human never saw whether the feedback was applied before the work started; since 18~Dec
-the revised plan goes back to the human (Sec.~\ref{sec:system}). Human-in-the-loop
-control is what turned completed runs into correct ones.
-
-\para{R5.} The step limit was the main cause of failure in R5: 40 sub-task attempts stopped at it, 8 at the old
-limit of 40 and 32 after the raise to 60, in the software roles' long test runs and the fund roles' memo
-rewrites. Each hit costs a retry, two force a re-plan, and in Fund Task~2 the corrections never finished. Four first
-plans again checked only an intermediate file, let the author check its own work or had no step to apply the
-checker's findings; the requester denied each with one reason, and every revised plan, now re-approved, fixed it.
-
-\FloatBarrier
-% =============================================================================
-\section{How Memory Evolved During Testing}
+\section{How Memory Evolved}
 \label{sec:memory}
+\para{Across teams (R5).} Role memory was empty before the first task. Over the 22 requests the agents recalled 601
+lessons, 287 of them learned by another team. Every new team started with lessons from the teams of its type
+(Figure~\ref{fig:tasks}): Test~9 recalled 36, of which 25 came from the Newsroom mid-term chat, and Test~1 recalled 58
+on its first attempt, 41 from the Software chat. Feedback from the human travelled too. Test~5 recalled 12 lessons
+that came from denials and corrections in the Fund chat, among them the correction of wrong fee figures. At the end
+twelve role memories held 177 lessons, used 601 times, 444 of them in sub-tasks that succeeded.
 
 \begin{table}[t]
 \centering\small
@@ -564,112 +494,56 @@ Fund & T1, T2 & 13 & 0 & 9 (9) \\
 \end{tabular}
 \end{table}
 
+\para{Within a chat (R1--R4).} The November report records 145 lessons across seven teams, 8 of them from failures. In
+the automated re-run of 17~December each Task~2 recalled 4--10 lessons from its Task~1. In R4 every chat started empty
+and grew to 8--34 lessons (Table~\ref{tab:mem4}). The Software chat shows the effect best. QA's dashboard tests
+failed because old bookings were still in the database, so it wrote lessons to reset the test database first, and
+these were used again 3--5 times. When the failed task was posted again, the tests ended up isolated and the
+release step ran. The coordinator did not have QA's lesson, hit the step limit on the same stale database and had to
+learn it for itself.
 
+In November a Course Design reviewer that ran out of steps learned to write its deliverable early, and the next run
+took half the time. A step-limit fix landed in between, so we cannot separate the two causes.
 
+\para{What changed after R4.} Testing showed four limits. The human's corrections were not learned; now feedback on a
+denied plan becomes a lesson for the coordinator, and a message that corrects delivered work (recognised by words
+such as ``revise'', ``fix'' or ``wrong'') becomes one for every agent of the team. Memory was lost in each new chat;
+now it belongs to the role. LIU Jiayu made both changes on 18~December, and each recall is now posted in the chat with
+its origin. Two limits remain: context can still carry over when it should not (in R4 Fund Task~2 reused Task~1's
+client), and no lesson in R4 was ever learned twice, so the count $k$ in Eq.~\ref{eq:recall} had no effect there. A
+lesson also reaches only agents with the same role id.
 
-\para{Accumulation.} The November performance report records 145 lessons across seven teams at the end of
-testing, 8 of them from failures; the automated re-run of 17~Dec recalled 4--10 lessons in each Task~2 from its Task~1. In R4
-(Table~\ref{tab:mem4}) each chat started empty and grew to 8--34 lessons.
+\para{Does memory help?} We cannot say yet. A usefulness score counts every success while the lesson was in the
+prompt, and most sub-tasks succeed anyway: 27 of the 53 lessons used in R4 succeeded every time. The step limit
+kept stopping agents that had recalled lessons about it. A comparison with memory off, empty and pre-loaded was
+prepared, but the service's disconnects kept us from finishing it.
 
-\para{Learning from failure within a chat.} The clearest evolution is in the Software chat, which ran Task~1,
-its revision and Task~2. By the end of Task~2 the developer had written 10 lessons, 4 from failures, and QA 7, 4
-from failures (the evaluation log records 29 and 19 uses at that point; memory keeps only cumulative counts). When
-QA's dashboard tests failed because bookings from earlier runs were still in the now-persistent database, it wrote
-lessons to reset or isolate the test database before running tests, and these were used again later in the chat
-(5, 4 and 3 uses by its end). In the Fund chat, each agent's Task~1 lessons were used 1--4 times by the end of
-Task~2. The November report describes the same pattern in a Course Design run: a reviewer that ran out of steps
-learned to read the required sources first and write the deliverable early, and the next run finished without
-retries in half the time (a step-limit fix landed in between, so the two causes cannot be separated).
-
-\para{Re-running a failed task.} Posting Software Task~2 again in the same chat shows memory at work and its
-limit. QA's database lessons were used 3--5 times each by the end of the chat and its tests ended isolated, and the release step that
-was skipped the first time ran. But the coordinator, which had no such lesson, hit the step limit on the same
-stale database before QA's lesson could help; it then wrote its own (``always delete or reset the database file''
-when synchronising code). By the end of the chat the team held 34 lessons, 13 from failures, used 100 times (51 in
-sub-tasks that succeeded).
-
-\para{What memory does not capture.} Four limits showed up in testing. (1) \emph{Human corrections are not
-learned}: reflection summarises each agent's own sub-task, so the eight lessons of the final-test chat are about
-saving tool calls, and none records the five errors the human corrected. (2) \emph{Memory is per chat and per
-agent}: a lesson one agent learns does not reach its teammates (the Software re-run above), and a new chat starts empty, so Newsroom T2, posted to a new chat, could not use Task~1's lessons, while the same-chat
-Software and Fund runs could. (3) \emph{Context also carries over when it should not}: in the Fund chat, Task~2
-reused Task~1's client portfolio (Table~\ref{tab:fail}). (4) \emph{Repeated learning never fired}: no lesson in any
-R4 chat was learned twice ($k=1$ throughout), so the strengthening term of Eq.~\ref{eq:recall} played no part.
-
-\para{Changes after R4 (18~Dec, LIU Jiayu).} The first two limits were addressed in the code. (1) The human's
-feedback on a denied plan is stored as a lesson in the coordinator's memory, and a group-chat message that
-corrects delivered work (it contains words such as ``revise'', ``fix'', ``wrong'' or ``missing'') is stored as a
-lesson for every agent of the team; both count as lessons from failures ($w_i=1.15$) and are tagged
-\cmd{human-feedback}. (2) Memory is now kept per role (\cmd{memory.scope: role}): the four role ids are the same in
-every team of one type, so a Newsroom fact-checker in the final evaluation recalls what the fact-checkers of the
-mid-term tasks learned, while workspaces, chat history and run logs stay per chat. A lesson still reaches only
-agents with the same role id, not teammates. To make memory use visible, an agent that receives lessons posts
-``Recalled $N$ lesson(s) from memory: $X$ from earlier tasks or chats, $Y$ from failures, $Z$ from the human's
-feedback'' with the origin of each lesson, and \cmd{experiments/memory\_evidence.py} summarises these events per
-run and per role. Limits (3) and (4) are unchanged. The numbers above were measured before these changes; R5 ran with them.
-
-\para{Memory shared by role (R5).} R5 started with empty role memory. In its 22 requests the agents recalled 601
-lessons, 287 of them learned by another team in an earlier task, and every new team began with lessons from the teams of
-its type that ran before it: Test~9's agents recalled 36, 25 of them from the Newsroom mid-term chat, and
-Test~1's recalled 58, 41 from the Software chat. The human's feedback travelled too: Test~5 recalled 12 lessons
-from the requester's denials and corrections in the Fund chat, among them the correction of wrong fee figures. By
-the end, twelve role memories held 177 lessons, used 601 times (444 in sub-tasks that succeeded). Recalled lessons
-about the step limit did not prevent the step-limit failures, and the caveat below applies to these scores too.
-
-\para{Usefulness is not evidence of benefit.} Since $h_i$ in Eq.~\ref{eq:u} counts every success while a lesson
-was in the prompt and most sub-tasks succeed anyway, a lesson whose every use succeeded has $u=(m+1)/(m+2)$: 0.67,
-0.75, \ldots, 0.9 after eight uses; this was the case for 27 of the 53 lessons used in R4. High usefulness scores
-therefore track reuse as much as benefit. A controlled
-comparison on identical code (memory off, starting empty, pre-loaded) was prepared but could not be completed
-before the deadline because of the service's disconnects, so we cannot yet say whether recalled lessons make
-the team faster or better; the evidence above shows that lessons are learned, including from failures, and
-recalled where they apply.
-
-\FloatBarrier
 % =============================================================================
-\section{Conclusion}
-In completion, the platform is reliable but not perfect: no run crashed, first attempts completed 5 of 6
-mid-term goals in November and 5 of 7 official tasks on the final code, and every official task was completed when
-tried again; the first-attempt failures came from the service and from step budgets. In correctness, it needs the
-human: six of seven delivered results had a factual error or a broken requirement, hidden behind ``complete'' and
-behind confident final answers, and the human's reviews corrected them. The mistakes recur in five places:
-unsupported content, dropped or altered requirements, misread numbers, over-claiming reports and unfinished steps
-(Table~\ref{tab:mistakes}). The failed Software task completed when posted again in the same chat, using lessons
-its team had written after the first attempt. Most failures sit at the seams of the system (hand-offs, context,
-verification, routing); the model's own errors got through because nothing checked the deliverable. In the R4 runs memory accumulated within a
-conversation and was reused, including lessons from failures, but it was lost in a new chat, stayed with the agent
-that learned it, and did not learn from the human's corrections. On 18~Dec three of the next steps we had
-identified were implemented: a revised plan is approved again, memory is shared by role across teams and chats,
-and the human's feedback becomes lessons. R5 ran the course's 10-task final evaluation dataset on this code with the updated model: all ten tasks
-completed on the first attempt and nine were correct without a correction, lessons learned in one team were
-recalled in the next, and the step limit was the main remaining cause of failure. The most valuable remaining
-steps are a check-fix-re-check step on every deliverable, final answers written from the run log rather than
-from agents' claims, letting an agent that is close to finishing ask for a few more steps instead of starting
-over, and a completed memory ablation.
+\section{What We Would Fix Next}
+The check on the final file should be followed by a fix and a second check in every plan, without the human having to
+ask. The final answer should be written from the run log. Agents should share one copy of a file, since a fix in the
+wrong copy cost us Test~1. An agent close to finishing should be able to ask for more steps, which might have saved
+Fund Task~2. And the memory comparison still has to be run.
 
-\FloatBarrier
-% =============================================================================
 \section*{Appendix: Where the Numbers Come From}
 \label{sec:data}
-R4 numbers are computed from the run logs and memories of the 17~Dec chats (\cmd{runs.jsonl},
-\cmd{messages.jsonl}, \cmd{memory.jsonl} in each chat's folder \path{runtime/teams/<team>/conversations/<chat>/},
-which is not in git) and summarised, with every review finding, in \path{experiments/test_log_2026-12-17.md}; the
-automated re-run comes from \path{experiments/results_baseline/} and the isolation probes from
-\path{experiments/results/isolation.json}. R1--R3 numbers, the harness results and the November memory totals are
-taken from the November performance report (\path{docs/performance_report.md}); their raw logs were partly on other
-members' machines and are not all in the repository. Figs.~\ref{fig:overview} and~\ref{fig:time} are drawn by
-\path{experiments/make_dec17_figures.py}. An independent audit of an earlier version of this report against the
-code and logs (\path{experiments/audit_report_2026-12-17.md}) found the problems corrected in this version. R5 numbers come from the same files of the 18--19~Dec teams and
-chats, via \path{experiments/final_runs_table.py} and \path{experiments/memory_evidence.py}; every request, answer
-and check is in \path{experiments/final_runs_notes.md} and the Final Test Results document, and the export of
-every chat is in \path{evaluation-exports/} at the repository root.
+R5: \path{experiments/final_runs_table.py} and \path{experiments/memory_evidence.py}, run on the chats of
+18--19~December; every answer and check is in \path{experiments/final_runs_notes.md}, and the exported chats are in
+\path{evaluation-exports/}. R4: the run logs and memories of the 17~December chats (\cmd{runs.jsonl},
+\cmd{messages.jsonl}, \cmd{memory.jsonl} under \path{runtime/}, not in git), summarised in
+\path{experiments/test_log_2026-12-17.md}; the automated re-run is in \path{experiments/results_baseline/} and the
+isolation test in \path{experiments/results/isolation.json}. R1--R3, the harness and the November memory totals come
+from \path{docs/performance_report.md}; not all of their raw logs are in the repository.
+\path{experiments/make_dec17_figures.py} draws Fig.~\ref{fig:time}. An independent audit
+(\path{experiments/audit_report_2026-12-17.md}) checked an earlier version of this report against code and logs, and
+its findings are corrected here.
 
 \section*{Project Management and Contributions}
 \label{sec:team}
 Development ran on feature branches, merged through pull requests, from 20~Oct to 19~Dec (Figs.~\ref{fig:short}
 and~\ref{fig:git}); Table~\ref{tab:timeline} gives the milestones.
 
-\para{Division of work.} At the start we split the system by module into four parts with agreed interfaces: core
+\para{Division of work.} We split the system at the start into four modules with agreed interfaces: core
 runtime (Nabeel Wagle), orchestration and human-in-the-loop (LIU Jiayu), tools and sandbox (JI Guangning), and
 memory and evaluation harness (GU Tianyang). Table~\ref{tab:contrib} on the last page
 lists the final contribution of each member.
@@ -691,7 +565,6 @@ Jiayu; \cmd{tguaf} = GU Tianyang; \cmd{UMJISHEN} = JI Guangning.
 \captionof{figure}{Commits per author on all GitHub branches up to commit 9564aef (19~Dec), 86 in total, each commit counted once; merge commits and the squash commits that merge pull requests are excluded. LIU Jiayu's two user names are counted together.}
 \label{fig:short}
 \end{minipage}\medskip
-\newpage
 
 \medskip\noindent\begin{minipage}{\columnwidth}
 \centering\small
@@ -706,7 +579,7 @@ Period & Work and milestone \\
 \mbox{7--13 Nov} & Core runtime; routing, HITL and negotiation; tools and sandbox; memory and evaluation harness; web UI. \emph{Milestone:} every requirement runs end to end. \\
 \mbox{15--20 Nov} & Mid-term test set (R1); fixes for hand-off, git release, step budget, context and HTML. \\
 \mbox{22 Nov--7 Dec} & Harness runs; final test in class (R2); fixes from it; automated run (R3). \\
-\mbox{8--17 Dec} & Architecture document, UI, evaluation tooling; final-code evaluation (R4) and its fixes; this report. \\
+\mbox{8--17 Dec} & Architecture document, UI, evaluation tooling; evaluation of the 17~Dec code (R4) and its fixes; this report. \\
 \mbox{18 Dec} & Changes from R4: plan re-approval; memory shared by role, lessons from the human's feedback, recalls reported with their origin. \\
 \mbox{18--19 Dec} & R5: final evaluation dataset and mid-term set on the updated model; Final Test Results document. \\
 \bottomrule
@@ -738,8 +611,8 @@ revised plan. R5 on the final evaluation dataset and the mid-term set, with an A
 UI under fixed rules; Final Test Results document and the R5 parts of this report. & 32 \\
 \addlinespace
 LIU Jiayu & Routing, human-in-the-loop policy, parallel waves, retry and re-planning; file hand-off between agents
-and git release fixes; connection to the course's new API gateway and search API. Evaluation tooling; R4 on the final
-code as the human requester, with the review of every delivery. Final version of this report up to R4 and update of
+and git release fixes; connection to the course's new API gateway and search API. Evaluation tooling; R4 as the
+human requester, with the review of every delivery. Final version of this report up to R4 and update of
 the System Architecture Document. Memory shared by role, lessons from the human's feedback, visible recall and the
 memory evidence script. & 41 \\
 \addlinespace

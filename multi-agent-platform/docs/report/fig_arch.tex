@@ -9,7 +9,7 @@
   \node[stage, box=orange] (clarify) at (4.75,-2.2)  {\textbf{Clarify}\\\scriptsize 1--3 questions\\\scriptsize if needed};
   \node[stage]             (plan)    at (6.9,-2.2)   {\textbf{Plan}\\\scriptsize 1--6 sub-tasks\\\scriptsize + dependencies};
   \node[stage]             (bid)     at (9.05,-2.2)  {\textbf{Bid}\\\scriptsize agents score\\\scriptsize 0--10};
-  \node[stage, box=orange] (approve) at (11.2,-2.2)  {\textbf{Approve}\\\scriptsize human approves\\\scriptsize the first plan};
+  \node[stage, box=orange] (approve) at (11.2,-2.2)  {\textbf{Approve}\\\scriptsize human approves\\\scriptsize every version};
   \node[stage]             (exec)    at (13.35,-2.2) {\textbf{Execute}\\\scriptsize parallel waves,\\\scriptsize retry, re-plan};
   \node[stage]             (synth)   at (15.5,-2.2)  {\textbf{Synthesize}\\\scriptsize coordinator's\\\scriptsize final answer};
   \foreach \a/\b in {clarify/plan, plan/bid, bid/approve, approve/exec, exec/synth} \draw[arr] (\a) -- (\b);
@@ -19,7 +19,7 @@
   \end{scope}
   \node[anchor=north east, font=\scriptsize\bfseries, text=blue!50!black] at ([xshift=-2pt,yshift=-1pt]ctrl.north east) {Controller (orchestration)};
   \node[anchor=west, font=\scriptsize] (alab) at (2.7,-3.95)
-    {\textbf{Team of agents}: ReAct loop with function calling; each has its own prompt, memory and workspace};
+    {\textbf{Team of agents}: ReAct loop with function calling; each has its own prompt, role memory and workspace};
   \agentcard{a1}{2.2}{\textbf{coordinator}}
   \agentcard{a2}{6.4}{\textbf{agent 2}}
   \agentcard{a3}{10.6}{\textbf{agent 3}}

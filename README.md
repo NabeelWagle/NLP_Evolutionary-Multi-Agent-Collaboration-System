@@ -19,18 +19,18 @@ Everything to hand in is in [`final_submission/`](final_submission/):
 
 ## Final test results (18–19 Dec 2026)
 
-We ran all 16 tasks in the web UI, one at a time: the course's 10-task final evaluation dataset and the six
-mid-term tasks.
+| Test set | Passed | Notes |
+|---|---|---|
+| **Final dataset** | **9 / 10** | All 9 on the first try. Test 1 is partial: its mock labels were fixed but not shipped. |
+| **Mid-term set** | **5 / 6** | 1 on the first try, 4 after one correction. Fund Task 2 failed: the agents ran out of steps, so there is no slide deck. |
 
-| Set | Result |
-|---|---|
-| Final dataset (10 tasks) | All 10 completed on the first attempt. 9 correct with no correction; Test 1 partial (its mock labels were fixed but not shipped). |
-| Required Test 9 (reusable cups) | Correct with no correction: verdict *Misleading*, every break-even figure right. |
-| Mid-term set (6 tasks) | 5 correct in the end (1 first time, 4 after one correction). Fund Task 2 failed: the agents ran out of steps and no deck was built. |
-| Memory | 601 lessons recalled, 287 of them learned by another team in an earlier task. |
+| 9 (final test) | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 10 |
+|---|---|---|---|---|---|---|---|---|---|
+| ✅ | 🟡 partial | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
 
-Every request, answer and check is in `ARIN5202_Final_Test_Results.pdf`; the exported chats are in
-[`evaluation-exports/`](evaluation-exports/).
+*Passed* means the final delivery was checked against the task and found correct. The agents recalled 601 lessons, 287
+of them learned by another team. Charts and every request are in `ARIN5202_Final_Test_Results.pdf`; the exported chats
+are in [`evaluation-exports/`](evaluation-exports/).
 
 ## How it works (in short)
 
