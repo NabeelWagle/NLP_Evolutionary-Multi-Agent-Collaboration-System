@@ -27,7 +27,7 @@ mid-term tasks.
 | Final dataset (10 tasks) | All 10 completed on the first attempt. 9 correct with no correction; Test 1 partial (its mock labels were fixed but not shipped). |
 | Required Test 9 (reusable cups) | Correct with no correction: verdict *Misleading*, every break-even figure right. |
 | Mid-term set (6 tasks) | 5 correct in the end (1 first time, 4 after one correction). Fund Task 2 failed: the agents ran out of steps and no deck was built. |
-| Memory | 601 lessons recalled, 372 of them learned in an earlier task or chat. |
+| Memory | 601 lessons recalled, 287 of them learned by another team in an earlier task. |
 
 Every request, answer and check is in `ARIN5202_Final_Test_Results.pdf`; the exported chats are in
 [`evaluation-exports/`](evaluation-exports/).

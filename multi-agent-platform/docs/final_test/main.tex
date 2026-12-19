@@ -41,7 +41,7 @@ two long memos, the agents ran out of steps four times in each attempt, and no d
 honestly in its final answer.
 \item \textbf{The step limit was the main cause of failure}: 40 sub-task attempts stopped at it (Section~\ref{sec:fail}).
 Overall 81 of 116 sub-tasks succeeded, with 26 retries.
-\item \textbf{Memory}: 601 lessons were recalled, 372 of them learned in an earlier task or chat, and every new
+\item \textbf{Memory}: 601 lessons were recalled, 287 of them learned by another team in an earlier task, and every new
 team began with lessons from the teams before it (Section~\ref{sec:mem}).
 \item \textbf{Time}: the final-dataset tasks needed a median of 11.5~min of agent time (2.9--7.0~min for the
 newsroom tasks, 8--40~min for software, 15--22~min for fund); the packages are sized for about 10~minutes.
@@ -59,9 +59,10 @@ the runs. The role memory (\cmd{runtime/memory/roles/}) was empty at the start, 
 during these runs.
 
 \para{Protocol.} One requester ran the tasks in the web UI one at a time on one machine (the requester's actions
-were carried out by an AI coding assistant under fixed rules, Section~\ref{sec:dev}), in the order of
-Table~\ref{tab:all}: in each group the two mid-term tasks first (Task~2 in the same chat as Task~1),
-then the group's final-dataset tasks, each in a new team created from the package's role file. Only the package's
+were carried out by an AI coding assistant under fixed rules, Section~\ref{sec:dev}), team type by team type. In each group the two mid-term tasks came first
+(Task~2 in the same chat as Task~1), then the group's final-dataset tasks, each in a new team created from the
+package's role file. The run order was: Newsroom NT1, NT2, Tests~9, 3, 4, 10; Software SW1, SW2, Tests~1, 2, 7, 8;
+Fund FT1, FT2, Tests~5, 6. Only the package's
 task text was posted. Questions were answered from the task text alone (or, for the mid-term tasks, with the
 team's standard answers in \cmd{experiments/manual\_runs.md}). A plan was approved if it was reasonable, and
 otherwise denied with one concrete reason. After a delivery, at most one correction was sent, and only for a real
@@ -84,8 +85,9 @@ limit. No other setting changed during the runs.
 % ============================================================================================================
 \section{Results}
 
-Table~\ref{tab:all} lists every request posted, in the order they were run. A row is one request: the task as
-posted, or a correction sent afterwards in the same chat. \emph{Done} is the run's own completion flag;
+Table~\ref{tab:all} lists every request posted: first Test~9, the final test used for the presentation, then the
+other final-dataset tasks in number order, then the mid-term tasks (the run order is in Section~1). A row is one
+request: the task as posted, or a correction sent afterwards in the same chat. \emph{Done} is the run's own completion flag;
 \emph{Correct} is the requester's judgement of the final delivery against the task text.
 
 \begin{table}[h]
@@ -99,33 +101,33 @@ agent time. Calls: LLM calls. Correct: final delivery checked against the task.}
 \toprule
 Request & Plan & Done & Sub & Retr. & Wall & Wait & Agent & Calls & Correct & Human action\\
 \midrule
-\multicolumn{11}{l}{\textit{Newsroom: mid-term tasks (one chat), then final-dataset tasks 9, 3, 4, 10 (new team each)}}\\
+\multicolumn{11}{l}{\textit{Final test, used for the presentation (Newsroom team)}}\\
+Test 9 Reusable cups & D$^\dagger$,A & \ok & 6/6 & 0 & 39.3 & 32.3 & 7.0 & 124 & \ok & plan denied once\\
+\midrule
+\multicolumn{11}{l}{\textit{Final dataset, Tests 1--8 and 10 (a new team for each)}}\\
+Test 1 Equipment lending & A & \ok & 4/4 & 1 & 43.4 & 3.2 & 40.2 & 540 & \pt & my test: 4 rules + restart pass; items not labelled mock\\
+\quad correction (mock labels) & A & \no & 2/6 & 2 & 25.2 & 2.7 & 22.5 & 331 & \pt & labels done in dev copy, not shipped\\
+Test 2 Reimbursement claims & A & \ok & 4/6 & 3 & 21.7 & 1.1 & 20.6 & 461 & \ok & re-planned; my test: 4 rules + restart pass\\
+Test 3 Accessibility & A & \ok & 4/4 & 0 & 3.6 & 0.7 & 2.9 & 56 & \ok & --\\
+Test 4 Hall housing & A & \ok & 4/4 & 0 & 4.5 & 0.4 & 4.1 & 79 & \ok & --\\
+Test 5 Portfolio adjustment & A & \ok & 6/7 & 1 & 22.5 & 0.4 & 22.0 & 294 & \ok & re-planned (word limit); my check: all figures correct\\
+Test 6 Retirement withdrawals & A & \ok & 4/4 & 0 & 15.6 & 0.7 & 14.9 & 207 & \ok & my simulation reproduces every figure\\
+Test 7 Workshop registration & A & \ok & 4/4 & 2 & 23.0 & 1.7 & 21.3 & 327 & \ok & my test: 4 rules + restart pass\\
+Test 8 Lost and found & A & \ok & 4/4 & 0 & 9.7 & 1.7 & 8.1 & 131 & \ok & my test: 4 rules + restart pass\\
+Test 10 Clinic costs & A & \ok & 4/4 & 0 & 6.3 & 0.4 & 5.9 & 92 & \ok & --\\
+\midrule
+\multicolumn{11}{l}{\textit{Mid-term tasks (one chat per team: NT Newsroom, SW Software, FT Fund)}}\\
 NT1 AI on campus & D,A & \ok & 6/6 & 1 & 25.3 & 11.1 & 14.2 & 276 & \no & plan denied once; length correction\\
 \quad correction (length) & -- & \no & 0/1 & 0 & 2.1 & 0.0 & 2.1 & 43 & \ok & step limit hit, file fixed\\
 NT2 AI-detector claim & A & \no & 4/8 & 2 & 19.4 & 0.6 & 18.8 & 338 & \no & summary described NT1\\
 \quad correction (finish check) & A & \ok & 4/4 & 2 & 11.7 & 0.3 & 11.3 & 251 & \ok & --\\
-Test 9 Reusable cups & D$^\dagger$,A & \ok & 6/6 & 0 & 39.3 & 32.3 & 7.0 & 124 & \ok & plan denied once\\
-Test 3 Accessibility & A & \ok & 4/4 & 0 & 3.6 & 0.7 & 2.9 & 56 & \ok & --\\
-Test 4 Hall housing & A & \ok & 4/4 & 0 & 4.5 & 0.4 & 4.1 & 79 & \ok & --\\
-Test 10 Clinic costs & A & \ok & 4/4 & 0 & 6.3 & 0.4 & 5.9 & 92 & \ok & --\\
-\midrule
-\multicolumn{11}{l}{\textit{Software: mid-term tasks (one chat), then final-dataset tasks 1, 2, 7, 8 (new team each)}}\\
 SW1 Booking system & A & \no & 3/8 & 2 & 40.4 & 1.9 & 38.5 & 535 & \no & honest ``not ready''; privacy hole open\\
 \quad follow-up (privacy, finish) & A & \ok & 3/3 & 2 & 15.8 & 0.5 & 15.2 & 288 & \ok & my test: 20/20 checks\\
 SW2 Usage dashboard & A & \ok & 3/3 & 2 & 15.2 & 0.8 & 14.4 & 266 & \ok & my click-through: all figures match\\
-Test 1 Equipment lending & A & \ok & 4/4 & 1 & 43.4 & 3.2 & 40.2 & 540 & \pt & my test: 4 rules + restart pass; items not labelled mock\\
-\quad correction (mock labels) & A & \no & 2/6 & 2 & 25.2 & 2.7 & 22.5 & 331 & \pt & labels done in dev copy, not shipped\\
-Test 2 Reimbursement claims & A & \ok & 4/6 & 3 & 21.7 & 1.1 & 20.6 & 461 & \ok & re-planned; my test: 4 rules + restart pass\\
-Test 7 Workshop registration & A & \ok & 4/4 & 2 & 23.0 & 1.7 & 21.3 & 327 & \ok & my test: 4 rules + restart pass\\
-Test 8 Lost and found & A & \ok & 4/4 & 0 & 9.7 & 1.7 & 8.1 & 131 & \ok & my test: 4 rules + restart pass\\
-\midrule
-\multicolumn{11}{l}{\textit{Fund: mid-term tasks (one chat), then final-dataset tasks 5, 6 (new team each)}}\\
 FT1 Investment proposal & D,A & \ok & 4/8 & 2 & 40.8 & 0.8 & 40.0 & 243 & \no & plan denied once; service outage, re-planned; wrong fee and tax figures\\
 \quad correction (figures, final check) & A & \ok & 4/4 & 0 & 31.7 & 0.2 & 31.5 & 319 & \ok & risk signed off the final files\\
 FT2 Semiconductor slides & D,A & \no & 2/9 & 2 & 36.4 & 0.9 & 35.6 & 521 & \no & plan denied once; risk review hit step limit 4 times; no deck\\
 \quad follow-up (finish the deck) & D,A & \no & 2/9 & 2 & 19.3 & 0.6 & 18.7 & 383 & \no & memo rewrite hit step limit 4 times; honest ``no deck''\\
-Test 5 Portfolio adjustment & A & \ok & 6/7 & 1 & 22.5 & 0.4 & 22.0 & 294 & \ok & re-planned (word limit); my check: all figures correct\\
-Test 6 Retirement withdrawals & A & \ok & 4/4 & 0 & 15.6 & 0.7 & 14.9 & 207 & \ok & my simulation reproduces every figure\\
 \bottomrule
 \end{tabular}
 
@@ -176,7 +178,8 @@ Materials marked as mock; no outside facts & Stated at the top and in the social
 \para{Outcome.} The requester found no error, so no correction was sent. The team also declined one of its own
 checker's suggestions (a water column in the table) because Analysis~A has no water data and the column would
 have mixed the impacts the task keeps apart; the final answer said so. Memory was used throughout: every agent's
-step began with recalled lessons, 36 in total, all learned in earlier chats (16 from failures, 4 from the human's
+step began with recalled lessons, 36 in total, 25 of them learned in the Newsroom
+chat and 11 in this team's own earlier steps (16 from failures, 4 from the human's
 feedback). The wall time of 39\,min is mostly human wait (32\,min, the missed question and approval).
 
 
@@ -191,48 +194,49 @@ received lessons posted a \emph{Recalled N lesson(s)} line; Table~\ref{tab:mem} 
 \begin{table}[h]
 \centering\footnotesize
 \setlength{\tabcolsep}{4pt}
-\caption{Lessons recalled during each request, by origin. \emph{Earlier}: learned outside this chat; the ten final-dataset teams log without a chat id, so for
-them this also counts lessons from the same team's earlier steps.
+\caption{Lessons recalled during each request, by origin. Rows are in the order the requests were run. \emph{Other}: learned by another team in an earlier task; the rest were
+learned in the same chat or team.
 A lesson can count as both ``from failures'' and ``from the human''. Learned in: teams the recalled lessons
 came from.}
 \label{tab:mem}
 \begin{tabular}{L{3.6cm}rrrrL{6.2cm}}
 \toprule
-Request & Recalled & Earlier & Failures & Human & Learned in\\
+Request & Recalled & Other & Failures & Human & Learned in\\
 \midrule
 NT1 AI on campus & 5 & 0 & 3 & 1 & this chat\\
 \quad correction (length) & 1 & 0 & 1 & 1 & this chat\\
 NT2 AI-detector claim & 35 & 0 & 22 & 9 & this chat\\
 \quad correction (finish check) & 34 & 0 & 20 & 8 & this chat\\
-Test 9 Reusable cups & 36 & 36 & 16 & 4 & Newsroom chat 25, T9 11\\
-Test 3 Accessibility & 23 & 23 & 9 & 5 & Newsroom chat 12, T3 1, T9 10\\
-Test 4 Hall housing & 29 & 29 & 7 & 4 & Newsroom chat 13, T3 5, T4 2, T9 9\\
-Test 10 Clinic costs & 30 & 30 & 7 & 4 & Newsroom chat 10, T3 4, T4 5, T9 8, T10 3\\
+Test 9 Reusable cups & 36 & 25 & 16 & 4 & Newsroom chat 25, T9 11\\
+Test 3 Accessibility & 23 & 22 & 9 & 5 & Newsroom chat 12, T3 1, T9 10\\
+Test 4 Hall housing & 29 & 27 & 7 & 4 & Newsroom chat 13, T3 5, T4 2, T9 9\\
+Test 10 Clinic costs & 30 & 27 & 7 & 4 & Newsroom chat 10, T3 4, T4 5, T9 8, T10 3\\
 \midrule
 SW1 Booking system & 18 & 0 & 11 & 0 & this chat\\
 \quad follow-up (privacy, finish) & 17 & 0 & 13 & 4 & this chat\\
 SW2 Usage dashboard & 22 & 0 & 13 & 3 & this chat\\
-Test 1 Equipment lending & 58 & 58 & 28 & 5 & Software chat 41, T1 17\\
-\quad correction (mock labels) & 26 & 26 & 8 & 0 & T1 26\\
-Test 2 Reimbursement claims & 43 & 43 & 23 & 0 & Software chat 13, T1 19, T2 11\\
-Test 7 Workshop registration & 37 & 37 & 17 & 0 & Software chat 2, T1 17, T2 15, T7 3\\
+Test 1 Equipment lending & 58 & 41 & 28 & 5 & Software chat 41, T1 17\\
+\quad correction (mock labels) & 26 & 0 & 8 & 0 & T1 26\\
+Test 2 Reimbursement claims & 43 & 32 & 23 & 0 & Software chat 13, T1 19, T2 11\\
+Test 7 Workshop registration & 37 & 34 & 17 & 0 & Software chat 2, T1 17, T2 15, T7 3\\
 Test 8 Lost and found & 18 & 18 & 8 & 0 & T1 7, T2 5, T7 6\\
 \midrule
 FT1 Investment proposal & 5 & 0 & 3 & 3 & this chat\\
 \quad correction (figures, final check) & 16 & 0 & 6 & 6 & this chat\\
 FT2 Semiconductor slides & 43 & 0 & 13 & 7 & this chat\\
 \quad follow-up (finish the deck) & 33 & 0 & 18 & 8 & this chat\\
-Test 5 Portfolio adjustment & 43 & 43 & 17 & 12 & Fund chat 35, T5 8\\
-Test 6 Retirement withdrawals & 29 & 29 & 8 & 5 & Fund chat 12, T5 14, T6 3\\
-\bottomrule
+Test 5 Portfolio adjustment & 43 & 35 & 17 & 12 & Fund chat 35, T5 8\\
+Test 6 Retirement withdrawals & 29 & 26 & 8 & 5 & Fund chat 12, T5 14, T6 3\\\bottomrule
 \end{tabular}
 \end{table}
 
 \para{Lessons travel between teams.} The first request of each new team already recalled lessons: Test~9
-recalled 36, all learned earlier (25 in the Newsroom chat), and Test~1 recalled 58, of which 41 came from the
+recalled 36, of which 25 came from the Newsroom chat, and Test~1 recalled 58, of which 41 came from the
 Software chat. Later teams of the same type drew on all earlier ones: Test~10 recalled lessons from four earlier
-newsroom teams, Test~8 from three earlier software teams. Every recall in the ten final-dataset teams came from an
-earlier task or chat, or from an earlier step of the same team.
+newsroom teams, Test~8 from three earlier software teams. In total 287 of the 601 recalled
+lessons had been learned by another team; the other 314 came from the same chat (229) or from earlier steps of the
+same final-dataset team (85). The \emph{Recalled} lines in those teams' chats count these 85 as ``from earlier tasks
+or chats'', because imported teams log without a chat id.
 
 \para{Lessons from the human.} Denials and corrections became lessons. The NT1 denial (``check the final
 package'') was recalled in NT1's next step, and NT2's first plan already contained a final fact-check and a word

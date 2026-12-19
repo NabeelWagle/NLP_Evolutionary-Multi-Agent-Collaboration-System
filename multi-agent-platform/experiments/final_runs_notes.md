@@ -58,7 +58,7 @@ Tests: 198 passed, 6 deselected. Requester actions (posting, answers, approvals,
   - "All materials are mock" at the top and in the social post ✔ ; no outside facts ✔
   - Words (my count): body 409 without table / 494 with table cells → 400–500 either way ✔ ; social 109 (80–120) ✔
   - No error found → no correction sent.
-- RUN run_2efb72f1 (?) 20:14→20:53: success 6/6, retries 0, not re-planned; wall 2355.6 s, human wait 1936.5 s (my missed question + missed approval + late approval), agent time 419.0 s; 124 LLM calls; 1.19 M tokens. Recalls during the run: 36 lessons, ALL 36 from earlier tasks/chats (16 from failures, 4 from human feedback).
+- RUN run_2efb72f1 (?) 20:14→20:53: success 6/6, retries 0, not re-planned; wall 2355.6 s, human wait 1936.5 s (my missed question + missed approval + late approval), agent time 419.0 s; 124 LLM calls; 1.19 M tokens. Recalls during the run: 36 lessons, 25 from the Newsroom chat and 11 from this team's own earlier steps (16 from failures, 4 from human feedback).
 - Coordinator's final answer correct (verdict, 23/120/60, poll, water, waste). It declined a suggested Water column (Analysis A has no water data) and said so.
 - Export: runtime/teams/t09_reusable_cups_fact_check/export/20261218-205414.zip
 
@@ -76,7 +76,7 @@ Tests: 198 passed, 6 deselected. Requester actions (posting, answers, approvals,
   - Unknowns section (door by arrangement, cause/repair, alternative route, review of the webpage, which classes) ✔ ; whom it affects ✔
   - Minor imprecision (not corrected): the lead says the only way to "the teaching rooms" is side door + lift (ground-floor rooms need no lift), and it assumes the Oct/Nov outages fall in "this term". Small inferences, not factual errors → no correction (Thomas: only real errors).
   - Words (my count): article 497 incl. headings / 478 without; social 95 ✔
-- RUN 20:55:11→20:58:46: success 4/4, retries 0, not re-planned; wall 215.3 s, human wait 41.5 s, agent 173.9 s; 56 LLM calls; 0.39 M tokens. Recalls: 23 lessons, all from earlier chats (9 from failures, 5 from human feedback). The editor asked the fact-checker for a final validation itself (11/11 PASS) – the final article WAS fact-checked although the plan didn't require it.
+- RUN 20:55:11→20:58:46: success 4/4, retries 0, not re-planned; wall 215.3 s, human wait 41.5 s, agent 173.9 s; 56 LLM calls; 0.39 M tokens. Recalls: 23 lessons, 22 from other teams and 1 from this team's own earlier steps (9 from failures, 5 from human feedback). The editor asked the fact-checker for a final validation itself (11/11 PASS) – the final article WAS fact-checked although the plan didn't require it.
 - Chief editor approved, no changes. Final answer correct. No correction sent.
 - Export: runtime/teams/t03_campus_accessibility/export/20261218-205908.zip
 
@@ -100,7 +100,7 @@ Tests: 198 passed, 6 deselected. Requester actions (posting, answers, approvals,
 - Deliverable chief_editor/workspace/final_briefing.md. My check: mock status prominent, "not published fees" in table + text ✔; HKD 60/250, basic meds included, other meds + lab at cost "from HKD 150" ✔; insurance 80% of other meds + lab only, HKD 2,000/yr, 90 days; consultation not reimbursable ✔; full-time auto-enrolled; part-time insurance not stated; exchange not enrolled + fee tier unknown ✔; FAQ 2023 "free" out of date, contradicted ✔; dental/physio pending ✔; extra unknowns (cap combined?, insurance summary undated) ✔; HKD 30 worked example labelled as derived ✔. Words: briefing 453 (my count) / 470 (theirs); post 97 ✔. No correction.
 - Team-internal: fact_checker found 2 blocking fixes in the draft; editor fixed; final re-check PASS 8/8.
 - Export: runtime/teams/t10_clinic_cost_briefing/export/20261218-211141.zip
-- RUN: success 4/4, retries 0; wall 378.5 s, wait 23.1 s, agent 355.3 s; 92 calls; 0.92 M tokens; 30 recalls all from earlier chats (7 failures, 4 human).
+- RUN: success 4/4, retries 0; wall 378.5 s, wait 23.1 s, agent 355.3 s; 92 calls; 0.92 M tokens; 30 recalls, 27 from other teams and 3 from this team's own earlier steps (7 failures, 4 human).
 
 ## Software mid-test (team software, NEW chat) — SW T1 meeting-room booking
 - Sent 21:12:19, exact text from experiments/manual_runs.md.

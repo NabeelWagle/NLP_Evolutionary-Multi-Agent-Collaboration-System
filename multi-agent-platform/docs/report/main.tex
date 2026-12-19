@@ -87,8 +87,8 @@ shared by role across teams and chats and also learns from the human's plan feed
 recall reported together with where the lesson came from (LIU Jiayu). R5 ran on this code with the course's
 updated model: all ten final-dataset tasks completed on the first attempt and nine were correct without any
 correction; on the mid-term set five of six tasks ended correct, and Fund Task~2 failed because its agents ran
-out of tool steps. Memory shared by role was reused across teams: 372 of the 601 recalled lessons had been learned
-in an earlier task or chat.
+out of tool steps. Memory shared by role was reused across teams: 287 of the 601 recalled lessons had been learned
+by another team in an earlier task.
 \end{abstract}
 
 % =============================================================================
@@ -357,27 +357,27 @@ for the first attempt; a correction round adds the time in brackets.}
 \toprule
 Task & Done & Sub-tasks & Wall & Correct & Notes \\
 \midrule
-\multicolumn{6}{@{}l}{\textit{Newsroom: mid-term tasks (one chat, step limit 40), then final-dataset tasks}}\\
-Mid-term T1 AI on campus & yes & 6/6 & 25 (+2) & after 1 corr. & plan denied once; length fixed \\
-Mid-term T2 AI-detector claim & no & 4/8 & 19 (+12) & after 1 corr. & step limit; summary described T1 \\
+\multicolumn{6}{@{}l}{\textit{Final test, used for the presentation (Newsroom team)}}\\
 Test~9 Reusable cups & yes & 6/6 & 39 & yes & \emph{Misleading}; 32\,min waiting for a missed answer \\
-Test~3 Accessibility & yes & 4/4 & 4 & yes & -- \\
-Test~4 Hall housing & yes & 4/4 & 5 & yes & -- \\
-Test~10 Clinic costs & yes & 4/4 & 6 & yes & -- \\
 \midrule
-\multicolumn{6}{@{}l}{\textit{Software: mid-term tasks (one chat), then final-dataset tasks}}\\
-Mid-term T1 Booking system & no & 3/8 & 40 (+16) & after follow-up & honest ``not ready''; privacy hole fixed \\
-Mid-term T2 Usage dashboard & yes & 3/3 & 15 & yes & -- \\
+\multicolumn{6}{@{}l}{\textit{Final dataset, Tests 1--8 and 10 (a new team for each)}}\\
 Test~1 Equipment lending & yes & 4/4 & 43 (+25) & partial & rules pass; mock labels not shipped \\
 Test~2 Reimbursement claims & yes & 4/6 & 22 & yes & re-planned (step limit) \\
-Test~7 Workshop registration & yes & 4/4 & 23 & yes & -- \\
-Test~8 Lost and found & yes & 4/4 & 10 & yes & -- \\
-\midrule
-\multicolumn{6}{@{}l}{\textit{Fund: mid-term tasks (one chat), then final-dataset tasks}}\\
-Mid-term T1 Investment proposal & yes & 4/8 & 41 (+32) & after 1 corr. & outage; fee and tax figures fixed \\
-Mid-term T2 Semiconductor slides & no & 2/9 & 36 (+19) & no & ran out of steps twice; no deck \\
+Test~3 Accessibility & yes & 4/4 & 4 & yes & -- \\
+Test~4 Hall housing & yes & 4/4 & 5 & yes & -- \\
 Test~5 Portfolio adjustment & yes & 6/7 & 23 & yes & re-planned (word limit) \\
 Test~6 Retirement withdrawals & yes & 4/4 & 16 & yes & figures match our own simulation \\
+Test~7 Workshop registration & yes & 4/4 & 23 & yes & -- \\
+Test~8 Lost and found & yes & 4/4 & 10 & yes & -- \\
+Test~10 Clinic costs & yes & 4/4 & 6 & yes & -- \\
+\midrule
+\multicolumn{6}{@{}l}{\textit{Mid-term tasks (one chat per team; step limit 40 for Newsroom)}}\\
+Newsroom T1 AI on campus & yes & 6/6 & 25 (+2) & after 1 corr. & plan denied once; length fixed \\
+Newsroom T2 AI-detector claim & no & 4/8 & 19 (+12) & after 1 corr. & step limit; summary described T1 \\
+Software T1 Booking system & no & 3/8 & 40 (+16) & after follow-up & honest ``not ready''; privacy hole fixed \\
+Software T2 Usage dashboard & yes & 3/3 & 15 & yes & -- \\
+Fund T1 Investment proposal & yes & 4/8 & 41 (+32) & after 1 corr. & outage; fee and tax figures fixed \\
+Fund T2 Semiconductor slides & no & 2/9 & 36 (+19) & no & ran out of steps twice; no deck \\
 \bottomrule
 \end{tabular}
 \end{table*}
@@ -609,7 +609,7 @@ feedback'' with the origin of each lesson, and \cmd{experiments/memory\_evidence
 run and per role. Limits (3) and (4) are unchanged. The numbers above were measured before these changes; R5 ran with them.
 
 \para{Memory shared by role (R5).} R5 started with empty role memory. In its 22 requests the agents recalled 601
-lessons, 372 of them learned in an earlier task or chat, and every new team began with lessons from the teams of
+lessons, 287 of them learned by another team in an earlier task, and every new team began with lessons from the teams of
 its type that ran before it: Test~9's agents recalled 36, 25 of them from the Newsroom mid-term chat, and
 Test~1's recalled 58, 41 from the Software chat. The human's feedback travelled too: Test~5 recalled 12 lessons
 from the requester's denials and corrections in the Fund chat, among them the correction of wrong fee figures. By
