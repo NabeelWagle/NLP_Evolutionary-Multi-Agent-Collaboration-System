@@ -8,7 +8,7 @@ ARIN5202 (HKUST). Team: Nabeel Wagle, LIU Jiayu, JI Guangning, GU Tianyang.
 
 ## Submission
 
-Everything to hand in is in [`final_submission/`](final_submission/):
+Everything to hand in is in [`submission_documents/`](submission_documents/):
 
 | File | What it is |
 |---|---|
