@@ -24,6 +24,7 @@ from ..core.runlog import active_task, append_run, run_clock, runs_path, stop_cl
 from ..core.events import DEFAULT_GROUP, MessageBus
 from ..core.schemas import AgentOutcome, MessageKind, Plan, SubtaskPlan, Task, TaskStatus, new_id
 from ..llm import LLMError
+from ..memory import format_lessons, retrieve_for_planning
 from ..sandbox.manager import SandboxManager
 from .planner import Planner
 from .task_store import TaskStore
@@ -59,6 +60,12 @@ and anything that failed. Don't repeat each sub-task step by step.
 
 ## Sub-task results
 {results}"""
+
+
+PLAN_LESSONS = """
+Lessons from earlier work (yours and the human's feedback on your earlier plans). Apply the ones that fit this
+goal; ignore details that belong to another task:
+{lessons}"""
 
 
 class Controller:
@@ -127,10 +134,14 @@ class Controller:
         replanned = False
         crashed = False
         final = ""
+        plan_lessons: list = []
 
         try:
             self.sandbox.note_human_text(goal)   # e.g. "deliver it as HTML slides"
             extra = f"Recent conversation:\n{context}" if context else ""
+            plan_lessons = self._recall_for_plan(goal, root, run_id, channel)
+            if plan_lessons:
+                extra += PLAN_LESSONS.format(lessons=format_lessons(plan_lessons))
             qa = ""   # the human's answers before planning: every sub-task and the final answer must see them
             plan = self.planner.plan(goal, extra_context=extra)
             if plan.needs_clarification and self.human is not None:
@@ -195,6 +206,7 @@ class Controller:
         ok = [t for t in subtasks if t.status == TaskStatus.SUCCEEDED]
         root.finished_at = time.time()
         store.update(root)
+        self._score_plan_lessons(plan_lessons, root.status == TaskStatus.SUCCEEDED)
         self.bus.post(channel, self.manager_id, final or f"Run failed: {root.error}",
                       kind=MessageKind.TASK_RESULT, task_id=root.id)
         retries = sum(t.metadata.get("attempts", 1) - 1 for t in subtasks)
@@ -209,6 +221,28 @@ class Controller:
             plan=plan.model_dump() if plan else None, error=root.error,
             retries=sum(t.metadata.get("attempts", 1) - 1 for t in subtasks), replanned=replanned,
         )
+
+    def _recall_for_plan(self, goal: str, root: Task, run_id: str, channel: str) -> list:
+        """Lessons the planner sees: they come from the coordinator's memory and are shown in the chat."""
+        if not self.learn_enabled:
+            return []
+        try:
+            agent = self.registry.get(self.manager_id)
+            lessons = retrieve_for_planning(agent.memory, goal, k=agent.settings.memory.top_k)
+            if lessons:
+                agent.post_recall(lessons, Task(id=root.id, goal=goal, metadata={"run_id": run_id}), channel,
+                                  purpose=" for the plan")
+            return lessons
+        except Exception as e:   # memory is best effort; never break the run
+            print(f"[controller] no lessons for the plan: {e}")
+            return []
+
+    def _score_plan_lessons(self, lessons: list, success: bool) -> None:
+        if lessons:
+            try:
+                self.registry.get(self.manager_id).memory.mark_used([r.id for r in lessons], success)
+            except Exception as e:
+                print(f"[controller] plan lessons not scored: {e}")
 
     def _learn_from_human(self, feedback: str, goal: str, run_id: str) -> None:
         """The human's feedback on a rejected plan becomes a lesson for the coordinator, who plans."""

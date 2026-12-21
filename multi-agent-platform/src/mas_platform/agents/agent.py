@@ -172,7 +172,7 @@ class Agent:
             user_msg += f"\n\n## Context from teammates / previous steps\n{context}"
         system, used_lessons = self._build_prompt(task.goal)
         if used_lessons:
-            self._post_recall(used_lessons, task, channel)
+            self.post_recall(used_lessons, task, channel)
         messages: list[dict[str, Any]] = [
             {"role": "system", "content": system},
             {"role": "user", "content": user_msg},
@@ -387,7 +387,7 @@ class Agent:
         except Exception as e:
             print(f"[{self.id}] memory write failed: {e}")
 
-    def _post_recall(self, lessons: list, task: Task, channel: str) -> None:
+    def post_recall(self, lessons: list, task: Task, channel: str, purpose: str = "") -> None:
         """Show which lessons were placed in the prompt and where they were learned (evidence of memory use)."""
         here = self.origin
         items = []
@@ -401,11 +401,11 @@ class Agent:
         other = sum(1 for i in items if not i["same_chat"])
         human = sum(1 for i in items if i["human_feedback"])
         failed = sum(1 for i in items if i["from_failure"])
-        text = (f"Recalled {len(items)} lesson(s) from memory: {other} from earlier tasks or chats, "
+        text = (f"Recalled {len(items)} lesson(s) from memory{purpose}: {other} from earlier tasks or chats, "
                 f"{failed} from failures, {human} from the human's feedback.")
         self.bus.post(channel, self.id, text, kind=MessageKind.SYSTEM, task_id=task.id,
                       metadata={"event": "lessons_recalled", "run_id": task.metadata.get("run_id") or task.id,
-                                "agent": self.id, "here": here, "lessons": items})
+                                "agent": self.id, "here": here, "purpose": purpose.strip(), "lessons": items})
 
     # ------------------------------------------------------------------ 1-on-1 chat
     def clarify(self, text: str, history: str, channel: str) -> str:

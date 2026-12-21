@@ -62,6 +62,16 @@ def retrieve(store: JsonMemoryStore, query: str, k: int = 5, min_score: float = 
     return [r for _, r in scored[:k]]
 
 
+def retrieve_for_planning(store: JsonMemoryStore, goal: str, k: int = 5, max_feedback: int = 3) -> list[MemoryRecord]:
+    """Lessons for the planner, from the coordinator's memory. The human's feedback on earlier plans comes
+    first whatever the topic (a missing final check is wrong for any goal), then the usual best matches."""
+    everything = retrieve(store, goal, k=len(store), min_score=0.0)
+    feedback = [r for r in everything if r.metadata.get("human_feedback") == "plan"][:min(max_feedback, k)]
+    ids = {r.id for r in feedback}
+    others = [r for r in retrieve(store, goal, k=k) if r.id not in ids]
+    return (feedback + others)[:k]
+
+
 def format_lessons(records: list[MemoryRecord]) -> str:
     if not records:
         return "(no relevant past experience yet)"
